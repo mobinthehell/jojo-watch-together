@@ -16,7 +16,7 @@
 
 const MAX_MEMBERS = 12;
 const AWAY_GRACE_MS = 35000;          // مهلت برگشتن عضو قطع‌شده
-const ROOM_IDLE_MS = 6 * 60 * 60 * 1000; // اتاق خالی بعد از این مدت پاک می‌شود
+const ROOM_IDLE_MS = 5 * 60 * 1000; // اتاق خالی حداکثر پنج دقیقه نگه داشته می‌شود
 const MAX_MESSAGE_BYTES = 300 * 1024; // سقف هر پیام (زیرنویس تکه‌ای هم جا می‌شود)
 
 function makePublicId() {
@@ -404,6 +404,12 @@ export class Room {
       ws.serializeAttachment(att);
       delete room.away[pubId];
       delete room.meta.membersByToken[token];
+      if (Object.keys(room.meta.membersByToken).length === 0) {
+        this.room = null;
+        await this.ctx.storage.delete('room');
+        try { ws.close(1000, 'bye'); } catch (e) { /* */ }
+        return;
+      }
       await this.save(true);
       this.broadcast({
         type: 'event', event: 'left',
@@ -457,6 +463,7 @@ export class Room {
       }
     }
     if (this.activeCount() === 0 &&
+        Object.keys(room.away).length === 0 &&
         now - room.meta.lastActivity > ROOM_IDLE_MS) {
       this.room = null;
       await this.ctx.storage.delete('room');
