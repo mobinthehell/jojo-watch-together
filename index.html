@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,">
 <title>سینمای چندنفره</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   :root{
     --bg:#101014; --panel:#17171d; --panel2:#1e1e26; --line:#2a2a34;
@@ -280,9 +280,9 @@
 
     <section class="card">
       <h2>پیوستن به اتاق</h2>
-      <p>کد اتاقی که سازنده‌اش فرستاده رو اینجا بزن. فیلم و زیرنویسش خودکار برات لود می‌شه و به بقیه وصل می‌شی.</p>
+      <p>کد اتاقی که سازنده‌اش فرستاده رو اینجا بزن، یا لینک دعوت همون اتاق رو باز کن تا مستقیم بیای تو. فیلم و زیرنویسش خودکار برات لود می‌شه و به بقیه وصل می‌شی.</p>
       <label class="f-label" for="roomCode">کد اتاق</label>
-      <input class="field ltr" id="roomCode" type="text" dir="ltr" placeholder="مثلاً K7X2P9" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:3px;font-weight:800">
+      <input class="field ltr" id="roomCode" type="text" dir="ltr" placeholder="مثلاً K7X2P9" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:3px;font-weight:800">
       <button class="btn block ghost" id="joinBtn">بیا تو اتاق</button>
       <div class="err" id="joinErr"></div>
     </section>
@@ -304,7 +304,8 @@
   <div class="room-head">
     <div class="title">سینمای <span>چندنفره</span></div>
     <div class="chip hidden" id="codeChip">کد اتاق: <code id="codeText"></code>
-      <button class="copy" id="copyCodeBtn">کپی کد</button></div>
+      <button class="copy" id="copyCodeBtn">کپی کد</button>
+      <button class="copy" id="shareLinkBtn">اشتراک لینک</button></div>
     <div class="status wait" id="connStatus"><span class="dot"></span><span id="connText">در حال آماده‌سازی…</span></div>
     <div class="head-spacer"></div>
     <button class="btn ghost small" id="ghHelpBtn2">انتشار روی گیت‌هاب</button>
@@ -455,6 +456,8 @@ const S = {
   localStream: null, micReady: false, pttHolding: false, pttPressed: false,
   roomPlaying: null,     // آخرین وضعیت پخش که از بقیه رسیده
   everConnected: false, connecting: false, joinAbandoned: false, hostLeft: false,
+  joining: false, joinStartedAt: 0, joinAttempts: 0, joinLastError: '',
+  peerCreatedAt: 0, lastPeerRecreateAt: 0,
   reconnectTimer: null, reconnectDelay: 2500, leaving: false,
   playingBeforeHide: false, hiddenAt: 0, resumeWantedUntil: 0,
   adoptStateUntil: 0,    // سازنده تازه برگشته: وضعیت فیلم رو از مهمان‌ها بگیر
@@ -504,12 +507,17 @@ $('createBtn').addEventListener('click', () => {
   startHost(url);
 });
 $('joinBtn').addEventListener('click', () => {
+  if (S.joining){ cancelJoin(); return; }
   readName();
-  const code = $('roomCode').value.trim().toUpperCase();
+  const code = normalizeCode($('roomCode').value);
+  $('roomCode').value = code;
   if (code.length < 4){ $('joinErr').textContent = 'کد اتاق رو کامل بزن.'; return; }
-  $('joinErr').textContent = '';
+  $('joinErr').textContent = ''; $('joinErr').style.color = '';
   S.myId = makeToken();
   startGuest(code);
+});
+$('roomCode').addEventListener('keydown', e => {
+  if (e.key === 'Enter') $('joinBtn').click();
 });
 $('soloBtn').addEventListener('click', () => {
   readName();
@@ -701,8 +709,47 @@ function saveRoomState(){
   } catch(e){}
 }
 function clearSavedRoom(){
-  try { history.replaceState(null, '', location.pathname + location.search); }
-  catch(e){ try { location.hash = ''; } catch(e2){} }
+  try {
+    const q = new URLSearchParams(location.search);
+    q.delete('room');
+    const qs = q.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+  } catch(e){ try { location.hash = ''; } catch(e2){} }
+}
+/* لینک دعوت مخصوص هر اتاق: کد اتاق داخل نشانی است و مهمان با
+   باز کردنش مستقیم وارد همان اتاق می‌شود؛ ورود دستی با کد هم
+   همچنان سر جایش است. */
+function inviteCodeFromUrl(){
+  try {
+    const q = new URLSearchParams(location.search);
+    let code = normalizeCode(q.get('room') || '');
+    if (code.length >= 4) return code;
+    const m = String(location.hash || '').match(/[#&](?:join|room)=([A-Za-z0-9]+)/);
+    if (m){
+      code = normalizeCode(m[1]);
+      if (code.length >= 4) return code;
+    }
+  } catch(e){}
+  return null;
+}
+function stripInviteParam(){
+  try {
+    const q = new URLSearchParams(location.search);
+    if (!q.has('room')) return;
+    q.delete('room');
+    const qs = q.toString();
+    history.replaceState(null, '',
+      location.pathname + (qs ? '?' + qs : '') + location.hash);
+  } catch(e){}
+}
+function inviteLink(){
+  if (!S.roomCode) return null;
+  if (location.protocol !== 'http:' && location.protocol !== 'https:')
+    return null;
+  /* نشانی داخلی پیش‌نمایش لینک عمومی نیست؛ آنجا فقط کد کپی می‌شود.
+     روی GitHub Pages همین نشانی، لینک دعوت واقعی اتاق است. */
+  if (/\.invalid$|artifact|hatch-audit/.test(location.hostname)) return null;
+  return location.origin + location.pathname + '?room=' + S.roomCode;
 }
 function readSavedRoom(){
   try {
@@ -710,7 +757,7 @@ function readSavedRoom(){
     const p = new URLSearchParams(location.hash.slice(1));
     const mode = { h:'host', g:'guest', s:'solo' }[p.get('m')];
     if (!mode) return null;
-    const code = (p.get('c') || '').toUpperCase();
+    const code = normalizeCode(p.get('c') || '');
     const url = p.get('v') || '';
     if (mode !== 'solo' && !/^[A-Z0-9]{4,8}$/.test(code)) return null;
     if (mode !== 'guest' && !validUrl(url)) return null;
@@ -737,6 +784,19 @@ function readSavedRoom(){
 }
 function restoreSavedRoom(){
   const saved = readSavedRoom();
+  const invite = inviteCodeFromUrl();
+  if (invite && (!saved || (saved.mode === 'guest' && saved.code !== invite))){
+    stripInviteParam();
+    if (saved && saved.name){
+      S.myName = saved.name;
+      $('myName').value = saved.name;
+    } else readName();
+    $('roomCode').value = invite;
+    S.myId = makeToken();
+    startGuest(invite);
+    return;
+  }
+  if (invite) stripInviteParam();
   if (!saved) return;
   S.myName = saved.name;
   S.myId = saved.token;
@@ -765,6 +825,99 @@ function restoreSavedRoom(){
 
 /* ---------------- Peer / room ---------------- */
 const PEER_PREFIX = 'mobin-cinema-duo-v1-';
+const JOIN_WINDOW_MS = 45000; /* مهمان تا این مدت خودش دوباره تلاش می‌کند */
+/* کد را هرجوری زده باشند قبول کن: حروف کوچک، فاصله، خط تیره،
+   رقم فارسی/عربی، یا حتی لینک کامل اتاق که کد تویش است. */
+function normalizeCode(raw){
+  let v = String(raw || '');
+  const m = v.match(/[?&#](?:c|room|join)=([A-Za-z0-9]+)/);
+  if (m) v = m[1];
+  v = v.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+       .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  return v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+}
+/* سرورهای واسط (TURN) برای وقتی دو گوشی پشت NAT موبایل‌اند و
+   اتصال مستقیم WebRTC بینشان برقرار نمی‌شود؛ بدون این‌ها مهمان
+   روی اینترنت موبایل اصلاً وارد اتاق نمی‌شد. */
+function peerOptions(){
+  return {
+    pingInterval: 5000,
+    config: { iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' },
+      { urls: 'turn:0.peerjs.com:3478', username: 'peerjs', credential: 'peerjsp' },
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:80?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turns:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
+    ] },
+  };
+}
+/* اگر CDN اصلی کتابخانه اتصال روی اینترنت کاربر باز نشد، از
+   CDNهای دیگر لودش کن؛ نبودن کتابخانه نباید ورود را خراب کند. */
+function ensurePeerLib(cb){
+  if (!peerUnavailable()){ cb(true); return; }
+  const urls = [
+    'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js',
+    'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+  ];
+  let i = 0;
+  const next = () => {
+    if (!peerUnavailable()){ cb(true); return; }
+    if (i >= urls.length){ cb(false); return; }
+    const sc = document.createElement('script');
+    let done = false;
+    const finish = () => { if (!done){ done = true; next(); } };
+    sc.src = urls[i++];
+    sc.onload = finish; sc.onerror = finish;
+    setTimeout(finish, 8000);
+    document.head.appendChild(sc);
+  };
+  next();
+}
+function resetJoinBtn(){
+  S.joining = false;
+  const b = $('joinBtn');
+  b.disabled = false; b.textContent = 'بیا تو اتاق';
+}
+function cancelJoin(){
+  S.joinAbandoned = true;
+  try { if (S.conn) S.conn.close(); } catch(e){}
+  try { if (S.peer) S.peer.destroy(); } catch(e){}
+  S.conn = null; S.peer = null; S.peerOpen = false; S.connecting = false;
+  S.mode = null;
+  clearSavedRoom();
+  $('joinErr').textContent = ''; $('joinErr').style.color = '';
+  resetJoinBtn();
+}
+function updateJoinProgress(){
+  if (!S.joining || S.everConnected) return;
+  const b = $('joinBtn');
+  b.disabled = false;
+  b.textContent = 'در حال وصل شدن به اتاق… تلاش ' + faNum(Math.max(1, S.joinAttempts)) +
+    ' (برای لغو بزن)';
+  const err = $('joinErr');
+  err.style.color = 'var(--muted)';
+  err.textContent =
+    S.joinLastError === 'notfound'
+      ? 'هنوز اتاق پیدا نشده؛ خودم دوباره تلاش می‌کنم. سازنده اتاق باید صفحه‌اش رو باز و جلو نگه داره.'
+      : S.joinLastError === 'ice'
+      ? 'اتاق پیدا شد؛ دارم اتصال مستقیم بین گوشی‌ها رو دوباره برقرار می‌کنم…'
+      : S.joinLastError === 'network'
+      ? 'به سرویس اتاق وصل نشدم؛ دارم دوباره تلاش می‌کنم…'
+      : 'دارم به اتاق وصل می‌شم…';
+}
+function failJoin(message){
+  S.joinAbandoned = true;
+  try { if (S.conn) S.conn.close(); } catch(e){}
+  S.conn = null; S.connecting = false;
+  clearSavedRoom();
+  const err = $('joinErr');
+  err.style.color = ''; err.textContent = message;
+  resetJoinBtn();
+}
 function makeCode(){
   const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   let c = '';
@@ -788,18 +941,21 @@ function startHost(url, opts){
   saveRoomState();
   sysMsg(opts.restore
     ? 'برگشتی به همون اتاقت؛ کد اتاق همونه و بقیه خودشون دوباره وصل می‌شن.'
-    : 'اتاق ساخته شد. کد اتاق رو بده به بقیه تا بیان پیشت؛ تا ' +
+    : 'اتاق ساخته شد. کد اتاق رو بده به بقیه یا با دکمه «اشتراک لینک» لینک دعوت همین اتاق رو بفرست تا بیان پیشت؛ تا ' +
       faNum(MAX_MEMBERS) + ' نفر جا داره.');
-  if (peerUnavailable()){
-    setStatus('', 'کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و صفحه رو دوباره لود کن.');
-    return;
-  }
-  createHostPeer(opts.restore ? 14 : 0, !!opts.restore);
   startHeartbeat();
+  ensurePeerLib(ok => {
+    if (S.leaving || S.mode !== 'host') return;
+    if (!ok){
+      setStatus('', 'کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و صفحه رو دوباره لود کن.');
+      return;
+    }
+    createHostPeer(opts.restore ? 14 : 0, !!opts.restore);
+  });
 }
 function createHostPeer(reclaimLeft, wasReclaim){
-  const peer = new Peer(PEER_PREFIX + S.roomCode);
-  S.peer = peer; S.peerOpen = false;
+  const peer = new Peer(PEER_PREFIX + S.roomCode, peerOptions());
+  S.peer = peer; S.peerOpen = false; S.peerCreatedAt = Date.now();
   updateConnStatus();
   peer.on('open', () => {
     if (S.peer !== peer) return;
@@ -811,7 +967,9 @@ function createHostPeer(reclaimLeft, wasReclaim){
   peer.on('disconnected', () => {
     if (S.peer !== peer) return;
     S.peerOpen = false; updateConnStatus();
-    setTimeout(() => { try { peer.reconnect(); } catch(e){} }, 1200);
+    /* ثبت کد اتاق روی سرویس اتصال با قطع‌شدن پاک می‌شود و مهمان
+       «اتاق پیدا نشد» می‌گیرد؛ فوری برگرد تا کد دوباره ثبت شود. */
+    try { peer.reconnect(); } catch(e){}
   });
   peer.on('close', () => {
     if (S.peer !== peer || S.leaving) return;
@@ -845,7 +1003,7 @@ function createHostPeer(reclaimLeft, wasReclaim){
       }
     } else if (err.type === 'network' || err.type === 'disconnected'){
       S.peerOpen = false; updateConnStatus();
-      setTimeout(() => { try { peer.reconnect(); } catch(e){} }, 2000);
+      try { peer.reconnect(); } catch(e){}
     }
   });
 }
@@ -854,6 +1012,9 @@ function startGuest(code, opts){
   if (!S.myId) S.myId = makeToken();
   S.mode = 'guest'; S.roomCode = code;
   S.joinAbandoned = false; S.hostLeft = false;
+  S.joinAttempts = 0; S.joinLastError = '';
+  S.joinStartedAt = Date.now();
+  S.joining = !opts.restore;
   S.reconnectDelay = 2500;
   if (opts.url) S.videoUrl = opts.url;
   if (opts.restore){
@@ -864,39 +1025,64 @@ function startGuest(code, opts){
     sysMsg('برگشتی به همون اتاق؛ دارم دوباره به سازنده اتاق وصل می‌شم.');
     updateConnStatus();
   } else {
-    $('joinBtn').disabled = true;
+    updateJoinProgress();
   }
   saveRoomState();
-  if (peerUnavailable()){
-    if (opts.restore){
-      setStatus('', 'کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و صفحه رو دوباره لود کن.');
-    } else {
-      $('joinBtn').disabled = false;
-      $('joinErr').textContent = 'کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و دوباره تلاش کن.';
-      clearSavedRoom();
+  ensurePeerLib(ok => {
+    if (S.leaving || S.mode !== 'guest' || S.joinAbandoned) return;
+    if (!ok){
+      if (opts.restore){
+        setStatus('', 'کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و صفحه رو دوباره لود کن.');
+      } else {
+        failJoin('کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و دوباره تلاش کن.');
+      }
+      return;
     }
-    return;
-  }
-  createGuestPeer();
+    if (!S.peer) createGuestPeer();
+    else if (S.peerOpen) connectToHost();
+    else if (S.peer.disconnected){ try { S.peer.reconnect(); } catch(e){} }
+  });
   if (!opts.restore){
-    /* اگر اتاق وجود نداشته باشد PeerJS خطای peer-unavailable می‌دهد؛
-       این مهلت هم برای وقتی است که هیچ جوابی نمی‌آید. وقتی صفحه
-       پنهان است مهلت نمی‌گذرد تا برگشتنت به اتاق خراب نشود. */
+    /* ورود با اولین خطا رها نمی‌شود: ثبت سازنده روی سرویس اتصال
+       ممکن است لحظه‌ای قطع شده باشد (رفتن به پس‌زمینه، عوض‌شدن
+       شبکه/VPN) و چند ثانیه بعد برگردد. تا پایان پنجره، خودکار
+       دوباره تلاش می‌کنیم و فقط آخرش خطای دقیق نشان می‌دهیم.
+       وقتی صفحه پنهان است پنجره جلو نمی‌رود. */
     const checkJoin = () => {
-      if (S.everConnected || S.joinAbandoned) return;
-      if (document.hidden){ setTimeout(checkJoin, 4000); return; }
-      S.joinAbandoned = true;
-      $('joinBtn').disabled = false;
-      $('joinErr').textContent = 'اتاقی با این کد پیدا نشد. کد رو چک کن؛ سازنده اتاق باید صفحه‌اش باز باشه.';
-      clearSavedRoom();
-      try { if (S.conn) S.conn.close(); } catch(e){}
+      if (S.everConnected || S.joinAbandoned || !S.joining) return;
+      if (document.hidden){
+        S.joinStartedAt += 2000;
+        setTimeout(checkJoin, 2000);
+        return;
+      }
+      updateJoinProgress();
+      /* خود مهمان به سرویس اتصال وصل نشده؛ اتصال تازه بساز. */
+      if (S.peer && !S.peerOpen && Date.now() - S.peerCreatedAt > 12000 &&
+          !peerUnavailable()){
+        const old = S.peer;
+        createGuestPeer();
+        try { old.destroy(); } catch(e){}
+      } else if (S.peerOpen && !S.connecting &&
+                 !(S.conn && S.conn.open)){
+        connectToHost();
+      }
+      if (Date.now() - S.joinStartedAt > JOIN_WINDOW_MS){
+        failJoin(
+          S.joinLastError === 'ice'
+            ? 'اتاق پیدا شد ولی اتصال مستقیم بین دو گوشی برقرار نشد. هر دو VPN رو خاموش یا هر دو روشن کنید و دوباره تلاش کن.'
+            : S.joinLastError === 'network'
+            ? 'به سرویس اتاق وصل نشدم. اینترنت یا VPN رو چک کن و دوباره تلاش کن.'
+            : 'اتاقی با کد ' + S.roomCode + ' پیدا نشد. کد رو چک کن؛ سازنده اتاق باید صفحه‌اش رو باز و جلو نگه داره و بعد دوباره تلاش کنی.');
+        return;
+      }
+      setTimeout(checkJoin, 2000);
     };
-    setTimeout(checkJoin, 12000);
+    setTimeout(checkJoin, 2000);
   }
 }
 function createGuestPeer(){
-  const peer = new Peer();
-  S.peer = peer; S.peerOpen = false;
+  const peer = new Peer(peerOptions());
+  S.peer = peer; S.peerOpen = false; S.peerCreatedAt = Date.now();
   peer.on('open', () => {
     if (S.peer !== peer) return;
     S.peerOpen = true;
@@ -906,7 +1092,7 @@ function createGuestPeer(){
   peer.on('disconnected', () => {
     if (S.peer !== peer) return;
     S.peerOpen = false; updateConnStatus();
-    setTimeout(() => { try { peer.reconnect(); } catch(e){} }, 1200);
+    try { peer.reconnect(); } catch(e){}
   });
   peer.on('close', () => {
     if (S.peer !== peer || S.leaving) return;
@@ -919,24 +1105,23 @@ function createGuestPeer(){
   peer.on('error', err => {
     if (S.peer !== peer) return;
     if (err.type === 'peer-unavailable'){
+      /* سازنده لحظه‌ای روی سرویس اتصال ثبت نیست؛ ممکن است صفحه‌اش
+         به پس‌زمینه رفته یا شبکه‌اش عوض شده باشد و برگردد. ورود
+         را رها نکن؛ چند ثانیه بعد دوباره سراغ همان کد برو. */
       S.connecting = false;
-      if (S.conn && !S.conn.open) S.conn = null;
-      if (!S.everConnected && $('room').classList.contains('hidden') &&
-          !document.hidden){
-        if (!S.joinAbandoned){
-          S.joinAbandoned = true;
-          $('joinBtn').disabled = false;
-          $('joinErr').textContent = 'اتاقی با این کد پیدا نشد. کد رو چک کن؛ سازنده اتاق باید صفحه‌اش باز باشه.';
-          clearSavedRoom();
-        }
-      } else {
-        /* سازنده اتاق شاید خودش رفته و برگردد؛ وصل‌شدن را ادامه بده. */
-        updateConnStatus();
-        scheduleGuestReconnect();
-      }
-    } else if (err.type === 'network' || err.type === 'disconnected'){
-      S.peerOpen = false; updateConnStatus();
-      setTimeout(() => { try { peer.reconnect(); } catch(e){} }, 2000);
+      S.joinLastError = 'notfound';
+      if (S.conn && !S.conn.open){ S.conn._unavailable = true; S.conn = null; }
+      updateJoinProgress();
+      updateConnStatus();
+      scheduleGuestReconnect();
+    } else if (err.type === 'network' || err.type === 'disconnected' ||
+               err.type === 'server-error' || err.type === 'socket-error' ||
+               err.type === 'socket-closed'){
+      S.peerOpen = false;
+      if (!S.everConnected) S.joinLastError = 'network';
+      updateJoinProgress();
+      updateConnStatus();
+      try { peer.reconnect(); } catch(e){}
       scheduleGuestReconnect();
     }
   });
@@ -946,27 +1131,40 @@ function connectToHost(){
   if (!S.peer || !S.peerOpen || S.connecting) return;
   if (S.conn && S.conn.open) return;
   S.connecting = true;
+  S.joinAttempts++;
+  updateJoinProgress();
   const conn = S.peer.connect(PEER_PREFIX + S.roomCode,
     { metadata:{ name:S.myName, token:S.myId }, reliable:true });
   S.conn = conn;
   bindGuestConn(conn);
   setTimeout(() => {
     if (S.conn === conn && !conn.open){
+      /* خطای پیدا نشدن اتاق نیامده ولی کانال هم باز نشده؛ یعنی
+         اتاق هست و اتصال مستقیم (ICE) گیر کرده. دوباره تلاش کن. */
+      if (!conn._unavailable && !S.everConnected){
+        S.joinLastError = 'ice';
+        updateJoinProgress();
+      }
       S.connecting = false;
       try { conn.close(); } catch(e){}
       if (S.conn === conn) S.conn = null;
       scheduleGuestReconnect();
     }
-  }, 8000);
+  }, 10000);
 }
 function scheduleGuestReconnect(){
   if (S.mode !== 'guest' || S.leaving || S.joinAbandoned) return;
   if (S.reconnectTimer) return;
-  const delay = S.reconnectDelay;
-  S.reconnectDelay = Math.min(8000, Math.round(S.reconnectDelay * 1.4));
+  const delay = S.everConnected ? S.reconnectDelay : 3000;
+  if (S.everConnected)
+    S.reconnectDelay = Math.min(8000, Math.round(S.reconnectDelay * 1.4));
   S.reconnectTimer = setTimeout(() => {
     S.reconnectTimer = null;
-    if (S.peer && !S.peerOpen){
+    if (!S.peer || S.peer.destroyed){
+      if (!peerUnavailable()) createGuestPeer();
+      return;
+    }
+    if (!S.peerOpen){
       try { S.peer.reconnect(); } catch(e){}
       scheduleGuestReconnect();
       return;
@@ -975,13 +1173,39 @@ function scheduleGuestReconnect(){
   }, delay);
 }
 function bindGuestConn(conn){
+  try {
+    const pc = conn.peerConnection;
+    if (pc && pc.addEventListener){
+      pc.addEventListener('iceconnectionstatechange', () => {
+        if (S.conn !== conn || conn.open) return;
+        if (pc.iceConnectionState === 'failed'){
+          if (!S.everConnected){ S.joinLastError = 'ice'; updateJoinProgress(); }
+          S.connecting = false;
+          try { conn.close(); } catch(e){}
+          if (S.conn === conn) S.conn = null;
+          scheduleGuestReconnect();
+        }
+      });
+    }
+  } catch(e){}
   conn.on('open', () => {
     if (S.conn !== conn) return;
     conn._wasOpen = true;
     S.connecting = false;
     S.reconnectDelay = 2500;
-    conn.send({ type:'hello', name:S.myName, token:S.myId,
-                state:currentState() });
+    const sayHello = () => {
+      if (S.conn === conn && conn.open && !conn._gotInit){
+        try {
+          conn.send({ type:'hello', name:S.myName, token:S.myId,
+                      state:currentState() });
+        } catch(e){}
+      }
+    };
+    sayHello();
+    /* اگر hello اول به سازنده نرسید، تا وقتی جواب init نیامده
+       دوباره بفرست؛ وگرنه کانال باز است ولی وارد اتاق نمی‌شوی. */
+    setTimeout(sayHello, 4000);
+    setTimeout(sayHello, 9000);
     updateConnStatus();
   });
   conn.on('data', msg => { if (S.conn === conn) onData(msg, conn); });
@@ -1092,8 +1316,16 @@ function onHostData(msg, conn){
       }
       entry.conn = conn; entry.peerId = conn.peer; entry.name = name;
     }
+    const duplicateHello = entry.everJoined && entry.initConn === conn;
     entry.everJoined = true;
+    entry.initConn = conn;
     S.everConnected = true;
+    if (duplicateHello){
+      sendTo(conn, { type:'init', hostId:S.myId, videoUrl:S.videoUrl,
+                     state:currentState(), members:membersList() });
+      sendAllCues(conn);
+      return;
+    }
     let initState = currentState();
     if (Date.now() < S.adoptStateUntil && msg.state){
       /* سازنده تازه برگشته و فیلم پیش مهمان‌ها جلو رفته؛ وضعیت آن‌ها
@@ -1152,8 +1384,12 @@ function onGuestData(msg, conn){
   switch (msg.type){
     case 'init': {
       if (S.joinAbandoned) return;
+      if (conn) conn._gotInit = true;
       const first = !S.everConnected;
       S.everConnected = true;
+      S.joining = false;
+      resetJoinBtn();
+      $('joinErr').textContent = ''; $('joinErr').style.color = '';
       S.hostLeft = false;
       S.hostName = msg.name || 'سازنده اتاق';
       S.hostId = msg.hostId || null;
@@ -1186,11 +1422,7 @@ function onGuestData(msg, conn){
       break;
     case 'full':
       if (!S.everConnected && $('room').classList.contains('hidden')){
-        S.joinAbandoned = true;
-        $('joinBtn').disabled = false;
-        $('joinErr').textContent = 'این اتاق پره؛ ' + faNum(MAX_MEMBERS) +
-          ' نفر توش هستن.';
-        clearSavedRoom();
+        failJoin('این اتاق پره؛ ' + faNum(MAX_MEMBERS) + ' نفر توش هستن.');
       } else {
         setStatus('wait', 'اتاق پره؛ چند لحظه دیگه دوباره تلاش می‌کنم…');
         scheduleGuestReconnect();
@@ -1219,15 +1451,44 @@ function onGuestData(msg, conn){
       break;
   }
 }
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch(e){
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); ta.remove();
+      return true;
+    } catch(e2){ return false; }
+  }
+}
 $('copyCodeBtn').addEventListener('click', async () => {
   const code = S.roomCode || '';
-  try { await navigator.clipboard.writeText(code); toast('کد اتاق کپی شد: ' + code); }
-  catch(e){
-    const ta = document.createElement('textarea');
-    ta.value = code; document.body.appendChild(ta);
-    ta.select(); document.execCommand('copy'); ta.remove();
-    toast('کد اتاق کپی شد: ' + code);
+  await copyText(code);
+  toast('کد اتاق کپی شد: ' + code);
+});
+$('shareLinkBtn').addEventListener('click', async () => {
+  const link = inviteLink();
+  if (!link){
+    await copyText(S.roomCode || '');
+    toast('اینجا لینک عمومی نداره؛ کد اتاق کپی شد: ' + S.roomCode +
+      ' — روی نسخه گیت‌هاب لینک دعوت ساخته می‌شه.', 6000);
+    return;
   }
+  if (navigator.share){
+    try {
+      await navigator.share({
+        title: 'سینمای چندنفره',
+        text: 'بیا با هم فیلم ببینیم 🎬 کد اتاق: ' + S.roomCode,
+        url: link,
+      });
+      return;
+    } catch(e){
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  await copyText(link);
+  toast('لینک دعوت اتاق کپی شد؛ بفرستش برای بقیه تا مستقیم بیان تو.', 5000);
 });
 
 /* ---------------- Sync ---------------- */
@@ -1296,18 +1557,44 @@ function ensureConnection(){
   if (!S.mode || S.mode === 'solo' || S.leaving) return;
   if (S.mode === 'guest'){
     if (S.reconnectTimer){ clearTimeout(S.reconnectTimer); S.reconnectTimer = null; }
-    if (S.peer && !S.peerOpen){
+    if (!S.peer || S.peer.destroyed){
+      if (!peerUnavailable() && !S.joinAbandoned) createGuestPeer();
+      return;
+    }
+    if (!S.peerOpen){
       try { S.peer.reconnect(); } catch(e){}
     }
     connectToHost();
   } else if (S.mode === 'host'){
     if (!S.peer || S.peer.destroyed){
       if (!peerUnavailable()) createHostPeer(14, true);
-    } else if (!S.peerOpen){
+    } else if (!S.peerOpen || S.peer.disconnected){
       try { S.peer.reconnect(); } catch(e){}
     }
   }
 }
+setInterval(() => {
+  if (!S.mode || S.mode === 'solo' || S.leaving || document.hidden) return;
+  const peer = S.peer;
+  if (!peer || peer.destroyed){
+    if (peerUnavailable()) return;
+    if (Date.now() - S.lastPeerRecreateAt < 10000) return;
+    S.lastPeerRecreateAt = Date.now();
+    if (S.mode === 'host') createHostPeer(14, true);
+    else if (!S.joinAbandoned) createGuestPeer();
+    return;
+  }
+  if (peer.disconnected){
+    S.peerOpen = false;
+    try { peer.reconnect(); } catch(e){}
+    updateConnStatus();
+    return;
+  }
+  if (S.mode === 'guest' && S.peerOpen && !S.connecting &&
+      !(S.conn && S.conn.open) && !S.joinAbandoned){
+    connectToHost();
+  }
+}, 4000);
 function resumeAfterReturn(){
   if (!S.playingBeforeHide) return;
   const hiddenFor = (Date.now() - S.hiddenAt) / 1000;
