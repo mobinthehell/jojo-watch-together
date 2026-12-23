@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>سینمای دونفره</title>
+<title>سینمای چندنفره</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
@@ -108,7 +108,9 @@
   .big-play small{font-size:14px;color:#f4eee3}
   .reactions-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7}
   .float-emoji{position:absolute;bottom:12%;font-size:38px;animation:rise 2.6s ease-out forwards;
-    filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+    filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));text-align:center;line-height:1.1}
+  .float-emoji small{display:block;font-size:11px;font-weight:700;color:#fff;
+    background:rgba(0,0,0,.55);border-radius:999px;padding:2px 8px;margin-top:2px}
   @keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}
     12%{opacity:1;transform:translateY(-30px) scale(1.15)}
     100%{transform:translateY(-46vh) scale(1) rotate(8deg);opacity:0}}
@@ -202,6 +204,10 @@
   .person .who{flex:1;min-width:0}
   .person .who small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
   .person.speaking .avatar{border-color:var(--green);box-shadow:0 0 0 3px rgba(74,222,128,.35)}
+  .person.away{opacity:.55}
+  .person .badge{flex:none;font-size:11px;font-weight:800;color:var(--amber2);
+    border:1px solid var(--line);border-radius:999px;padding:3px 9px;background:var(--panel2)}
+  .people-count{color:var(--muted);font-size:12.5px;font-weight:400}
   .ptt{width:100%;border:1px solid var(--line);background:var(--panel2);color:var(--text);
     border-radius:14px;padding:16px;font-size:15px;font-weight:800;min-height:64px;
     display:flex;align-items:center;justify-content:center;gap:10px;user-select:none;
@@ -253,8 +259,8 @@
 <main id="lobby">
   <div class="brand">
     <div class="marquee" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    <h1>سینمای <span>دونفره</span></h1>
-    <p>لینک مستقیم فیلم رو بده، یه اتاق دونفره بساز و با هم فیلم ببینید؛ پلی و استپ هر دو نفر همگامه، چت و ایموجی و صدای نگه‌داشتی هم دارید. زیرنویس فارسیِ داخل فایل MKV هم خودکار درمیاد.</p>
+    <h1>سینمای <span>چندنفره</span></h1>
+    <p>لینک مستقیم فیلم رو بده، یه اتاق بساز و چندنفره با هم فیلم ببینید؛ پلی و استپ همه همگامه، چت و ایموجی و صدای نگه‌داشتی هم دارید. زیرنویس فارسیِ داخل فایل MKV هم خودکار درمیاد.</p>
   </div>
 
   <div class="name-row">
@@ -265,7 +271,7 @@
   <div class="cards">
     <section class="card">
       <h2>ساختن اتاق</h2>
-      <p>لینک مستقیم فیلم رو بذار (MP4 یا MKV با زیرنویس SoftSub). یه کد اتاق می‌گیری، بده به نفر دوم تا بیاد پیشت.</p>
+      <p>لینک مستقیم فیلم رو بذار (MP4 یا MKV با زیرنویس SoftSub). یه کد اتاق می‌گیری، بده به بقیه تا با همون کد بیان پیشت؛ تا ۱۲ نفر جا داره.</p>
       <label class="f-label" for="videoUrl">لینک مستقیم فیلم</label>
       <input class="field ltr" id="videoUrl" type="url" dir="ltr" placeholder="https://…/movie.mkv" autocomplete="off">
       <button class="btn block" id="createBtn">بساز و وارد شو</button>
@@ -274,7 +280,7 @@
 
     <section class="card">
       <h2>پیوستن به اتاق</h2>
-      <p>کد اتاقی که دوستت فرستاده رو اینجا بزن. فیلم و زیرنویسش خودکار برات لود می‌شه.</p>
+      <p>کد اتاقی که سازنده‌اش فرستاده رو اینجا بزن. فیلم و زیرنویسش خودکار برات لود می‌شه و به بقیه وصل می‌شی.</p>
       <label class="f-label" for="roomCode">کد اتاق</label>
       <input class="field ltr" id="roomCode" type="text" dir="ltr" placeholder="مثلاً K7X2P9" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:3px;font-weight:800">
       <button class="btn block ghost" id="joinBtn">بیا تو اتاق</button>
@@ -288,7 +294,7 @@
   </div>
 
   <div class="lobby-foot">
-    بدون سرور اختصاصی کار می‌کنه؛ فیلم مستقیم از لینک خودت پخش می‌شه و اتصال دو نفر مستقیم بین مرورگرهاست.<br>
+    بدون سرور اختصاصی کار می‌کنه؛ فیلم مستقیم از لینک خودش پخش می‌شه و همه مستقیم به مرورگر سازنده اتاق وصل می‌شن. از مرورگر هم بری و برگردی، توی همون اتاق می‌مونی.<br>
     <button class="link-btn" id="ghHelpBtn">راهنمای انتشار روی GitHub Pages</button>
   </div>
 </main>
@@ -296,7 +302,7 @@
 <!-- ================= ROOM ================= -->
 <main id="room" class="hidden">
   <div class="room-head">
-    <div class="title">سینمای <span>دونفره</span></div>
+    <div class="title">سینمای <span>چندنفره</span></div>
     <div class="chip hidden" id="codeChip">کد اتاق: <code id="codeText"></code>
       <button class="copy" id="copyCodeBtn">کپی کد</button></div>
     <div class="status wait" id="connStatus"><span class="dot"></span><span id="connText">در حال آماده‌سازی…</span></div>
@@ -363,21 +369,12 @@
       </section>
 
       <section class="panel">
-        <h3>توی اتاق</h3>
-        <div class="people">
-          <div class="person" id="mePerson">
-            <div class="avatar" id="meAvatar">؟</div>
-            <div class="who"><span id="meNameLbl">تو</span><small id="meState">—</small></div>
-          </div>
-          <div class="person hidden" id="partnerPerson">
-            <div class="avatar" id="partnerAvatar">؟</div>
-            <div class="who"><span id="partnerNameLbl">نفر دوم</span><small id="partnerState">—</small></div>
-          </div>
-        </div>
+        <h3>توی اتاق <span class="people-count" id="peopleCount"></span></h3>
+        <div class="people" id="peopleList"></div>
         <div style="height:14px"></div>
         <button class="ptt" id="pttBtn">
           <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
-          <span>نگه دار و حرف بزن<small id="pttHint">دکمه رو نگه داری صدات می‌ره برای نفر دوم</small></span>
+          <span>نگه دار و حرف بزن<small id="pttHint">دکمه رو نگه داری صدات می‌ره برای همه توی اتاق</small></span>
         </button>
       </section>
     </aside>
@@ -413,14 +410,14 @@
 <div class="modal-back hidden" id="ghModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ghTitle">
     <h2 id="ghTitle">انتشار روی GitHub Pages</h2>
-    <p>این سایت فقط یک فایل <code>index.html</code> است و هیچ سروری لازم ندارد؛ فیلم مستقیم از لینک خودش پخش می‌شود و پلی/استپ، چت، ایموجی و صدا مستقیم بین مرورگر دو نفر رد و بدل می‌شود.</p>
+    <p>این سایت فقط یک فایل <code>index.html</code> است و هیچ سروری لازم ندارد؛ فیلم مستقیم از لینک خودش پخش می‌شود و پلی/استپ، چت، ایموجی و صدای همه اعضای اتاق از مرورگر سازنده اتاق رد و بدل می‌شود؛ برای همین صفحه سازنده باید باز بماند.</p>
     <ol>
       <li>در گیت‌هاب یک ریپوی جدید بساز (مثلاً <code>cinema-duo</code>).</li>
       <li>فایل <code>index.html</code> همین پروژه را در ریپو آپلود کن (Add file ← Upload files).</li>
       <li>برو به <code>Settings ← Pages</code> و در بخش Branch گزینه <code>main</code> و پوشه <code>/ (root)</code> را انتخاب و Save کن.</li>
-      <li>بعد از یک دو دقیقه، لینک عمومی سایتت آماده است؛ همان را برای نفر دوم بفرست و با کد اتاق وارد شوید.</li>
+      <li>بعد از یک دو دقیقه، لینک عمومی سایتت آماده است؛ همان را برای بقیه بفرست تا با کد اتاق وارد شوند.</li>
     </ol>
-    <p>نکته MKV: پلیر اول مثل سایت‌های تماشای دونفره پخش بومی و مستقیم خود مرورگر را امتحان می‌کند؛ اگر فقط صدا آمد و تصویر نیامد، خودش سراغ تبدیل تکه‌ای داخل مرورگر (MediaSource، برای H.264 و هر دو قالب H.265) و بعد WebCodecs می‌رود و زیرنویس فارسی SoftSub را هم از همان تکه‌ها درمی‌آورد؛ به شرطی که سرور فیلم اجازه خواندن از مرورگر (CORS) و دانلود تکه‌ای (Range) بدهد. اگر هیچ‌کدام روی دستگاه جواب نداد، نتیجه تست واقعی کدک همان دستگاه را نشان می‌دهد و صدا و زیرنویس ادامه پیدا می‌کند.</p>
+    <p>نکته MKV: پلیر اول مثل سایت‌های تماشای گروهی پخش بومی و مستقیم خود مرورگر را امتحان می‌کند؛ اگر فقط صدا آمد و تصویر نیامد، خودش سراغ تبدیل تکه‌ای داخل مرورگر (MediaSource، برای H.264 و هر دو قالب H.265) و بعد WebCodecs می‌رود و زیرنویس فارسی SoftSub را هم از همان تکه‌ها درمی‌آورد؛ به شرطی که سرور فیلم اجازه خواندن از مرورگر (CORS) و دانلود تکه‌ای (Range) بدهد. اگر هیچ‌کدام روی دستگاه جواب نداد، نتیجه تست واقعی کدک همان دستگاه را نشان می‌دهد و صدا و زیرنویس ادامه پیدا می‌کند.</p>
     <button class="btn block" id="ghClose">فهمیدم</button>
   </div>
 </div>
@@ -431,26 +428,43 @@
 <script>
 'use strict';
 /* ============================================================
-   سینمای دونفره — بدون سرور اختصاصی
-   فیلم مستقیم از لینک خودش پخش می‌شود؛ همگام‌سازی، چت، ایموجی
-   و صدا با WebRTC مستقیم بین دو مرورگر است (PeerJS فقط برای
-   پیدا کردن همدیگر در شروع اتصال استفاده می‌شود).
+   سینمای چندنفره — بدون سرور اختصاصی
+   فیلم مستقیم از لینک خودش پخش می‌شود؛ سازنده اتاق مرکز است و
+   همگام‌سازی، چت، ایموجی و صدای همه از مرورگر او رد و بدل می‌شود
+   (PeerJS فقط برای پیدا کردن همدیگر در شروع اتصال استفاده می‌شود).
+   وضعیت اتاق توی نشانی صفحه (hash) نگه داشته می‌شود تا با رفتن و
+   برگشتن از مرورگر، حتی اگر صفحه دوباره لود شود، توی همان اتاق بمانی.
    ============================================================ */
 const $ = id => document.getElementById(id);
 const video = $('video');
 
+const MAX_MEMBERS = 12;
 const S = {
   mode: null,            // 'host' | 'guest' | 'solo'
   myName: 'مهمان',
-  partnerName: null,
+  myId: null,            // شناسه ثابت من توی اتاق (برای برگشتن به همون اتاق)
+  hostName: null, hostId: null,
   roomCode: null,
   videoUrl: null,
-  peer: null, conn: null, partnerId: null,
+  peer: null, peerOpen: false,
+  conn: null,            // مهمان: اتصال به سازنده اتاق
+  guests: new Map(),     // سازنده: token -> مهمان‌ها
+  members: [],           // فهرست اعضا برای نمایش
   suppressUntil: 0,      // جلوگیری از اکوی همگام‌سازی
   heartbeat: null,
-  localStream: null, micReady: false, pttHolding: false, callOut: null,
-  partnerPlaying: null,
+  localStream: null, micReady: false, pttHolding: false, pttPressed: false,
+  roomPlaying: null,     // آخرین وضعیت پخش که از بقیه رسیده
+  everConnected: false, connecting: false, joinAbandoned: false, hostLeft: false,
+  reconnectTimer: null, reconnectDelay: 2500, leaving: false,
+  playingBeforeHide: false, hiddenAt: 0, resumeWantedUntil: 0,
+  adoptStateUntil: 0,    // سازنده تازه برگشته: وضعیت فیلم رو از مهمان‌ها بگیر
+  myStateText: '—',
+  pendingRestore: null,  // {time, playing, applied} هنگام برگشت به اتاق
 };
+function makeToken(){
+  return 'm-' + Math.random().toString(36).slice(2, 10) +
+         Math.random().toString(36).slice(2, 6);
+}
 
 function toast(text, ms){
   const t = document.createElement('div');
@@ -486,6 +500,7 @@ $('createBtn').addEventListener('click', () => {
   const url = $('videoUrl').value.trim();
   if (!validUrl(url)){ $('createErr').textContent = 'یه لینک مستقیم معتبر از فیلم بذار عزیزم.'; return; }
   $('createErr').textContent = '';
+  S.myId = makeToken();
   startHost(url);
 });
 $('joinBtn').addEventListener('click', () => {
@@ -493,36 +508,259 @@ $('joinBtn').addEventListener('click', () => {
   const code = $('roomCode').value.trim().toUpperCase();
   if (code.length < 4){ $('joinErr').textContent = 'کد اتاق رو کامل بزن.'; return; }
   $('joinErr').textContent = '';
+  S.myId = makeToken();
   startGuest(code);
 });
 $('soloBtn').addEventListener('click', () => {
   readName();
   const url = $('videoUrl').value.trim();
   if (!validUrl(url)){ $('createErr').textContent = 'اول لینک فیلم رو توی کادر ساختن اتاق بذار.'; $('videoUrl').focus(); return; }
+  S.myId = makeToken();
+  startSolo(url);
+});
+function startSolo(url, restore){
   S.mode = 'solo'; S.videoUrl = url;
   enterRoom();
   setStatus('', 'حالت تنهایی — بدون اتاق');
   loadVideo(url);
-  sysMsg('حالت تنهایی فعاله؛ برای دونفره شدن از اول یه اتاق بساز.');
-});
+  saveRoomState();
+  sysMsg(restore ? 'برگشتی به همون فیلم.' :
+    'حالت تنهایی فعاله؛ برای چندنفره شدن از اول یه اتاق بساز.');
+}
 $('ghHelpBtn').addEventListener('click', () => $('ghModal').classList.remove('hidden'));
 $('ghHelpBtn2').addEventListener('click', () => $('ghModal').classList.remove('hidden'));
 $('ghClose').addEventListener('click', () => $('ghModal').classList.add('hidden'));
 $('ghModal').addEventListener('click', e => { if (e.target === $('ghModal')) $('ghModal').classList.add('hidden'); });
-$('leaveBtn').addEventListener('click', () => location.reload());
+$('leaveBtn').addEventListener('click', () => {
+  S.leaving = true;
+  try { send({ type:'bye' }); } catch(e){}
+  clearSavedRoom();
+  setTimeout(() => location.reload(), 150);
+});
 
 function enterRoom(){
   $('lobby').classList.add('hidden');
   $('room').classList.remove('hidden');
-  $('meNameLbl').textContent = S.myName + ' (تو)';
-  $('meAvatar').textContent = (S.myName || '؟').trim().charAt(0);
-  $('meState').textContent = S.mode === 'host' ? 'سازنده اتاق' : (S.mode === 'guest' ? 'مهمان اتاق' : 'تنهایی');
+  S.myStateText = S.mode === 'host' ? 'سازنده اتاق' :
+    (S.mode === 'guest' ? 'مهمان اتاق' : 'تنهایی');
+  renderPeople();
   window.scrollTo(0,0);
 }
 function setStatus(kind, text){
   const el = $('connStatus');
   el.className = 'status' + (kind ? ' ' + kind : '');
   $('connText').textContent = text;
+}
+function setMyState(text){
+  S.myStateText = text;
+  const el = $('meState');
+  if (el) el.textContent = text;
+}
+
+/* ---------------- اعضا و وضعیت اتصال ---------------- */
+function membersList(){
+  if (S.mode === 'host'){
+    const list = [{ id:S.myId, name:S.myName, host:true,
+      playing:!video.paused && !video.ended,
+      speaking:S.pttHolding, away:false }];
+    S.guests.forEach(e => list.push({ id:e.token, name:e.name, host:false,
+      playing:e.playing, speaking:e.speaking, away:e.away }));
+    return list;
+  }
+  if (S.members && S.members.length) return S.members;
+  return [{ id:S.myId, name:S.myName, host:false,
+    playing:!video.paused && !video.ended,
+    speaking:S.pttHolding, away:false }];
+}
+function activeMemberCount(){
+  return membersList().filter(m => !m.away).length;
+}
+function memberStateText(m){
+  if (m.away) return 'قطع شده؛ شاید برگرده…';
+  if (m.speaking) return 'داره حرف می‌زنه…';
+  if (m.id === S.myId) return S.myStateText;
+  if (m.playing === true) return 'داره فیلم رو می‌بینه';
+  if (m.playing === false) return 'فیلم رو نگه داشته';
+  return m.host ? 'سازنده اتاق' : 'متصل';
+}
+function renderPeople(){
+  const listEl = $('peopleList');
+  if (!listEl) return;
+  const members = membersList();
+  const ordered = members.filter(m => m.id === S.myId)
+    .concat(members.filter(m => m.id !== S.myId));
+  listEl.textContent = '';
+  ordered.forEach(m => {
+    const row = document.createElement('div');
+    row.className = 'person' + (m.away ? ' away' : '') +
+      (m.speaking ? ' speaking' : '');
+    row.setAttribute('data-mid', m.id || '');
+    const av = document.createElement('div');
+    av.className = 'avatar';
+    av.textContent = (m.name || '؟').trim().charAt(0) || '؟';
+    const who = document.createElement('div');
+    who.className = 'who';
+    const name = document.createElement('span');
+    name.textContent = (m.name || 'مهمان') + (m.id === S.myId ? ' (تو)' : '');
+    const small = document.createElement('small');
+    if (m.id === S.myId) small.id = 'meState';
+    small.textContent = memberStateText(m);
+    who.appendChild(name); who.appendChild(small);
+    row.appendChild(av); row.appendChild(who);
+    if (m.host){
+      const badge = document.createElement('span');
+      badge.className = 'badge'; badge.textContent = 'سازنده';
+      row.appendChild(badge);
+    }
+    listEl.appendChild(row);
+  });
+  const count = members.filter(m => !m.away).length;
+  $('peopleCount').textContent = count > 1 ? '· ' + faNum(count) + ' نفر' : '';
+}
+function setSpeaking(id, on){
+  if (!id) return;
+  if (S.mode === 'host'){
+    const e = S.guests.get(id);
+    if (e) e.speaking = !!on;
+  }
+  const m = (S.members || []).find(x => x.id === id);
+  if (m) m.speaking = !!on;
+  renderPeople();
+}
+function setMemberPlaying(id, playing){
+  if (!id || id === S.myId) return;
+  let changed = false;
+  if (S.mode === 'host'){
+    const e = S.guests.get(id);
+    if (e && e.playing !== playing){ e.playing = playing; changed = true; }
+  }
+  const m = (S.members || []).find(x => x.id === id);
+  if (m && m.playing !== playing){ m.playing = playing; changed = true; }
+  if (changed) renderPeople();
+}
+function hasPeers(){
+  if (S.mode === 'host'){
+    let any = false;
+    S.guests.forEach(e => { if (e.conn && e.conn.open) any = true; });
+    return any;
+  }
+  return !!(S.mode === 'guest' && S.conn && S.conn.open);
+}
+function updateConnStatus(){
+  if (S.mode === 'solo'){ setStatus('', 'حالت تنهایی — بدون اتاق'); return; }
+  if (S.mode === 'host'){
+    if (!S.peerOpen){ setStatus('wait', 'در حال وصل شدن به سرویس اتاق…'); return; }
+    const n = activeMemberCount();
+    if (n > 1) setStatus('on', faNum(n) + ' نفر توی اتاقن');
+    else setStatus('wait', 'اتاق آماده‌ست؛ کد رو بده به بقیه: ' + S.roomCode);
+    return;
+  }
+  if (S.mode === 'guest'){
+    if (S.conn && S.conn.open){
+      const n = activeMemberCount();
+      setStatus('on', 'به اتاق وصل شدی' + (n > 1 ? ' · ' + faNum(n) + ' نفر' : ''));
+    } else if (S.hostLeft){
+      setStatus('wait', 'سازنده اتاق رفت؛ اگه برگرده خودکار وصل می‌شی');
+    } else if (S.everConnected){
+      setStatus('wait', 'اتصال قطع شد؛ دارم دوباره وصل می‌شم…');
+    } else {
+      setStatus('wait', 'در حال وصل شدن به اتاق…');
+    }
+  }
+}
+
+/* ---------------- نگه‌داشتن اتاق توی نشانی صفحه ----------------
+   وضعیت اتاق (نقش، کد، اسم، لینک فیلم، جای فیلم و تنظیمات زیرنویس)
+   توی hash نشانی نوشته می‌شود؛ hash به سرور فرستاده نمی‌شود و با
+   دوباره لود شدن صفحه بعد از رفتن و برگشتن از مرورگر، همان اتاق
+   با همان کد و همان جای فیلم برمی‌گردد. خروج از اتاق پاکش می‌کند. */
+function saveRoomState(){
+  if (!S.mode || S.leaving) return;
+  try {
+    const p = new URLSearchParams();
+    p.set('m', S.mode === 'host' ? 'h' : S.mode === 'guest' ? 'g' : 's');
+    if (S.roomCode) p.set('c', S.roomCode);
+    p.set('n', S.myName);
+    if (S.myId) p.set('k', S.myId);
+    if (S.videoUrl) p.set('v', S.videoUrl);
+    let t = video.currentTime || 0;
+    let playing = !video.paused && !video.ended;
+    if (S.pendingRestore && !S.pendingRestore.applied && t < 1){
+      t = S.pendingRestore.time; playing = S.pendingRestore.playing;
+    }
+    if (document.hidden && S.playingBeforeHide) playing = true;
+    p.set('t', String(Math.round(t)));
+    p.set('p', playing ? '1' : '0');
+    p.set('at', String(Math.round(Date.now() / 1000)));
+    try {
+      p.set('ss', String(SUB.sizePx));
+      p.set('so', String(SUB.offset));
+      p.set('cc', SUB.enabled ? '1' : '0');
+    } catch(e){}
+    history.replaceState(null, '', '#' + p.toString());
+  } catch(e){}
+}
+function clearSavedRoom(){
+  try { history.replaceState(null, '', location.pathname + location.search); }
+  catch(e){ try { location.hash = ''; } catch(e2){} }
+}
+function readSavedRoom(){
+  try {
+    if (!location.hash || location.hash.length < 3) return null;
+    const p = new URLSearchParams(location.hash.slice(1));
+    const mode = { h:'host', g:'guest', s:'solo' }[p.get('m')];
+    if (!mode) return null;
+    const code = (p.get('c') || '').toUpperCase();
+    const url = p.get('v') || '';
+    if (mode !== 'solo' && !/^[A-Z0-9]{4,8}$/.test(code)) return null;
+    if (mode !== 'guest' && !validUrl(url)) return null;
+    let t = parseFloat(p.get('t')) || 0;
+    if (!(t >= 0) || t > 43200) t = 0;
+    let playing = p.get('p') === '1';
+    const at = parseFloat(p.get('at')) || 0;
+    const elapsed = at ? Date.now() / 1000 - at : 0;
+    if (playing && elapsed > 0){
+      /* فیلم در نبودنت جلو رفته؛ تا سه ساعت جلو می‌بریمش، بیشتر از
+         آن یعنی برگشتت خیلی دیر شده و از همان‌جا ادامه می‌دهی. */
+      if (elapsed <= 10800) t += elapsed; else playing = false;
+    }
+    const token = /^[A-Za-z0-9-]{6,40}$/.test(p.get('k') || '')
+      ? p.get('k') : makeToken();
+    return {
+      mode, code, url: validUrl(url) ? url : null,
+      name: (p.get('n') || 'مهمان').slice(0, 24) || 'مهمان',
+      token, time:t, playing,
+      subSize: parseFloat(p.get('ss')), subOffset: parseFloat(p.get('so')),
+      cc: p.get('cc') !== '0',
+    };
+  } catch(e){ return null; }
+}
+function restoreSavedRoom(){
+  const saved = readSavedRoom();
+  if (!saved) return;
+  S.myName = saved.name;
+  S.myId = saved.token;
+  $('myName').value = saved.name;
+  if (saved.url) $('videoUrl').value = saved.url;
+  if (saved.code) $('roomCode').value = saved.code;
+  try {
+    if (isFinite(saved.subSize))
+      SUB.sizePx = Math.min(42, Math.max(12, saved.subSize));
+    if (isFinite(saved.subOffset))
+      SUB.offset = Math.min(15, Math.max(-15, saved.subOffset));
+    SUB.enabled = saved.cc;
+    $('ccBtn').classList.toggle('active', SUB.enabled);
+    applySubSize(); applyOffset();
+  } catch(e){}
+  S.pendingRestore = { time:saved.time, playing:saved.playing, applied:false };
+  if (saved.mode === 'host'){
+    S.adoptStateUntil = Date.now() + 120000;
+    startHost(saved.url, { code:saved.code, restore:true });
+  } else if (saved.mode === 'guest'){
+    startGuest(saved.code, { restore:true, url:saved.url });
+  } else {
+    startSolo(saved.url, true);
+  }
 }
 
 /* ---------------- Peer / room ---------------- */
@@ -536,152 +774,450 @@ function makeCode(){
 function peerUnavailable(){
   return typeof Peer === 'undefined';
 }
-function startHost(url){
-  if (peerUnavailable()){ $('createErr').textContent = 'کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و دوباره تلاش کن.'; return; }
+function startHost(url, opts){
+  opts = opts || {};
+  if (!S.myId) S.myId = makeToken();
   S.mode = 'host'; S.videoUrl = url;
-  S.roomCode = makeCode();
+  S.hostId = S.myId; S.hostName = S.myName;
+  S.roomCode = opts.code || makeCode();
   enterRoom();
   $('codeChip').classList.remove('hidden');
   $('codeText').textContent = S.roomCode;
-  setStatus('wait', 'در حال ساختن اتاق…');
+  ensureAudioCtx();
   loadVideo(url);
-  sysMsg('اتاق ساخته شد. کد اتاق رو بده به نفر دوم تا بیاد پیشت.');
-
-  S.peer = new Peer(PEER_PREFIX + S.roomCode);
-  S.peer.on('open', () => setStatus('wait', 'منتظر نفر دوم… کد اتاق: ' + S.roomCode));
-  S.peer.on('connection', conn => {
-    if (S.conn && S.conn.open){
-      conn.on('open', () => { conn.send({type:'full'}); setTimeout(() => conn.close(), 400); });
-      return;
-    }
-    bindConn(conn);
-  });
-  S.peer.on('call', handleIncomingCall);
-  S.peer.on('error', err => {
-    if (err.type === 'unavailable-id'){ /* کد تکراری: یکی دیگه بساز */
-      S.roomCode = makeCode();
-      $('codeText').textContent = S.roomCode;
-      S.peer.destroy();
-      S.peer = new Peer(PEER_PREFIX + S.roomCode);
-      S.peer.on('open', () => setStatus('wait', 'منتظر نفر دوم… کد اتاق: ' + S.roomCode));
-      S.peer.on('connection', c => { if (!(S.conn && S.conn.open)) bindConn(c); });
-      S.peer.on('call', handleIncomingCall);
-    } else if (err.type === 'network' || err.type === 'disconnected'){
-      toast('اتصال به سرویس پیدا کردن همدیگه قطع شد؛ خودکار دوباره وصل می‌شم…');
-      setTimeout(() => { try { S.peer.reconnect(); } catch(e){} }, 2000);
-    }
-  });
+  saveRoomState();
+  sysMsg(opts.restore
+    ? 'برگشتی به همون اتاقت؛ کد اتاق همونه و بقیه خودشون دوباره وصل می‌شن.'
+    : 'اتاق ساخته شد. کد اتاق رو بده به بقیه تا بیان پیشت؛ تا ' +
+      faNum(MAX_MEMBERS) + ' نفر جا داره.');
+  if (peerUnavailable()){
+    setStatus('', 'کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و صفحه رو دوباره لود کن.');
+    return;
+  }
+  createHostPeer(opts.restore ? 14 : 0, !!opts.restore);
   startHeartbeat();
 }
-function startGuest(code){
-  if (peerUnavailable()){ $('joinErr').textContent = 'کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و دوباره تلاش کن.'; return; }
-  S.mode = 'guest'; S.roomCode = code;
-  $('joinBtn').disabled = true;
-  S.peer = new Peer();
-  S.peer.on('open', () => {
-    const conn = S.peer.connect(PEER_PREFIX + code, { metadata:{ name:S.myName }, reliable:true });
-    bindConn(conn);
-    /* اگر اتاق وجود نداشته باشد PeerJS خطای peer-unavailable می‌دهد */
-    setTimeout(() => {
-      if (!S.conn || !S.conn.open){
-        $('joinBtn').disabled = false;
-        if ($('room').classList.contains('hidden'))
-          $('joinErr').textContent = 'اتاقی با این کد پیدا نشد. کد رو چک کن؛ سازنده اتاق باید صفحه‌اش باز باشه.';
-      }
-    }, 9000);
+function createHostPeer(reclaimLeft, wasReclaim){
+  const peer = new Peer(PEER_PREFIX + S.roomCode);
+  S.peer = peer; S.peerOpen = false;
+  updateConnStatus();
+  peer.on('open', () => {
+    if (S.peer !== peer) return;
+    S.peerOpen = true;
+    updateConnStatus();
   });
-  S.peer.on('call', handleIncomingCall);
-  S.peer.on('error', err => {
-    if (err.type === 'peer-unavailable'){
+  peer.on('connection', conn => { if (S.peer === peer) bindHostConn(conn); });
+  peer.on('call', call => { if (S.peer === peer) handleIncomingCall(call); });
+  peer.on('disconnected', () => {
+    if (S.peer !== peer) return;
+    S.peerOpen = false; updateConnStatus();
+    setTimeout(() => { try { peer.reconnect(); } catch(e){} }, 1200);
+  });
+  peer.on('close', () => {
+    if (S.peer !== peer || S.leaving) return;
+    S.peerOpen = false;
+    setTimeout(() => {
+      if (!S.leaving && S.mode === 'host') createHostPeer(14, true);
+    }, 1500);
+  });
+  peer.on('error', err => {
+    if (S.peer !== peer) return;
+    if (err.type === 'unavailable-id'){
+      try { peer.destroy(); } catch(e){}
+      if (reclaimLeft > 0){
+        /* برگشتی و ثبت قبلی کد هنوز آزاد نشده؛ همان کد را پس می‌گیریم
+           تا بقیه با همان کد قبلی دوباره وصل شوند. */
+        setStatus('wait', 'در حال برگشتن به همون اتاق…');
+        setTimeout(() => {
+          if (!S.leaving && S.mode === 'host')
+            createHostPeer(reclaimLeft - 1, true);
+        }, 2500);
+      } else {
+        S.roomCode = makeCode();
+        $('codeText').textContent = S.roomCode;
+        saveRoomState();
+        if (wasReclaim){
+          toast('کد قبلی اتاق آزاد نشد؛ کد جدید اتاق ' + S.roomCode +
+            ' رو بده به بقیه.', 8000);
+          sysMsg('کد اتاق عوض شد: ' + S.roomCode);
+        }
+        createHostPeer(0, false);
+      }
+    } else if (err.type === 'network' || err.type === 'disconnected'){
+      S.peerOpen = false; updateConnStatus();
+      setTimeout(() => { try { peer.reconnect(); } catch(e){} }, 2000);
+    }
+  });
+}
+function startGuest(code, opts){
+  opts = opts || {};
+  if (!S.myId) S.myId = makeToken();
+  S.mode = 'guest'; S.roomCode = code;
+  S.joinAbandoned = false; S.hostLeft = false;
+  S.reconnectDelay = 2500;
+  if (opts.url) S.videoUrl = opts.url;
+  if (opts.restore){
+    enterRoom();
+    $('codeChip').classList.remove('hidden');
+    $('codeText').textContent = S.roomCode;
+    if (S.videoUrl) loadVideo(S.videoUrl);
+    sysMsg('برگشتی به همون اتاق؛ دارم دوباره به سازنده اتاق وصل می‌شم.');
+    updateConnStatus();
+  } else {
+    $('joinBtn').disabled = true;
+  }
+  saveRoomState();
+  if (peerUnavailable()){
+    if (opts.restore){
+      setStatus('', 'کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و صفحه رو دوباره لود کن.');
+    } else {
+      $('joinBtn').disabled = false;
+      $('joinErr').textContent = 'کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و دوباره تلاش کن.';
+      clearSavedRoom();
+    }
+    return;
+  }
+  createGuestPeer();
+  if (!opts.restore){
+    /* اگر اتاق وجود نداشته باشد PeerJS خطای peer-unavailable می‌دهد؛
+       این مهلت هم برای وقتی است که هیچ جوابی نمی‌آید. وقتی صفحه
+       پنهان است مهلت نمی‌گذرد تا برگشتنت به اتاق خراب نشود. */
+    const checkJoin = () => {
+      if (S.everConnected || S.joinAbandoned) return;
+      if (document.hidden){ setTimeout(checkJoin, 4000); return; }
+      S.joinAbandoned = true;
       $('joinBtn').disabled = false;
       $('joinErr').textContent = 'اتاقی با این کد پیدا نشد. کد رو چک کن؛ سازنده اتاق باید صفحه‌اش باز باشه.';
+      clearSavedRoom();
+      try { if (S.conn) S.conn.close(); } catch(e){}
+    };
+    setTimeout(checkJoin, 12000);
+  }
+}
+function createGuestPeer(){
+  const peer = new Peer();
+  S.peer = peer; S.peerOpen = false;
+  peer.on('open', () => {
+    if (S.peer !== peer) return;
+    S.peerOpen = true;
+    connectToHost();
+  });
+  peer.on('call', call => { if (S.peer === peer) handleIncomingCall(call); });
+  peer.on('disconnected', () => {
+    if (S.peer !== peer) return;
+    S.peerOpen = false; updateConnStatus();
+    setTimeout(() => { try { peer.reconnect(); } catch(e){} }, 1200);
+  });
+  peer.on('close', () => {
+    if (S.peer !== peer || S.leaving) return;
+    S.peerOpen = false;
+    setTimeout(() => {
+      if (!S.leaving && S.mode === 'guest' && !S.joinAbandoned)
+        createGuestPeer();
+    }, 1500);
+  });
+  peer.on('error', err => {
+    if (S.peer !== peer) return;
+    if (err.type === 'peer-unavailable'){
+      S.connecting = false;
+      if (S.conn && !S.conn.open) S.conn = null;
+      if (!S.everConnected && $('room').classList.contains('hidden') &&
+          !document.hidden){
+        if (!S.joinAbandoned){
+          S.joinAbandoned = true;
+          $('joinBtn').disabled = false;
+          $('joinErr').textContent = 'اتاقی با این کد پیدا نشد. کد رو چک کن؛ سازنده اتاق باید صفحه‌اش باز باشه.';
+          clearSavedRoom();
+        }
+      } else {
+        /* سازنده اتاق شاید خودش رفته و برگردد؛ وصل‌شدن را ادامه بده. */
+        updateConnStatus();
+        scheduleGuestReconnect();
+      }
     } else if (err.type === 'network' || err.type === 'disconnected'){
-      setTimeout(() => { try { S.peer.reconnect(); } catch(e){} }, 2000);
+      S.peerOpen = false; updateConnStatus();
+      setTimeout(() => { try { peer.reconnect(); } catch(e){} }, 2000);
+      scheduleGuestReconnect();
     }
   });
 }
-function bindConn(conn){
+function connectToHost(){
+  if (S.mode !== 'guest' || S.leaving || S.joinAbandoned) return;
+  if (!S.peer || !S.peerOpen || S.connecting) return;
+  if (S.conn && S.conn.open) return;
+  S.connecting = true;
+  const conn = S.peer.connect(PEER_PREFIX + S.roomCode,
+    { metadata:{ name:S.myName, token:S.myId }, reliable:true });
   S.conn = conn;
-  S.partnerId = conn.peer;
+  bindGuestConn(conn);
+  setTimeout(() => {
+    if (S.conn === conn && !conn.open){
+      S.connecting = false;
+      try { conn.close(); } catch(e){}
+      if (S.conn === conn) S.conn = null;
+      scheduleGuestReconnect();
+    }
+  }, 8000);
+}
+function scheduleGuestReconnect(){
+  if (S.mode !== 'guest' || S.leaving || S.joinAbandoned) return;
+  if (S.reconnectTimer) return;
+  const delay = S.reconnectDelay;
+  S.reconnectDelay = Math.min(8000, Math.round(S.reconnectDelay * 1.4));
+  S.reconnectTimer = setTimeout(() => {
+    S.reconnectTimer = null;
+    if (S.peer && !S.peerOpen){
+      try { S.peer.reconnect(); } catch(e){}
+      scheduleGuestReconnect();
+      return;
+    }
+    connectToHost();
+  }, delay);
+}
+function bindGuestConn(conn){
   conn.on('open', () => {
-    if (S.mode === 'guest'){
-      enterRoom();
+    if (S.conn !== conn) return;
+    conn._wasOpen = true;
+    S.connecting = false;
+    S.reconnectDelay = 2500;
+    conn.send({ type:'hello', name:S.myName, token:S.myId,
+                state:currentState() });
+    updateConnStatus();
+  });
+  conn.on('data', msg => { if (S.conn === conn) onData(msg, conn); });
+  conn.on('close', () => {
+    if (S.conn !== conn) return;
+    const wasOpen = !!conn._wasOpen;
+    S.conn = null; S.connecting = false;
+    cleanupGuestVoiceCalls();
+    if (wasOpen && S.everConnected && !S.leaving){
+      sysMsg('اتصال به اتاق قطع شد؛ دارم دوباره وصل می‌شم…');
+      S.members = (S.members || []).map(m =>
+        m.host ? Object.assign({}, m, { away:true, speaking:false }) : m);
+      renderPeople();
+    }
+    updateConnStatus();
+    scheduleGuestReconnect();
+  });
+  conn.on('error', () => { S.connecting = false; });
+}
+function bindHostConn(conn){
+  conn.on('data', msg => onData(msg, conn));
+  conn.on('close', () => {
+    const entry = findGuestByConn(conn);
+    if (entry) guestWentAway(entry);
+  });
+  conn.on('error', () => {});
+}
+function findGuestByConn(conn){
+  let found = null;
+  S.guests.forEach(e => { if (e.conn === conn) found = e; });
+  return found;
+}
+function guestWentAway(entry){
+  if (entry.away) return;
+  entry.away = true;
+  entry.conn = null;
+  entry.speaking = false;
+  cleanupGuestVoice(entry.token);
+  renderPeople(); broadcastMembers(); updateConnStatus();
+  /* مهلت برگشتن: اگر از مرورگر رفته و برگردد، بدون پیام خروج و
+     ورود دوباره سر جایش می‌نشیند؛ نیامد، آن‌وقت خروجش اعلام می‌شود. */
+  entry.awayTimer = setTimeout(() => removeGuest(entry, true), 25000);
+}
+function removeGuest(entry, announce){
+  if (entry.awayTimer) clearTimeout(entry.awayTimer);
+  cleanupGuestVoice(entry.token);
+  S.guests.delete(entry.token);
+  if (announce){
+    const text = entry.name + ' از اتاق رفت.';
+    sysMsg(text);
+    send({ type:'sys', text:text });
+  }
+  broadcastMembers(); renderPeople(); updateConnStatus();
+}
+function broadcastMembers(){
+  if (S.mode !== 'host') return;
+  send({ type:'members', members:membersList() });
+}
+function stamp(msg){
+  return Object.assign({ fromId:S.myId, name:S.myName }, msg);
+}
+function send(msg, exceptConn){
+  const out = stamp(msg);
+  if (S.mode === 'host'){
+    S.guests.forEach(e => {
+      if (e.conn && e.conn.open && e.conn !== exceptConn){
+        try { e.conn.send(out); } catch(err){}
+      }
+    });
+  } else if (S.mode === 'guest' && S.conn && S.conn.open){
+    try { S.conn.send(out); } catch(err){}
+  }
+}
+function sendTo(conn, msg){
+  if (conn && conn.open){
+    try { conn.send(stamp(msg)); } catch(err){}
+  }
+}
+function onData(msg, conn){
+  if (!msg || !msg.type) return;
+  if (S.mode === 'host') onHostData(msg, conn);
+  else if (S.mode === 'guest') onGuestData(msg, conn);
+}
+function onHostData(msg, conn){
+  if (msg.type === 'hello'){
+    const rawToken = msg.token ||
+      (conn.metadata && conn.metadata.token) || ('g-' + conn.peer);
+    const token = String(rawToken).slice(0, 40);
+    const name = String(msg.name || 'مهمان').slice(0, 24) || 'مهمان';
+    let entry = S.guests.get(token);
+    const returning = !!entry && (entry.away || entry.everJoined);
+    if (!entry){
+      if (activeMemberCount() >= MAX_MEMBERS){
+        try { conn.send({ type:'full' }); } catch(e){}
+        setTimeout(() => { try { conn.close(); } catch(e){} }, 400);
+        return;
+      }
+      entry = { token:token, name:name, peerId:conn.peer, conn:conn,
+        away:false, awayTimer:null, playing:null, speaking:false,
+        everJoined:false };
+      S.guests.set(token, entry);
+    } else {
+      if (entry.awayTimer) clearTimeout(entry.awayTimer);
+      entry.away = false;
+      if (entry.conn && entry.conn !== conn && entry.conn.open){
+        try { entry.conn.close(); } catch(e){}
+        cleanupGuestVoice(entry.token);
+      }
+      entry.conn = conn; entry.peerId = conn.peer; entry.name = name;
+    }
+    entry.everJoined = true;
+    S.everConnected = true;
+    let initState = currentState();
+    if (Date.now() < S.adoptStateUntil && msg.state){
+      /* سازنده تازه برگشته و فیلم پیش مهمان‌ها جلو رفته؛ وضعیت آن‌ها
+         را می‌گیریم تا فیلم برای بقیه عقب نپرد. */
+      S.adoptStateUntil = 0;
+      applyRemoteState(Object.assign({}, msg.state,
+        { name:entry.name, fromId:token }), false);
+      initState = msg.state;
+    }
+    sendTo(conn, { type:'init', hostId:S.myId, videoUrl:S.videoUrl,
+                   state:initState, members:membersList() });
+    sendAllCues(conn);
+    hostGuestVoice(entry);
+    const text = entry.name + (returning ? ' برگشت تو اتاق.' : ' به اتاق پیوست.');
+    sysMsg(text);
+    if (!returning) toast(entry.name + ' اومد تو اتاق');
+    send({ type:'sys', text:text }, conn);
+    broadcastMembers(); renderPeople(); updateConnStatus();
+    return;
+  }
+  const entry = findGuestByConn(conn);
+  if (!entry) return;
+  switch (msg.type){
+    case 'bye':
+      removeGuest(entry, true);
+      break;
+    case 'state': {
+      entry.playing = !!msg.playing;
+      const out = Object.assign({}, msg,
+        { fromId:entry.token, name:entry.name });
+      applyRemoteState(out, false);
+      send(out, conn);
+      if (msg.action === 'play' || msg.action === 'pause'){
+        broadcastMembers(); renderPeople();
+      }
+      break;
+    }
+    case 'chat':
+      addMsg(String(msg.text || ''), false, entry.name);
+      send({ type:'chat', text:String(msg.text || ''),
+             fromId:entry.token, name:entry.name }, conn);
+      break;
+    case 'emoji':
+      floatEmoji(msg.emoji, entry.name);
+      send({ type:'emoji', emoji:msg.emoji,
+             fromId:entry.token, name:entry.name }, conn);
+      break;
+    case 'mic':
+      setSpeaking(entry.token, !!msg.on);
+      send({ type:'mic', on:!!msg.on,
+             fromId:entry.token, name:entry.name }, conn);
+      break;
+  }
+}
+function onGuestData(msg, conn){
+  switch (msg.type){
+    case 'init': {
+      if (S.joinAbandoned) return;
+      const first = !S.everConnected;
+      S.everConnected = true;
+      S.hostLeft = false;
+      S.hostName = msg.name || 'سازنده اتاق';
+      S.hostId = msg.hostId || null;
+      const sameVideo = S.videoUrl === msg.videoUrl &&
+        PB.url === msg.videoUrl && !!video.src;
+      S.videoUrl = msg.videoUrl;
+      S.members = msg.members || [];
+      if ($('room').classList.contains('hidden')) enterRoom();
       $('codeChip').classList.remove('hidden');
       $('codeText').textContent = S.roomCode;
-      setStatus('wait', 'وصل شدی؛ در حال گرفتن فیلم…');
-      conn.send({ type:'hello', name:S.myName });
-    } else {
-      conn.send({ type:'init', name:S.myName, videoUrl:S.videoUrl,
-                  state: currentState() });
-      sendAllCues();
-    }
-  });
-  conn.on('data', onData);
-  conn.on('close', () => {
-    setStatus('wait', S.mode === 'host' ? 'نفر دوم رفت؛ منتظر برگشتنش…' : 'اتصال قطع شد');
-    sysMsg((S.partnerName || 'نفر دوم') + ' از اتاق رفت.');
-    $('partnerPerson').classList.add('hidden');
-    S.partnerName = null; S.partnerPlaying = null;
-    if (S.conn === conn) S.conn = null;
-  });
-  conn.on('error', () => toast('یه خطا توی اتصال پیش اومد.'));
-}
-function send(msg){
-  if (S.conn && S.conn.open) S.conn.send(msg);
-}
-function onData(msg){
-  if (!msg || !msg.type) return;
-  switch (msg.type){
-    case 'hello':
-      S.partnerName = msg.name || 'نفر دوم';
-      showPartner();
-      setStatus('on', S.partnerName + ' اومد تو اتاق');
-      sysMsg(S.partnerName + ' به اتاق پیوست. فیلم رو با هم ببینید!');
-      toast(S.partnerName + ' اومد تو اتاق');
+      if (!sameVideo) loadVideo(msg.videoUrl);
+      saveRoomState();
+      sysMsg(first ? 'به اتاق پیوستی. پلی و استپ همه همگامه.'
+                   : 'دوباره به اتاق وصل شدی.');
+      if (msg.state){
+        const st = Object.assign({}, msg.state,
+          { name:S.hostName, fromId:S.hostId });
+        setTimeout(() => applyRemoteState(st, false), sameVideo ? 0 : 600);
+      }
+      if (S.micReady) startGuestUplink();
+      renderPeople(); updateConnStatus();
       break;
-    case 'init':
-      S.partnerName = msg.name || 'نفر دوم';
-      S.videoUrl = msg.videoUrl;
-      showPartner();
-      setStatus('on', 'به اتاق ' + S.partnerName + ' وصل شدی');
-      sysMsg('به اتاق پیوستی. پلی و استپ هر دو نفر همگامه.');
-      loadVideo(msg.videoUrl);
-      if (msg.state) setTimeout(() => applyRemoteState(msg.state, false), 600);
+    }
+    case 'members':
+      S.members = msg.members || [];
+      renderPeople(); updateConnStatus();
+      break;
+    case 'sys':
+      sysMsg(String(msg.text || ''));
       break;
     case 'full':
-      toast('این اتاق پره؛ دونفره‌ست و نفر دومش اومده.');
-      setStatus('', 'اتاق پر بود');
+      if (!S.everConnected && $('room').classList.contains('hidden')){
+        S.joinAbandoned = true;
+        $('joinBtn').disabled = false;
+        $('joinErr').textContent = 'این اتاق پره؛ ' + faNum(MAX_MEMBERS) +
+          ' نفر توش هستن.';
+        clearSavedRoom();
+      } else {
+        setStatus('wait', 'اتاق پره؛ چند لحظه دیگه دوباره تلاش می‌کنم…');
+        scheduleGuestReconnect();
+      }
+      break;
+    case 'bye':
+      S.hostLeft = true;
+      sysMsg('سازنده اتاق رفت؛ فیلم سر جاشه و اگه برگرده خودکار وصل می‌شی.');
+      updateConnStatus();
       break;
     case 'state':
       applyRemoteState(msg, !!msg.heartbeat);
       break;
     case 'chat':
-      addMsg(msg.text, false, msg.name || S.partnerName);
+      if (msg.fromId !== S.myId)
+        addMsg(String(msg.text || ''), false, msg.name || 'مهمان');
       break;
     case 'emoji':
-      floatEmoji(msg.emoji);
+      if (msg.fromId !== S.myId) floatEmoji(msg.emoji, msg.name);
       break;
     case 'mic':
-      $('partnerPerson').classList.toggle('speaking', !!msg.on);
-      if (msg.on) $('partnerState').textContent = 'داره حرف می‌زنه…';
-      else updatePartnerState();
+      if (msg.fromId !== S.myId) setSpeaking(msg.fromId, !!msg.on);
       break;
     case 'cues':
       mergeCues(msg.cues || [], true);
       break;
   }
-}
-function showPartner(){
-  $('partnerPerson').classList.remove('hidden');
-  $('partnerNameLbl').textContent = S.partnerName || 'نفر دوم';
-  $('partnerAvatar').textContent = (S.partnerName || '؟').trim().charAt(0);
-  updatePartnerState();
-}
-function updatePartnerState(){
-  if (!S.partnerName) return;
-  $('partnerState').textContent =
-    S.partnerPlaying === null ? 'متصل' :
-    S.partnerPlaying ? 'داره فیلم رو می‌بینه' : 'فیلم رو نگه داشته';
 }
 $('copyCodeBtn').addEventListener('click', async () => {
   const code = S.roomCode || '';
@@ -702,34 +1238,39 @@ function currentState(){
            ts: Date.now() };
 }
 function broadcastState(action){
-  if (S.mode === 'solo' || !S.conn || !S.conn.open) return;
+  if (S.mode === 'solo' || !S.mode) return;
+  saveRoomState();
+  if (document.hidden) return; /* وقتی از مرورگر رفتی، بقیه رو نگه ندار */
+  if (!hasPeers()) return;
   if (Date.now() < S.suppressUntil) return;
-  const st = currentState();
-  send(Object.assign({ type:'state', action:action || '' }, st));
+  send(Object.assign({ type:'state', action:action || '' }, currentState()));
 }
 function applyRemoteState(msg, isHeartbeat){
-  S.partnerPlaying = !!msg.playing;
-  updatePartnerState();
+  if (msg.fromId && msg.fromId === S.myId) return;
+  S.roomPlaying = !!msg.playing;
+  setMemberPlaying(msg.fromId, !!msg.playing);
   const drift = msg.playing ? Math.max(0, (Date.now() - (msg.ts || Date.now()))/1000) : 0;
   const target = (msg.time || 0) + drift * (msg.rate || 1);
   const threshold = isHeartbeat ? 1.6 : 0.7;
-  S.suppressUntil = Date.now() + 900;
+  S.suppressUntil = Date.now() + 1500;
   if (msg.rate && Math.abs(video.playbackRate - msg.rate) > 0.01){
     video.playbackRate = msg.rate;
   }
   if (isFinite(target) && Math.abs(video.currentTime - target) > threshold && video.readyState >= 1){
     video.currentTime = target;
   }
+  if (msg.playing) PB.wantPlay = true;
+  else if (!msg.heartbeat) PB.wantPlay = false;
   if (msg.playing && video.paused){
     video.play().then(() => $('bigPlay').classList.add('hidden')).catch(() => {
-      $('bigPlayText').textContent = (S.partnerName || 'نفر دوم') + ' فیلم رو پلی کرد؛ برای همگام شدن بزن';
+      $('bigPlayText').textContent = (msg.name || 'یکی از بچه‌ها') + ' فیلم رو پلی کرد؛ برای همگام شدن بزن';
       $('bigPlay').classList.remove('hidden');
     });
   } else if (!msg.playing && !video.paused){
     video.pause();
   }
   if (!isHeartbeat && msg.action){
-    const who = S.partnerName || 'نفر دوم';
+    const who = msg.name || 'یکی از بچه‌ها';
     if (msg.action === 'play') sysMsg(who + ' فیلم رو پلی کرد.');
     else if (msg.action === 'pause') sysMsg(who + ' فیلم رو نگه داشت.');
     else if (msg.action === 'seek') sysMsg(who + ' فیلم رو برد به ' + fmtTime(target) + '.');
@@ -738,10 +1279,88 @@ function applyRemoteState(msg, isHeartbeat){
 function startHeartbeat(){
   if (S.heartbeat) return;
   S.heartbeat = setInterval(() => {
-    if (S.mode === 'host' && S.conn && S.conn.open)
-      send(Object.assign({ type:'state', heartbeat:true }, currentState()));
+    if (S.mode !== 'host' || document.hidden || !hasPeers()) return;
+    /* سازنده تازه برگشته و مرورگر پخش خودکار را نگه داشته؛ تا وقتی
+       خودش دکمه پخش را نزده، ضربان نباید فیلم بقیه را نگه دارد. */
+    if (PB.wantPlay && video.paused && !video.ended) return;
+    send(Object.assign({ type:'state', heartbeat:true }, currentState()));
   }, 3000);
 }
+
+/* ---------------- رفتن و برگشتن از مرورگر ----------------
+   صفحه ممکن است زنده بماند ولی اتصالش در پس‌زمینه قطع شود، یا
+   مرورگر صفحه را دوباره لود کند (آن‌وقت restoreSavedRoom برت
+   می‌گرداند). هر دو حالت اینجا پوشش داده می‌شود و توی همان اتاق
+   می‌مانی؛ فیلم بقیه هم با رفتنت نگه داشته نمی‌شود. */
+function ensureConnection(){
+  if (!S.mode || S.mode === 'solo' || S.leaving) return;
+  if (S.mode === 'guest'){
+    if (S.reconnectTimer){ clearTimeout(S.reconnectTimer); S.reconnectTimer = null; }
+    if (S.peer && !S.peerOpen){
+      try { S.peer.reconnect(); } catch(e){}
+    }
+    connectToHost();
+  } else if (S.mode === 'host'){
+    if (!S.peer || S.peer.destroyed){
+      if (!peerUnavailable()) createHostPeer(14, true);
+    } else if (!S.peerOpen){
+      try { S.peer.reconnect(); } catch(e){}
+    }
+  }
+}
+function resumeAfterReturn(){
+  if (!S.playingBeforeHide) return;
+  const hiddenFor = (Date.now() - S.hiddenAt) / 1000;
+  S.playingBeforeHide = false;
+  if (video.ended || !video.paused) return;
+  if (S.roomPlaying === false) return; /* بقیه فیلم رو نگه داشتن */
+  if (S.mode === 'host' && hiddenFor > 2 && S.everConnected){
+    /* فیلم پیش بقیه جلو رفته؛ خودت رو به آن‌ها برسان تا با ضربان
+       همگام‌سازی، فیلم برای همه عقب نپرد. */
+    S.suppressUntil = Date.now() + 2000;
+    try { video.currentTime = (video.currentTime || 0) + hiddenFor; }
+    catch(e){}
+  }
+  S.resumeWantedUntil = Date.now() + 900;
+  PB.wantPlay = true;
+  video.play().then(() => $('bigPlay').classList.add('hidden')).catch(() => {
+    $('bigPlayText').textContent = 'برگشتی به همون اتاق؛ برای ادامه پخش بزن';
+    $('bigPlay').classList.remove('hidden');
+  });
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){
+    S.playingBeforeHide = !video.paused && !video.ended;
+    S.hiddenAt = Date.now();
+    if (S.mode === 'host' && hasPeers())
+      S.adoptStateUntil = Date.now() + 120000;
+    saveRoomState();
+  } else {
+    ensureConnection();
+    resumeAfterReturn();
+    resumeAudioCtx();
+    retryRemoteAudio();
+  }
+});
+window.addEventListener('pageshow', e => {
+  if (e.persisted){
+    ensureConnection();
+    resumeAfterReturn();
+    resumeAudioCtx();
+    retryRemoteAudio();
+  }
+});
+window.addEventListener('online', ensureConnection);
+window.addEventListener('focus', () => {
+  ensureConnection();
+  resumeAudioCtx();
+  retryRemoteAudio();
+});
+window.addEventListener('pagehide', () => {
+  S.playingBeforeHide = !video.paused && !video.ended;
+  S.hiddenAt = Date.now();
+  saveRoomState();
+});
 
 /* ---------------- Player ----------------
    ترتیب تلاش پخش (مثل پلیر سایت مرجع، ولی با نجات خودکار):
@@ -776,7 +1395,8 @@ function loadVideo(url){
   PB.mode = 'none'; PB.url = url; PB.tried = new Set();
   PB.probe = null; PB.probePromise = null;
   PB.pictureOk = false; PB.framePresented = false;
-  PB.wantPlay = false; PB.advancing = false; PB.finalShown = false;
+  PB.wantPlay = !!(S.pendingRestore && S.pendingRestore.playing);
+  PB.advancing = false; PB.finalShown = false;
   PB.nativeErrored = false;
   TX.fellBack = false;
   TX.pendingSeek = null;
@@ -1018,8 +1638,10 @@ async function advancePlayback(reason){
   PB.advancing = true;
   const gen = PB.gen;
   pbClearTimers();
-  const at = video.currentTime || 0;
-  const wasPlaying = !video.paused && !video.ended;
+  const at = (video.currentTime || 0) > 1 ? video.currentTime
+    : (S.pendingRestore ? S.pendingRestore.time : (video.currentTime || 0));
+  const wasPlaying = (!video.paused && !video.ended) ||
+    !!(S.pendingRestore && S.pendingRestore.playing);
   if (wasPlaying) PB.wantPlay = true;
   PB.pictureOk = false; PB.framePresented = false;
   try {
@@ -1165,6 +1787,23 @@ if (video.requestVideoFrameCallback){
 video.addEventListener('loadedmetadata', () => {
   $('timeDur').textContent = fmtTime(video.duration);
   updateSeekUI();
+  if (S.pendingRestore && !S.pendingRestore.applied){
+    const r = S.pendingRestore;
+    r.applied = true;
+    if (r.time > 1 && Math.abs((video.currentTime || 0) - r.time) > 1){
+      S.suppressUntil = Date.now() + 2000;
+      try { video.currentTime = r.time; } catch(e){}
+    }
+    if (r.playing){
+      PB.wantPlay = true;
+      video.play().then(() => $('bigPlay').classList.add('hidden'))
+        .catch(() => {
+          $('bigPlayText').textContent =
+            'برگشتی به همون اتاق؛ برای ادامه پخش بزن';
+          $('bigPlay').classList.remove('hidden');
+        });
+    }
+  }
   if (PB.mode === 'native' || PB.mode === 'transmux'){
     if (video.videoWidth > 0){
       if (PB.nativeTimer){ clearTimeout(PB.nativeTimer); PB.nativeTimer = null; }
@@ -1235,6 +1874,7 @@ video.addEventListener('seeking', () => {
   }
 });
 video.addEventListener('playing', () => {
+  S.pendingRestore = null;
   if (PB.mode === 'native' || PB.mode === 'transmux'){
     PB.wantPlay = true;
     schedulePictureCheck(video.videoWidth ? 3000 : 1200);
@@ -1245,15 +1885,27 @@ video.addEventListener('play', () => {
   $('playIcon').classList.add('hidden');
   $('pauseIcon').classList.remove('hidden');
   $('bigPlay').classList.add('hidden');
-  $('meState').textContent = 'داری فیلم رو می‌بینی';
+  setMyState('داری فیلم رو می‌بینی');
+  renderPeople();
   broadcastState('play');
 });
 video.addEventListener('pause', () => {
-  showControls(false);
-  if (!PB.advancing && !PB.switching) PB.wantPlay = false;
   $('playIcon').classList.remove('hidden');
   $('pauseIcon').classList.add('hidden');
-  $('meState').textContent = 'فیلم رو نگه داشتی';
+  if (document.hidden){
+    /* مرورگر در پس‌زمینه فیلم رو نگه داشته؛ این مکث تو نیست و
+       نباید فیلم بقیه رو نگه داره. برگشتی خودکار ادامه می‌ده. */
+    if (PB.wantPlay) S.playingBeforeHide = true;
+    return;
+  }
+  if (Date.now() < S.resumeWantedUntil && !video.ended){
+    video.play().catch(() => {});
+    return;
+  }
+  showControls(false);
+  if (!PB.advancing && !PB.switching) PB.wantPlay = false;
+  setMyState('فیلم رو نگه داشتی');
+  renderPeople();
   if (!video.ended) broadcastState('pause');
 });
 video.addEventListener('seeked', () => { broadcastState('seek'); ensureSubsAround(video.currentTime); });
@@ -1417,8 +2069,12 @@ function sendChat(){
   if (!text) return;
   input.value = '';
   addMsg(text, true);
-  if (S.mode !== 'solo') send({ type:'chat', text:text, name:S.myName });
-  else sysMsg('حالت تنهایی؛ کسی نیست پیامت رو ببینه.');
+  if (S.mode === 'solo') sysMsg('حالت تنهایی؛ کسی نیست پیامت رو ببینه.');
+  else {
+    send({ type:'chat', text:text });
+    if (S.mode === 'guest' && !hasPeers())
+      sysMsg('اتصال قطع بود؛ پیامت به بقیه نرسید.');
+  }
 }
 $('chatSend').addEventListener('click', sendChat);
 $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
@@ -1429,7 +2085,7 @@ REACTIONS.forEach(e => {
   t.textContent = e;
   t.setAttribute('aria-label', 'واکنش ' + e);
   t.addEventListener('click', () => {
-    floatEmoji(e);
+    floatEmoji(e, S.myName);
     if (S.mode !== 'solo') send({ type:'emoji', emoji:e });
     showControls(false);
   });
@@ -1440,11 +2096,16 @@ $('playerEmojiBtn').addEventListener('click', () => {
   $('playerEmojiBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
   showControls(!open);
 });
-function floatEmoji(e){
+function floatEmoji(e, name){
   const layer = $('reactionsLayer');
   const s = document.createElement('span');
   s.className = 'float-emoji';
   s.textContent = e;
+  if (name){
+    const small = document.createElement('small');
+    small.textContent = name;
+    s.appendChild(small);
+  }
   s.style.right = (6 + Math.random()*70) + '%';
   layer.appendChild(s);
   setTimeout(() => s.remove(), 2700);
@@ -1458,7 +2119,41 @@ PICKER.forEach(e => {
 });
 $('emojiBtn').addEventListener('click', () => $('emojiPicker').classList.toggle('hidden'));
 
-/* ---------------- Push-to-talk voice ---------------- */
+/* ---------------- Push-to-talk voice (چندنفره) ----------------
+   سازنده اتاق مرکز صداست: هر مهمان صدایش را برای سازنده می‌فرستد و
+   سازنده صدای خودش و همه مهمان‌ها را با WebAudio قاطی می‌کند و برای
+   هر مهمان نسخه‌ای بدون صدای خودش می‌فرستد تا اکو نشود. مهمان فقط
+   با سازنده تماس دارد، پس با زیاد شدن اعضا هم کار می‌کند. */
+const VOICE = {
+  ctx: null, hostMicSource: null,
+  guests: new Map(),   // سازنده: token -> {dest, source, downCall, upCall, peerId}
+  downCall: null,      // مهمان: تماس صدای قاطی‌شده از سازنده
+  upCall: null,        // مهمان: تماس میکروفون به سازنده
+};
+function ensureAudioCtx(){
+  if (S.mode !== 'host') return null;
+  if (!VOICE.ctx){
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) VOICE.ctx = new AC();
+    } catch(e){ VOICE.ctx = null; }
+  }
+  resumeAudioCtx();
+  return VOICE.ctx;
+}
+function resumeAudioCtx(){
+  if (VOICE.ctx && VOICE.ctx.state === 'suspended')
+    VOICE.ctx.resume().catch(() => {});
+}
+function retryRemoteAudio(){
+  const a = $('remoteAudio');
+  if (a.srcObject && a.paused) a.play().catch(() => {});
+}
+document.addEventListener('pointerdown', () => {
+  resumeAudioCtx();
+  retryRemoteAudio();
+}, true);
+
 async function ensureMic(){
   if (S.localStream) return true;
   try {
@@ -1466,27 +2161,156 @@ async function ensureMic(){
       audio: { echoCancellation:true, noiseSuppression:true }, video:false });
     S.localStream.getAudioTracks().forEach(t => t.enabled = false);
     S.micReady = true;
-    startVoiceCall();
+    if (S.mode === 'host') connectHostMicToMixer();
+    else if (S.mode === 'guest') startGuestUplink();
     return true;
   } catch(e){
     toast('دسترسی به میکروفون داده نشد؛ از تنظیمات مرورگر اجازه‌اش رو بده.', 6000);
     return false;
   }
 }
-function startVoiceCall(){
-  if (!S.peer || !S.partnerId || !S.localStream || S.callOut) return;
+function connectHostMicToMixer(){
+  const ctx = ensureAudioCtx();
+  if (!ctx || !S.localStream) return;
+  if (!VOICE.hostMicSource){
+    try { VOICE.hostMicSource = ctx.createMediaStreamSource(S.localStream); }
+    catch(e){ return; }
+  }
+  VOICE.guests.forEach(v => {
+    try { VOICE.hostMicSource.connect(v.dest); } catch(e){}
+  });
+}
+/* سازنده: برای هر مهمان یک خروجی قاطی‌شده بساز و تماسش را بگیر. */
+function hostGuestVoice(entry){
+  if (S.mode !== 'host' || !S.peer) return;
+  const ctx = ensureAudioCtx();
+  if (!ctx) return;
+  let v = VOICE.guests.get(entry.token);
+  if (v && v.peerId === entry.peerId && v.downCall) return;
+  if (v) cleanupGuestVoice(entry.token);
+  let dest;
+  try { dest = ctx.createMediaStreamDestination(); } catch(e){ return; }
+  v = { dest:dest, source:null, downCall:null, upCall:null,
+        peerId:entry.peerId };
+  VOICE.guests.set(entry.token, v);
+  if (VOICE.hostMicSource){
+    try { VOICE.hostMicSource.connect(dest); } catch(e){}
+  }
+  VOICE.guests.forEach((other, token) => {
+    if (token !== entry.token && other.source){
+      try { other.source.connect(dest); } catch(e){}
+    }
+  });
+  try {
+    const call = S.peer.call(entry.peerId, dest.stream,
+      { metadata:{ kind:'mix', token:S.myId, name:S.myName } });
+    if (call){
+      v.downCall = call;
+      call.on('close', () => { if (v.downCall === call) v.downCall = null; });
+      call.on('error', () => { if (v.downCall === call) v.downCall = null; });
+    }
+  } catch(e){}
+}
+function cleanupGuestVoice(token){
+  const v = VOICE.guests.get(token);
+  if (!v) return;
+  VOICE.guests.delete(token);
+  try { if (v.downCall) v.downCall.close(); } catch(e){}
+  try { if (v.upCall) v.upCall.close(); } catch(e){}
+  if (v.source){
+    try { v.source.disconnect(); } catch(e){}
+  }
+  VOICE.guests.forEach(other => {
+    if (other.source){
+      try { other.source.disconnect(v.dest); } catch(e){}
+    }
+  });
+  if (VOICE.hostMicSource){
+    try { VOICE.hostMicSource.disconnect(v.dest); } catch(e){}
+  }
+  try { v.dest.disconnect(); } catch(e){}
+}
+/* مهمان: میکروفون را برای سازنده بفرست (صدای بقیه از تماس جدا می‌آید). */
+function startGuestUplink(){
+  if (S.mode !== 'guest' || !S.peer || !S.peerOpen) return;
+  if (!S.localStream || VOICE.upCall) return;
   if (!S.conn || !S.conn.open) return;
-  const call = S.peer.call(S.partnerId, S.localStream);
-  if (!call) return;
-  S.callOut = call;
-  call.on('stream', stream => { $('remoteAudio').srcObject = stream; });
-  call.on('close', () => { if (S.callOut === call) S.callOut = null; });
-  call.on('error', () => { if (S.callOut === call) S.callOut = null; });
+  try {
+    const call = S.peer.call(PEER_PREFIX + S.roomCode, S.localStream,
+      { metadata:{ kind:'mic', token:S.myId, name:S.myName } });
+    if (!call) return;
+    VOICE.upCall = call;
+    call.on('close', () => { if (VOICE.upCall === call) VOICE.upCall = null; });
+    call.on('error', () => { if (VOICE.upCall === call) VOICE.upCall = null; });
+  } catch(e){}
+}
+function cleanupGuestVoiceCalls(){
+  try { if (VOICE.downCall) VOICE.downCall.close(); } catch(e){}
+  try { if (VOICE.upCall) VOICE.upCall.close(); } catch(e){}
+  VOICE.downCall = null; VOICE.upCall = null;
+  try { $('remoteAudio').srcObject = null; } catch(e){}
 }
 function handleIncomingCall(call){
-  S.partnerId = call.peer;
-  call.answer(S.localStream || undefined);
-  call.on('stream', stream => { $('remoteAudio').srcObject = stream; });
+  if (S.mode === 'host'){
+    /* تماس مهمان = میکروفونش؛ صدای قاطی‌شده از تماس جدا می‌رود،
+       پس این تماس فقط دریافت است. */
+    const token = call.metadata && call.metadata.token;
+    const entry = token ? S.guests.get(token) : null;
+    if (!entry || entry.peerId !== call.peer){
+      try { call.close(); } catch(e){}
+      return;
+    }
+    const ctx = ensureAudioCtx();
+    call.answer(undefined);
+    hostGuestVoice(entry);
+    const v = VOICE.guests.get(entry.token);
+    if (!v || !ctx) return;
+    if (v.upCall && v.upCall !== call){
+      try { v.upCall.close(); } catch(e){}
+    }
+    v.upCall = call;
+    call.on('stream', stream => {
+      if (VOICE.guests.get(entry.token) !== v) return;
+      if (v.source){
+        try { v.source.disconnect(); } catch(e){}
+        v.source = null;
+      }
+      let source;
+      try { source = ctx.createMediaStreamSource(stream); }
+      catch(e){ return; }
+      v.source = source;
+      try { source.connect(ctx.destination); } catch(e){} /* سازنده بشنود */
+      VOICE.guests.forEach((other, otherToken) => {
+        if (otherToken !== entry.token){
+          try { source.connect(other.dest); } catch(e){}
+        }
+      });
+    });
+    call.on('close', () => { if (v.upCall === call) v.upCall = null; });
+    call.on('error', () => { if (v.upCall === call) v.upCall = null; });
+    return;
+  }
+  if (S.mode === 'guest'){
+    /* تماس سازنده = صدای قاطی‌شده همه؛ فقط دریافت است و میکروفون
+       مهمان از تماس جدا برای سازنده می‌رود. */
+    if (call.peer !== PEER_PREFIX + S.roomCode){
+      try { call.close(); } catch(e){}
+      return;
+    }
+    if (VOICE.downCall && VOICE.downCall !== call){
+      try { VOICE.downCall.close(); } catch(e){}
+    }
+    VOICE.downCall = call;
+    call.answer(undefined);
+    call.on('stream', stream => {
+      if (VOICE.downCall !== call) return;
+      const a = $('remoteAudio');
+      a.srcObject = stream;
+      a.play().catch(() => {});
+    });
+    call.on('close', () => { if (VOICE.downCall === call) VOICE.downCall = null; });
+    call.on('error', () => { if (VOICE.downCall === call) VOICE.downCall = null; });
+  }
 }
 function setPttVisual(on){
   $('pttBtn').classList.toggle('holding', on);
@@ -1494,8 +2318,8 @@ function setPttVisual(on){
   $('micBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
   $('micBtnLbl').textContent = on ? 'داره می‌ره…' : 'ویس';
   $('pttHint').textContent = on
-    ? 'صدات داره می‌ره… رها کنی قطع می‌شه'
-    : 'دکمه رو نگه داری صدات می‌ره برای نفر دوم';
+    ? 'صدات داره می‌ره برای همه… رها کنی قطع می‌شه'
+    : 'دکمه رو نگه داری صدات می‌ره برای همه توی اتاق';
 }
 let activePttPointerId = null;
 async function pttDown(e){
@@ -1512,15 +2336,26 @@ async function pttDown(e){
   showControls(false);
   if (S.pttHolding) return;
   if (S.mode === 'solo'){ toast('حالت تنهایی صدا جایی نمی‌ره؛ اول یه اتاق بساز.'); return; }
-  if (!S.conn || !S.conn.open){ toast('هنوز نفر دوم نیومده تو اتاق.'); return; }
+  if (!hasPeers()){
+    toast(S.mode === 'host'
+      ? 'هنوز کسی نیومده تو اتاق.'
+      : 'هنوز به اتاق وصل نشدی.');
+    return;
+  }
+  resumeAudioCtx();
   const ok = await ensureMic();
   if (!ok || !S.pttPressed) return; /* رهاکردن، پنهان‌شدن رو زمان‌بندی می‌کنه */
+  if (S.mode === 'guest') startGuestUplink();
+  if (S.mode === 'host'){
+    connectHostMicToMixer();
+    S.guests.forEach(entry => { if (!entry.away) hostGuestVoice(entry); });
+  }
   S.pttHolding = true;
   voiceControlsHold = true;
   showControls(false);
   S.localStream.getAudioTracks().forEach(t => t.enabled = true);
   setPttVisual(true);
-  $('mePerson').classList.add('speaking');
+  setSpeaking(S.myId, true);
   send({ type:'mic', on:true });
 }
 function pttUp(e){
@@ -1533,7 +2368,7 @@ function pttUp(e){
     S.pttHolding = false;
     if (S.localStream) S.localStream.getAudioTracks().forEach(t => t.enabled = false);
     setPttVisual(false);
-    $('mePerson').classList.remove('speaking');
+    setSpeaking(S.myId, false);
     send({ type:'mic', on:false });
   }
   /* ویس که تموم شد، تنظیمات چند ثانیه می‌مونه و بعد خودش می‌ره پایین؛
@@ -1557,7 +2392,7 @@ window.addEventListener('blur', () => pttUp());
    ============================================================ */
 const SUB = {
   enabled: true, offset: 0, sizePx: (window.innerWidth < 640 ? 15 : 18),
-  cues: [], cueKeys: new Set(), dirty: false, source: 'none', // internal|external|partner
+  cues: [], cueKeys: new Set(), dirty: false, source: 'none', // internal|external|host
   tracks: [], selectedTrack: null, clusters: [], fetched: new Set(), fetching: new Set(),
   fileSize: null, segmentStart: 0, timestampScale: 1000000,
   seqPos: null, seqLastTimeMs: -1, seqScanning: false, seqDone: false,
@@ -1869,18 +2704,21 @@ function addCue(startMs, endMs, text, collect){
 function mergeCues(list, fromPartner){
   if (!list.length) return;
   if (fromPartner && SUB.source === 'none'){
-    SUB.source = 'partner';
-    subStatus('زیرنویس داخلی فیلم از طرف مقابل رسید و فعاله؛ <b>' + faNum(SUB.cues.length + list.length) + ' جمله</b> تا اینجا.');
+    SUB.source = 'host';
+    subStatus('زیرنویس داخلی فیلم از سازنده اتاق رسید و فعاله؛ <b>' + faNum(SUB.cues.length + list.length) + ' جمله</b> تا اینجا.');
   }
   if (SUB.source === 'external') return;
   for (const c of list) addCue(c.start, c.end, c.text);
   renderSubtitle();
 }
-function sendAllCues(){
-  if (!S.conn || !S.conn.open || !SUB.cues.length) return;
-  for (let i = 0; i < SUB.cues.length; i += 300)
-    send({ type:'cues', track: SUB.selectedTrack ? SUB.selectedTrack.number : null,
-           cues: SUB.cues.slice(i, i + 300) });
+function sendAllCues(targetConn){
+  if (!SUB.cues.length) return;
+  for (let i = 0; i < SUB.cues.length; i += 300){
+    const msg = { type:'cues',
+      track: SUB.selectedTrack ? SUB.selectedTrack.number : null,
+      cues: SUB.cues.slice(i, i + 300) };
+    if (targetConn) sendTo(targetConn, msg); else send(msg);
+  }
 }
 function sortCuesIfNeeded(){
   if (!SUB.dirty) return;
@@ -3604,20 +4442,29 @@ $('ccBtn').addEventListener('click', () => {
   SUB.enabled = !SUB.enabled;
   $('ccBtn').classList.toggle('active', SUB.enabled);
   renderSubtitle();
+  saveRoomState();
   toast(SUB.enabled ? 'زیرنویس روشن شد.' : 'زیرنویس خاموش شد.');
 });
 function applySubSize(){
   document.documentElement.style.setProperty('--sub-size', SUB.sizePx + 'px');
 }
 applySubSize();
-$('subBigger').addEventListener('click', () => { SUB.sizePx = Math.min(42, SUB.sizePx + 2); applySubSize(); });
-$('subSmaller').addEventListener('click', () => { SUB.sizePx = Math.max(12, SUB.sizePx - 2); applySubSize(); });
+$('subBigger').addEventListener('click', () => { SUB.sizePx = Math.min(42, SUB.sizePx + 2); applySubSize(); saveRoomState(); });
+$('subSmaller').addEventListener('click', () => { SUB.sizePx = Math.max(12, SUB.sizePx - 2); applySubSize(); saveRoomState(); });
 function applyOffset(){
   $('subOffsetLbl').textContent = faNum(SUB.offset.toFixed(1).replace('-','−')) + ' ثانیه';
   renderSubtitle();
 }
-$('subLater').addEventListener('click', () => { SUB.offset = Math.min(15, SUB.offset + 0.5); applyOffset(); });
-$('subEarlier').addEventListener('click', () => { SUB.offset = Math.max(-15, SUB.offset - 0.5); applyOffset(); });
+$('subLater').addEventListener('click', () => { SUB.offset = Math.min(15, SUB.offset + 0.5); applyOffset(); saveRoomState(); });
+$('subEarlier').addEventListener('click', () => { SUB.offset = Math.max(-15, SUB.offset - 0.5); applyOffset(); saveRoomState(); });
+
+/* اگر از مرورگر رفته و برگشته‌ای و صفحه دوباره لود شده، مستقیم
+   برگرد توی همان اتاق؛ وگرنه صفحه اصلی نشان داده می‌شود. جای فیلم
+   هم دوره‌ای توی نشانی تازه می‌شود تا برگشتن دقیق باشد. */
+setInterval(() => {
+  if (S.mode && !document.hidden) saveRoomState();
+}, 10000);
+restoreSavedRoom();
 </script>
 </body>
 </html>
