@@ -19,7 +19,8 @@
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
-    font-family:Vazirmatn,Tahoma,system-ui,sans-serif; min-height:100%}
+    font-family:Vazirmatn,Tahoma,system-ui,sans-serif; min-height:100%;
+    overflow-x:clip;max-width:100%}
   body{background:
     radial-gradient(760px 340px at 50% -140px, rgba(232,180,74,.10), transparent 65%),
     var(--bg);
@@ -132,6 +133,7 @@
   .status.on .dot{background:var(--green);box-shadow:0 0 8px rgba(111,191,138,.8)}
   .status.wait .dot{background:var(--amber);animation:blink 1.2s infinite}
   .head-spacer{flex:1}
+  .room-meta{display:contents}
   /* نشانگرهای شبکه: قدرت سیگنال سرور اتاق (کلادفلر) و سرعت اتصال */
   .net-pills{display:inline-flex;align-items:center;gap:7px}
   .net-pill{display:inline-flex;align-items:center;gap:6px;background:var(--panel);
@@ -150,15 +152,26 @@
   .net-pill[data-level="0"] .bars i{background:var(--red)}
   .net-pill svg{width:15px;height:15px;fill:var(--amber);flex:none}
   @media(max-width:640px){
-    #room{padding:11px 11px 34px}
-    .room-head{gap:7px;margin-bottom:11px}
-    .room-head .title{font-size:16.5px}
-    .room-head .info-btn,#leaveBtn{min-height:36px;padding:6px 12px;font-size:12.5px}
-    .chip{flex:1 1 100%;order:5;border-radius:16px;padding:7px 8px 7px 14px;min-height:48px}
-    .chip code{font-size:17px}
-    .chip .copy{min-height:36px;padding:7px 14px}
-    .status{flex:1 1 auto;order:6;padding:1px 6px;min-height:24px}
-    .net-pills{order:7}
+    #room{padding:12px 12px 36px}
+    .room-head{gap:9px 6px;margin-bottom:12px}
+    .room-head .title{font-size:17px;margin-inline-end:auto}
+    .room-head .info-btn,#leaveBtn{min-height:34px;padding:5px 12px;font-size:12.5px}
+    .head-spacer{display:none}
+    .chip{flex:1 1 100%;order:5;border-radius:16px;padding:7px;min-height:52px;gap:7px;flex-wrap:wrap}
+    .chip-label{font-size:12px;padding-inline-start:7px}
+    .chip code{font-size:16.5px;letter-spacing:2px}
+    .chip .copy{flex:1 1 auto;min-height:38px;padding:7px 10px;font-size:12.5px}
+    /* وضعیت اتاق و نشانگرهای شبکه توی یک کارت مرتب، سه ستون هم‌اندازه */
+    .room-meta{order:6;flex:1 1 100%;display:flex;flex-direction:column;gap:9px;
+      background:var(--panel);border:1px solid var(--line);border-radius:16px;
+      padding:10px 12px 12px}
+    .status{padding:0 2px;min-height:0;font-size:12.5px}
+    .net-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .net-pill{flex-direction:column;align-items:center;justify-content:center;gap:3px;
+      background:var(--panel2);border:0;border-radius:12px;padding:8px 4px 7px;
+      min-height:58px;text-align:center;font-size:11px;line-height:1.5}
+    .net-pill b{font-size:12.5px}
+    .net-pill svg{width:14px;height:14px}
   }
   .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:15px;align-items:start;
     grid-template-areas:"main side" "sub side"}
@@ -196,15 +209,17 @@
     transition:opacity .25s ease,transform .25s ease}
   .video-wrap.controls-visible .controls{opacity:1;transform:none;pointer-events:auto}
   .video-wrap.controls-visible .sub-overlay{bottom:108px}
-  .mic-btn{position:absolute;z-index:9;bottom:106px;inset-inline-end:12px;
-    display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 15px;
-    border-radius:999px;border:1px solid rgba(255,255,255,.26);
+  .mic-btn{position:absolute;z-index:9;top:12px;inset-inline-end:12px;
+    display:inline-flex;align-items:center;justify-content:center;
+    width:44px;height:44px;padding:0;
+    border-radius:50%;border:1px solid rgba(255,255,255,.26);
     background:rgba(14,12,20,.78);color:var(--text);font-size:13.5px;font-weight:800;
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
     opacity:0;transform:translateY(10px);pointer-events:none;
     transition:opacity .25s ease,transform .25s ease,background .15s;
     user-select:none;-webkit-user-select:none;touch-action:none}
-  .mic-btn svg{width:19px;height:19px;fill:currentColor;flex:none}
+  .mic-btn svg{width:20px;height:20px;fill:currentColor;flex:none}
+  .mic-btn span{display:none}
   .video-wrap.controls-visible .mic-btn{opacity:1;transform:none;pointer-events:auto}
   .mic-btn.holding{background:var(--red);border-color:var(--red);color:#fff}
   .emoji-tray{position:absolute;z-index:10;bottom:106px;inset-inline-start:12px;
@@ -236,7 +251,7 @@
     .lag-prompt{top:9px;font-size:12.5px;gap:6px;padding-inline-start:12px}
     .lag-prompt button{min-height:36px;padding:0 11px;font-size:12.5px}
     .video-wrap.controls-visible .sub-overlay{bottom:100px}
-    .mic-btn{bottom:98px;inset-inline-end:10px;min-height:40px;padding:0 13px}
+    .mic-btn{top:10px;inset-inline-end:10px;width:42px;height:42px}
     .emoji-tray{bottom:98px;inset-inline-start:10px;max-width:calc(100% - 112px);padding:6px}
     .emoji-tray button{width:40px;height:40px;font-size:23px}
   }
@@ -249,8 +264,8 @@
   input[type=range].seek{flex:1;appearance:none;-webkit-appearance:none;height:24px;background:transparent;cursor:pointer}
   input[type=range].seek::-webkit-slider-runnable-track{height:5px;border-radius:3px;
     background:linear-gradient(to right,var(--amber) var(--fill,0%),rgba(255,255,255,.28) var(--fill,0%))}
-  input[type=range].seek::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
-    background:#fff;margin-top:-5.5px;box-shadow:0 1px 6px rgba(0,0,0,.55),0 0 0 3px rgba(232,180,74,.35)}
+  input[type=range].seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:#fff;margin-top:-4.5px;box-shadow:0 1px 6px rgba(0,0,0,.55),0 0 0 3px rgba(232,180,74,.35)}
   input[type=range].seek::-moz-range-track{height:5px;border-radius:3px;background:rgba(255,255,255,.28)}
   input[type=range].seek::-moz-range-progress{height:5px;border-radius:3px;background:var(--amber)}
   input[type=range].seek::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff}
@@ -325,11 +340,16 @@
     padding:1px 12px;border-radius:8px;text-shadow:0 1px 3px #000;white-space:nowrap}
   .sub-personal-note{margin:11px 0 0;font-size:12.5px;color:var(--muted);line-height:1.9}
   @media(max-width:640px){
-    .sub-bar{padding:14px}
-    .sub-adjust{gap:10px 14px;justify-content:space-between}
-    .adj-group{gap:8px}
-    .seg button{min-width:43px}
-    .seg .seg-val{min-width:60px}
+    .sub-bar{padding:14px;border-radius:18px}
+    .sub-bar h3{font-size:14.5px}
+    .sub-status{font-size:12.5px}
+    .sub-tools{gap:7px;margin-top:10px}
+    .sub-tools .btn{min-height:44px;font-size:12.5px}
+    .sub-adjust{gap:12px 16px;justify-content:flex-start}
+    .adj-group{gap:8px;flex-wrap:wrap}
+    .seg button{min-width:43px;height:38px}
+    .seg .seg-val{min-width:58px}
+    .sub-swatch,input.sub-color-input{width:32px;height:32px}
   }
 
   /* ---------- Sidebar / chat ---------- */
@@ -353,7 +373,7 @@
   .chat-mic.holding{background:var(--red);border-color:var(--red);color:#fff}
   .chat-log{display:flex;flex-direction:column;gap:7px;height:300px;overflow-y:auto;
     padding:2px 1px;scroll-behavior:smooth;overscroll-behavior:contain}
-  @media(max-width:900px){.chat-log{height:225px}}
+  @media(max-width:900px){.chat-log{height:190px}}
   .msg{max-width:86%;padding:8px 13px;border-radius:16px;font-size:14px;line-height:1.8;
     background:var(--panel2);align-self:flex-start;border-bottom-right-radius:5px;word-break:break-word}
   .msg.mine{align-self:flex-end;background:#3a2c10;border:1px solid #5c4517;
@@ -369,9 +389,21 @@
   .chat-input-row .field{flex:1;min-height:48px;border-radius:14px;min-width:0}
   .chat-input-row .icon-btn{height:48px;min-width:48px;border-radius:14px;flex:none}
   .chat-input-row .btn{flex:none;min-height:48px;border-radius:14px;padding:9px 18px}
-  @media(max-width:640px){.panel{padding:14px}
-    .chat-input-row{gap:6px}
-    .chat-input-row .btn{padding:9px 14px}}
+  @media(max-width:640px){
+    .panel{padding:14px;border-radius:18px}
+    .panel h3{font-size:14.5px;margin-bottom:9px}
+    .side{gap:12px}
+    .msg{font-size:13.5px;padding:7px 12px}
+    .msg.sys{font-size:12px;padding:6px 11px}
+    .chat-input-row{gap:6px;margin-top:10px}
+    .chat-input-row .field{min-height:46px}
+    .chat-input-row .icon-btn{height:46px;min-width:46px}
+    .chat-input-row .btn{min-height:46px;padding:9px 15px;font-size:14px}
+    .avatar{width:35px;height:35px;font-size:13.5px}
+    .person{font-size:13.5px}
+    .stage{border-radius:18px}
+    .player-status{font-size:12.5px;padding:9px 12px}
+  }
 
   /* ---------- Toast ---------- */
   #toasts{position:fixed;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -445,6 +477,7 @@
     <div class="chip hidden" id="codeChip"><span class="chip-label">کد اتاق</span><code id="codeText"></code>
       <button class="copy" id="copyCodeBtn">کپی کد</button>
       <button class="copy" id="shareLinkBtn">اشتراک لینک</button></div>
+    <div class="room-meta">
     <div class="status wait" id="connStatus"><span class="dot"></span><span id="connText">در حال آماده‌سازی…</span></div>
     <div class="net-pills">
       <span class="net-pill" id="signalPill" data-level="0" title="قدرت سیگنال بین این صفحه و سرور اتاق روی کلادفلر (پینگ رفت‌وبرگشت)">
@@ -459,6 +492,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a9 9 0 0 0-9 9c0 .6.06 1.17.18 1.72L5.4 13.5A7 7 0 0 1 12 6c1.9 0 3.63.76 4.9 2L15 12.6a3.2 3.2 0 1 0 2.3 2.3L21 13a9 9 0 0 0-9-9zm0 13.5A2.5 2.5 0 1 1 14.5 15 2.5 2.5 0 0 1 12 17.5zM4.6 17.2A9 9 0 0 0 12 22a9 9 0 0 0 7.4-4.8l-1.9-1A7 7 0 0 1 6.5 16.2z"/></svg>
         <span>سرعت اتصال</span><b id="speedVal">—</b>
       </span>
+    </div>
     </div>
     <div class="head-spacer"></div>
     <button class="info-btn" data-info-open="help">راهنمایی</button>
