@@ -58,6 +58,47 @@
     padding:8px 6px;min-height:36px;text-decoration:underline;text-underline-offset:4px}
   .err{color:var(--red);font-size:13.5px;margin-top:10px;min-height:20px;line-height:1.8}
 
+  /* ---------- Help / About ---------- */
+  .info-row{display:flex;justify-content:center;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .info-btn{display:inline-flex;align-items:center;gap:8px;background:var(--panel);
+    border:1px solid var(--line);color:var(--text);border-radius:999px;
+    padding:10px 20px;font-size:14.5px;font-weight:700;min-height:44px;
+    transition:border-color .15s,color .15s}
+  .info-btn:hover{border-color:var(--amber);color:var(--amber2)}
+  .info-btn svg{width:19px;height:19px;fill:var(--amber);flex:none}
+  .room-head .info-btn{min-height:38px;padding:7px 15px;font-size:13.5px}
+  .info-overlay{position:fixed;inset:0;z-index:80;background:rgba(6,5,10,.72);
+    backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+    display:flex;align-items:center;justify-content:center;padding:18px;
+    animation:toast-in .2s ease-out}
+  .info-dialog{background:var(--panel);border:1px solid var(--line);border-radius:20px;
+    width:min(620px,100%);max-height:min(86dvh,760px);display:flex;flex-direction:column;
+    box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .info-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:18px 22px 14px;border-bottom:1px solid var(--line)}
+  .info-head h2{margin:0;font-size:20px;font-weight:900}
+  .info-head h2 span{color:var(--amber)}
+  .info-close{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    width:40px;height:40px;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;flex:none}
+  .info-close:hover{border-color:var(--amber)}
+  .info-close svg{width:18px;height:18px;fill:currentColor}
+  .info-body{overflow-y:auto;padding:6px 22px 22px;line-height:2;font-size:14.5px;
+    color:#d8d2c6;overscroll-behavior:contain;
+    padding-bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .info-body h3{margin:20px 0 4px;font-size:15.5px;color:var(--amber2)}
+  .info-body p{margin:6px 0}
+  .info-body ol,.info-body ul{margin:6px 0;padding-right:22px}
+  .info-body li{margin:3px 0}
+  .info-body b{color:var(--text)}
+  @media(max-width:640px){
+    .info-overlay{padding:12px;align-items:flex-end}
+    .info-dialog{max-height:88dvh;border-radius:20px 20px 16px 16px}
+    .info-head{padding:16px 18px 12px}
+    .info-body{padding-right:18px;padding-left:18px}
+  }
+  @media(prefers-reduced-motion:reduce){.info-overlay{animation:none}}
+
   /* ---------- Room layout ---------- */
   #room{max-width:1280px;margin:0 auto;padding:14px 14px 40px}
   .room-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
@@ -268,6 +309,17 @@
     <h1>سینمای <span>چندنفره</span></h1>
   </div>
 
+  <div class="info-row">
+    <button class="info-btn" data-info-open="help">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2v2zm2.07-7.75-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41a2 2 0 1 0-4 0H8a4 4 0 1 1 8 0c0 .88-.36 1.68-.93 2.25z"/></svg>
+      راهنمایی
+    </button>
+    <button class="info-btn" data-info-open="about">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+      درباره
+    </button>
+  </div>
+
   <div class="name-row">
     <label class="f-label" for="myName">اسمت چیه؟</label>
     <input class="field" id="myName" type="text" placeholder="مثلاً مبین" autocomplete="name" maxlength="24">
@@ -305,6 +357,8 @@
       <button class="copy" id="shareLinkBtn">اشتراک لینک</button></div>
     <div class="status wait" id="connStatus"><span class="dot"></span><span id="connText">در حال آماده‌سازی…</span></div>
     <div class="head-spacer"></div>
+    <button class="info-btn" data-info-open="help">راهنمایی</button>
+    <button class="info-btn" data-info-open="about">درباره</button>
     <button class="btn ghost small" id="leaveBtn">خروج از اتاق</button>
   </div>
 
@@ -408,6 +462,73 @@
       </section>
   </div>
 </main>
+
+<div class="info-overlay hidden" id="infoOverlay">
+  <div class="info-dialog" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <div class="info-head">
+      <h2 id="infoTitle"></h2>
+      <button class="info-close" id="infoClose" aria-label="بستن">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+
+    <div class="info-body hidden" id="infoHelp">
+      <h3>شروع تماشای گروهی</h3>
+      <ol>
+        <li>اسمت رو بنویس.</li>
+        <li>اگه تو فیلم رو داری، <b>لینک مستقیم فیلم</b> رو توی «ساختن اتاق» بذار و «بساز و وارد شو» رو بزن. لینک باید لینک خودِ فایل فیلم باشه، نه لینک صفحه‌ای که فیلم توشه.</li>
+        <li>کد اتاق یا لینک دعوت رو از بالای صفحه کپی کن و بده به بقیه.</li>
+        <li>بقیه با همون کد، یا با باز کردن لینک دعوت، میان توی اتاق. لازم نیست اونا لینک فیلم رو داشته باشن.</li>
+        <li>اگه تنهایی می‌خوای ببینی، لینک فیلم رو بذار و «تماشای تنهایی» رو بزن.</li>
+      </ol>
+
+      <h3>داخل اتاق</h3>
+      <ul>
+        <li><b>پخش همگامه:</b> هرکس فیلم رو پلی، استپ یا جلو و عقب کنه، برای همه همون اتفاق می‌فته.</li>
+        <li>اگه از بقیه <b>۷ ثانیه یا بیشتر عقب بیفتی</b>، یه پیام کوچیک روی پلیر میاد و می‌پرسه فیلم رو ببره جلو یا نه.</li>
+        <li>با زدن روی فیلم، دکمه‌های پلیر میان: پخش و مکث، ۱۰ ثانیه جلو و عقب، زیرنویس (CC)، ایموجی، ویس و تمام‌صفحه.</li>
+        <li><b>چت و ایموجی</b> کنار پلیره؛ ایموجی‌ها روی فیلم هم شناور می‌شن.</li>
+        <li>برای حرف زدن، دکمه <b>ویس</b> رو نگه دار و حرف بزن؛ ولش کنی صدات قطع می‌شه. بار اول مرورگر اجازه میکروفون می‌خواد، اجازه بده.</li>
+        <li>اگه وسط فیلم از صفحه بری و برگردی، خودت برمی‌گردی توی همون اتاق و همون جای فیلم.</li>
+      </ul>
+
+      <h3>زیرنویس</h3>
+      <ul>
+        <li>اگه فیلم زیرنویس داخلی (SoftSub) داشته باشه، خودش پیداش می‌کنه و روی فیلم نشونش می‌ده. از بخش «زیرنویس» زیر پلیر می‌تونی ترک موردنظرت رو انتخاب کنی.</li>
+        <li>زیرنویس جدا هم می‌شه داد: فایل <b>SRT، VTT یا ASS</b> از گوشی‌ت، یا لینک مستقیم فایل زیرنویس.</li>
+        <li>اندازه متن زیرنویس و جلو و عقب کردنش (اگه با صدا هماهنگ نبود) از همون بخش «زیرنویس» تنظیم می‌شه.</li>
+        <li>دکمه <b>CC</b> روی پلیر زیرنویس رو روشن و خاموش می‌کنه.</li>
+      </ul>
+
+      <h3>اگه مشکلی پیش اومد</h3>
+      <ul>
+        <li><b>فیلم لود نمی‌شه:</b> لینک باید مستقیم و بدون رمز باشه و سرورش اجازه پخش بده. لینک رو توی یه تب دیگه باز کن؛ اگه اونجا هم پخش نشد، مشکل از خود لینکه.</li>
+        <li><b>تصویر یا صدا نمیاد:</b> بعضی فرمت‌ها (مثل بعضی MKVهای HEVC) روی همه گوشی‌ها پخش نمی‌شن. با مرورگر کروم امتحان کن یا یه نسخه دیگه از فیلم رو بذار.</li>
+        <li><b>صدای ویس نمی‌رسه:</b> اجازه میکروفون رو به مرورگر بده و دکمه ویس رو نگه دار؛ با یه ضربه کوتاه صدا فرستاده نمی‌شه.</li>
+        <li><b>از بقیه عقب می‌فتی:</b> اینترنت ضعیف باعث بافر می‌شه؛ وقتی پیام عقب‌افتادن اومد «آره، ببر جلو» رو بزن تا برسی به بقیه.</li>
+        <li><b>کد اتاق کار نمی‌کنه:</b> مطمئن شو سازنده اتاق هنوز توی اتاقه و کد رو درست زدی؛ یا ازش بخواه لینک دعوت رو بفرسته.</li>
+      </ul>
+    </div>
+
+    <div class="info-body hidden" id="infoAbout">
+      <p><b>سینمای چندنفره</b> یه سایت ساده برای فیلم دیدن با بقیه‌ست؛ هرکس از گوشی یا کامپیوتر خودش، ولی همه دقیقاً یه جای فیلم رو می‌بینن.</p>
+
+      <h3>چه کارایی می‌کنه؟</h3>
+      <ul>
+        <li>اتاق گروهی تا <b>۱۲ نفر</b> با کد اتاق و لینک دعوت</li>
+        <li>پخش کاملاً همگام؛ پلی، استپ و جلو و عقب کردن برای همه اعمال می‌شه</li>
+        <li>هشدار عقب افتادن از بقیه و رسوندن فیلم به جمع</li>
+        <li>زیرنویس فارسی داخلی فیلم (SoftSub) و زیرنویس جدا با فرمت SRT، VTT و ASS</li>
+        <li>چت، ایموجی شناور روی فیلم و ویس نگه‌داشتی</li>
+        <li>تماشای تنهایی با همون پلیر و زیرنویس</li>
+      </ul>
+
+      <h3>فیلم کجا پخش می‌شه؟</h3>
+      <p>فیلم هیچ‌جا آپلود نمی‌شه و روی این سایت ذخیره نمی‌شه؛ مستقیم از همون لینکی که دادی روی دستگاه هرکس پخش می‌شه. سرور اتاق فقط همگام‌سازی پخش، چت و ایموجی رو بین اعضا رد و بدل می‌کنه و صدای ویس هم بین خود اعضاست.</p>
+      <p>برای همین، کیفیت و سرعت لود فیلم به لینک فیلم و اینترنت هرکس بستگی داره؛ یه لینک مستقیم و سریع، بهترین تجربه رو می‌ده.</p>
+    </div>
+  </div>
+</div>
 
 <div id="toasts"></div>
 <div id="remoteAudios" class="hidden" aria-hidden="true"></div>
@@ -4770,6 +4891,38 @@ $('subEarlier').addEventListener('click', () => { SUB.offset = Math.max(-15, SUB
 setInterval(() => {
   if (S.mode && !document.hidden) saveRoomState();
 }, 10000);
+
+/* ---------- راهنمایی / درباره ---------- */
+(function(){
+  const overlay = $('infoOverlay');
+  const panels = { help: $('infoHelp'), about: $('infoAbout') };
+  const titles = { help: 'راهنمای <span>استفاده</span>', about: 'درباره <span>سینمای چندنفره</span>' };
+  let lastFocus = null;
+  function openInfo(which){
+    lastFocus = document.activeElement;
+    $('infoTitle').innerHTML = titles[which] || '';
+    panels.help.classList.toggle('hidden', which !== 'help');
+    panels.about.classList.toggle('hidden', which !== 'about');
+    overlay.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    const body = panels[which];
+    if (body) body.scrollTop = 0;
+    $('infoClose').focus();
+  }
+  function closeInfo(){
+    overlay.classList.add('hidden');
+    document.body.style.overflow = '';
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  document.querySelectorAll('[data-info-open]').forEach(btn => {
+    btn.addEventListener('click', () => openInfo(btn.getAttribute('data-info-open')));
+  });
+  $('infoClose').addEventListener('click', closeInfo);
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeInfo(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !overlay.classList.contains('hidden')) closeInfo();
+  });
+})();
 
 restoreSavedRoom();
 </script>
