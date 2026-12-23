@@ -417,9 +417,9 @@
     animation:toast-in .25s ease-out;max-width:100%}
   @keyframes toast-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
-  /* ---------- قفل ورود: اتصال به کلادفلر + ۶۰ ثانیه دانلود اولیه ----------
-     از همان اولین نقاشی روی همه‌چیز است و تا پایان شمارش معکوس،
-     هیچ دکمه و کادری زیرش قابل لمس نیست. */
+  /* ---------- قفل ورود به اتاق: اتصال به کلادفلر + ۶۰ ثانیه دانلود اولیه ----------
+     فقط وقتی کاربر واقعاً وارد اتاق می‌شود روی صفحه می‌آید؛ در لابی
+     نیست و تا پایان شمارش معکوس، هیچ دکمه و کادری زیرش قابل لمس نیست. */
   body.boot-locked{overflow:hidden}
   .boot-gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;
     justify-content:center;padding:18px;background:rgba(6,5,10,.78);
@@ -517,11 +517,13 @@
 </style>
 <noscript><style>#bootGate{display:none!important}</style></noscript>
 </head>
-<body class="boot-locked">
+<body>
 
-<!-- قفل ورود: تا وصل شدن به کلادفلر و تمام شدن ۶۰ ثانیه دانلود اولیه،
-     این پیام شناور روی همه‌چیز است و هیچ‌چیز زیرش قابل لمس نیست. -->
-<div class="boot-gate" id="bootGate" data-phase="connecting"
+<!-- قفل ورود به اتاق: اول پنهان است و فقط وقتی کاربر واقعاً وارد
+     اتاق می‌شود نشان داده می‌شود؛ نه در لابی، نه هنگام خطای اسم،
+     لینک یا کد، و نه در تماشای تنهایی. تا وصل شدن به کلادفلر و
+     تمام شدن ۶۰ ثانیه دانلود اولیه، هیچ‌چیز زیرش قابل لمس نیست. -->
+<div class="boot-gate hidden" id="bootGate" data-phase="connecting"
      role="alertdialog" aria-modal="true" aria-labelledby="bootTitle"
      aria-describedby="bootMsg">
   <div class="boot-card" id="bootCard" tabindex="-1">
@@ -762,7 +764,7 @@
     <div class="info-body hidden" id="infoHelp">
       <h3>شروع تماشای گروهی</h3>
       <ol>
-        <li>وقتی سایت باز می‌شه، یه پیام شناور میاد و تا وقتی به <b>کلادفلر</b> وصل نشیم و بعدش <b>۶۰ ثانیه</b> برای آماده‌شدن چیزای اولیه صبر نکنی، نمی‌تونی به چیزی دست بزنی؛ این صبر برای اینه که وسط فیلم باگ نخوریم. شمارش معکوسش روی همون پیام دیده می‌شه و وقتی تموم شد قفل خودش باز می‌شه. یه دکمه قرمز لغو هم زیر پیام هست، ولی اخطار زیرش می‌گه <b>نباید بزنیش و باید صبر بدی</b>؛ لغو کردنش یعنی ورود عجله‌ای و احتمال باگ وسط فیلم.</li>
+        <li>فقط وقتی واقعاً <b>وارد اتاق</b> می‌شی، یه پیام شناور میاد و تا وقتی به <b>کلادفلر</b> وصل نشیم و بعدش <b>۶۰ ثانیه</b> برای آماده‌شدن چیزای اولیه صبر نکنی، نمی‌تونی به چیزی دست بزنی؛ این صبر برای اینه که وسط فیلم باگ نخوریم. توی لابی، هنگام خطای اسم یا لینک یا کد، و در تماشای تنهایی این قفل نمیاد. شمارش معکوسش روی همون پیام دیده می‌شه و وقتی تموم شد قفل خودش باز می‌شه. یه دکمه قرمز لغو هم زیر پیام هست، ولی اخطار زیرش می‌گه <b>نباید بزنیش و باید صبر بدی</b>؛ لغو کردنش یعنی ورود عجله‌ای و احتمال باگ وسط فیلم.</li>
         <li>اسمت رو بنویس؛ بدون اسم نمی‌تونی وارد اتاق بشی.</li>
         <li>اگه تو فیلم رو داری، <b>لینک مستقیم فیلم</b> رو توی «ساختن اتاق» بذار و «بساز و وارد شو» رو بزن. لینک باید لینک خودِ فایل فیلم باشه، نه لینک صفحه‌ای که فیلم توشه.</li>
         <li>کد اتاق یا لینک دعوت رو از بالای صفحه کپی کن و بده به بقیه.</li>
@@ -1000,15 +1002,21 @@ function fmtTime(sec){
 }
 function faNum(n){ return String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]); }
 
-/* ---------------- قفل ورود ----------------
-   با باز شدن سایت، پیام شناور روی همه‌چیز می‌آید و هیچ‌چیز قابل
-   لمس نیست: اول باید به سرور کلادفلر وصل شویم، بعد دقیقاً ۶۰ ثانیه
-   صبر می‌کنیم تا چیزای اولیه (اتصال اتاق، بافر و زیرنویس فیلمِ
-   برگشتی) دانلود شوند و وسط فیلم باگ نخوریم. توی این ۶۰ ثانیه هم
-   قفل کامل می‌ماند؛ فقط وقتی شمارش تمام شد باز می‌شود. دانلودها
-   پشت قفل ادامه دارند، فقط دست کاربر به چیزی نمی‌رسد. */
+/* ---------------- قفل ورود به اتاق ----------------
+   این قفل فقط وقتی فعال می‌شود که کاربر واقعاً وارد اتاق شده باشد:
+   سازنده هنگام ساخته‌شدن اتاق، مهمانِ تازه وقتی سرور ورودش را
+   تأیید می‌کند (welcome)، و برگشتی به اتاق قبلی هنگام برگشت.
+   در لابی، هنگام خطای اعتبارسنجی (اسم خالی، لینک نامعتبر، کد
+   ناقص)، هنگام تلاش ناموفق برای پیوستن و در تماشای تنهایی اصلاً
+   فعال نمی‌شود. وقتی فعال شد هیچ‌چیز قابل لمس نیست: اول باید به
+   سرور کلادفلر وصل شویم، بعد دقیقاً ۶۰ ثانیه صبر می‌کنیم تا
+   چیزای اولیه (اتصال اتاق، بافر و زیرنویس) دانلود شوند و وسط
+   فیلم باگ نخوریم. دانلودها پشت قفل ادامه دارند، فقط دست کاربر
+   به چیزی نمی‌رسد. هر بار بارگذاری صفحه، حداکثر یک بار فعال
+   می‌شود؛ وصل‌شدن دوباره بعد از قطعی، قفل را برنمی‌گرداند. */
 const BOOT_WAIT_SEC = 60;
-const BOOT = { phase:'connecting', attempts:0, timer:null, deadline:0 };
+const BOOT = { phase:'idle', attempts:0, timer:null, deadline:0,
+               cancelBound:false };
 function bootSetInert(on){
   ['lobby','room','infoOverlay'].forEach(id => {
     const el = $(id);
@@ -1027,7 +1035,7 @@ function bootBlockKeys(e){
   }
 }
 function bootUnlock(cancelled){
-  if (BOOT.phase === 'done') return;
+  if (BOOT.phase === 'idle' || BOOT.phase === 'done') return;
   BOOT.phase = 'done';
   if (BOOT.timer){ clearInterval(BOOT.timer); BOOT.timer = null; }
   document.removeEventListener('keydown', bootBlockKeys, true);
@@ -1036,15 +1044,11 @@ function bootUnlock(cancelled){
   const gate = $('bootGate');
   if (gate){
     gate.classList.add('leaving');
-    setTimeout(() => gate.remove(), 400);
+    setTimeout(() => gate.classList.add('hidden'), 400);
   }
   toast(cancelled
     ? 'قفل رو لغو کردی و زود وارد شدی؛ اگه وسط فیلم باگ خوردیم، تقصیر عجله‌ست ها 🥺'
     : 'به کلادفلر وصل شدیم و همه‌چیز آماده‌ست؛ بفرما تو 🍿');
-  /* اگر برای ورود اسم لازم بود، حالا که قفل باز شده فوکوس روی اسم باشد. */
-  const name = $('myName');
-  if (name && name.classList.contains('invalid') &&
-      !$('lobby').classList.contains('hidden')) name.focus();
 }
 function bootStartWait(){
   if (BOOT.phase !== 'connecting') return;
@@ -1100,25 +1104,52 @@ function bootProbe(){
     setTimeout(bootProbe, 2500);
   });
 }
-(function startBootGate(){
+/* تنها راه فعال‌شدن قفل همین تابع است و فقط از مسیرهای ورود واقعی
+   به اتاق صدا زده می‌شود (ساختن اتاق، برگشت به اتاق قبلی، و تأیید
+   ورود مهمان از سرور). اگر حالت تنهایی یا لابی باشیم، یا قفل قبلاً
+   در همین بارگذاری صفحه فعال و تمام شده باشد، هیچ کاری نمی‌کند. */
+function startBootGate(){
+  if (BOOT.phase !== 'idle') return;
+  if (S.mode !== 'host' && S.mode !== 'guest') return;
   const gate = $('bootGate');
   if (!gate) return;
+  BOOT.phase = 'connecting';
+  BOOT.attempts = 0;
+  /* وضعیت کارت را از اول بچین تا هیچ اثر مرحله قبلی نمانده باشد. */
+  gate.dataset.phase = 'connecting';
+  gate.classList.remove('leaving', 'hidden');
+  $('bootTitle').textContent = 'یه لحظه صبر کن…';
+  $('bootMsg').textContent =
+    'دارم به کلادفلر وصل می‌شم؛ تا وصل نشم و چیزای اولیه آماده نشن، نمی‌تونی به چیزی دست بزنی تا وسط فیلم باگ نخوریم.';
+  $('bootCount').classList.add('hidden');
+  $('bootCountNum').textContent = faNum(BOOT_WAIT_SEC);
+  $('bootBarFill').style.width = '12%';
+  $('bootBar').setAttribute('aria-valuenow', '0');
+  const step1 = $('bootStepConnect'), step2 = $('bootStepWait');
+  step1.className = 'active';
+  step1.querySelector('.boot-dot').textContent = '۱';
+  step2.className = '';
+  step2.querySelector('.boot-dot').textContent = '۲';
   /* دکمه قرمز لغو: قفل را همان لحظه باز می‌کند، چه هنوز در مرحله
      اتصال باشیم چه وسط شمارش ۶۰ ثانیه؛ اخطار زیرش می‌گوید نزن و صبر بده. */
-  const cancelBtn = $('bootCancelBtn');
-  if (cancelBtn) cancelBtn.addEventListener('click', () => bootUnlock(true));
+  if (!BOOT.cancelBound){
+    BOOT.cancelBound = true;
+    const cancelBtn = $('bootCancelBtn');
+    if (cancelBtn) cancelBtn.addEventListener('click', () => bootUnlock(true));
+  }
+  document.body.classList.add('boot-locked');
   bootSetInert(true);
   document.addEventListener('keydown', bootBlockKeys, true);
   const card = $('bootCard');
   if (card) card.focus();
-  /* اتصال واقعی اتاق (برگشت به اتاق قبلی) هم یعنی کلادفلر وصل است،
-     حتی اگر پروب هنوز جواب نداده باشد. */
+  /* اتصال واقعی اتاق هم یعنی کلادفلر وصل است، حتی اگر پروب هنوز
+     جواب نداده باشد (مهمان تازه با welcome وارد شده و همان کافی است). */
   const watch = setInterval(() => {
     if (BOOT.phase !== 'connecting'){ clearInterval(watch); return; }
     if (S.welcomed) bootStartWait();
   }, 500);
   bootProbe();
-})();
+}
 function escapeHtml(x){
   return String(x == null ? '' : x).replace(/[&<>"']/g, c =>
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1653,6 +1684,9 @@ function startHost(url, opts){
       faNum(MAX_MEMBERS) + ' نفر جا داره.');
   startHeartbeat();
   connectToServer();
+  /* سازنده همین حالا وارد اتاقش شده؛ قفل فقط از این لحظه می‌آید.
+     خطای اسم یا لینک اصلاً به اینجا نمی‌رسد. */
+  startBootGate();
 }
 function startGuest(code, opts){
   if (!S.nameConfirmed){ showNamePrompt('اول اسمت رو بنویس؛ بدون اسم نمی‌تونی بیای تو.', true); return; }
@@ -1679,6 +1713,13 @@ function startGuest(code, opts){
   saveRoomState();
   startHeartbeat();
   connectToServer();
+  if (opts.restore){
+    /* برگشتی به اتاق قبلی همین حالا داخل اتاق است؛ قفل از همین
+       لحظه می‌آید. مهمان تازه هنوز وارد نشده و در لابی می‌ماند؛
+       قفل او فقط وقتی سرور ورودش را تأیید کرد (welcome) می‌آید،
+       پس خطای اسم یا کد و تلاش ناموفق برای پیوستن قفل نمی‌آورد. */
+    startBootGate();
+  }
   if (!opts.restore){
     /* ورود با اولین خطا رها نمی‌شود: شاید سازنده هنوز اتاق را
        نساخته یا شبکه لحظه‌ای قطع است. تا پایان پنجره، خودکار
@@ -1881,6 +1922,11 @@ function handleWelcome(w){
   if (activeMemberCount() > 1 && SUB.cues.length &&
       (S.mode === 'host' || amLeader())) sendAllCues(true);
   if (S.micReady) attachMicToMesh();
+  /* مهمان تازه دقیقاً همین حالا وارد اتاق شده است؛ قفل فقط از این
+     لحظه می‌آید. برای سازنده و برگشتی قبلاً فعال شده و این صدا
+     بی‌اثر است، و وصل‌شدن دوباره بعد از قطعی (first=false) هم
+     قفل را برنمی‌گرداند. */
+  if (first) startBootGate();
 }
 function handleRoomEvent(data){
   const m = data.member || {};
