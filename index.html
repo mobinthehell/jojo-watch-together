@@ -7,7 +7,6 @@
 <link rel="icon" href="data:,">
 <title>سینمای چندنفره</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   :root{
     --bg:#101014; --panel:#17171d; --panel2:#1e1e26; --line:#2a2a34;
@@ -433,10 +432,12 @@
    فیلم مستقیم از لینک خودش پخش می‌شود. سازنده اتاق هماهنگ‌کننده
    ورود و فهرست اعضاست و صدا را میکس می‌کند؛ مهمان‌ها علاوه بر او
    به همدیگر هم اتصال مستقیم داده (مش) دارند تا با قطع‌شدن سازنده،
-   چت و همگام‌سازی بین خودشان بماند. PeerJS فقط signaling است
-   (پیدا کردن همدیگر در شروع اتصال)؛ داده و صدا WebRTC است و وقتی
-   اتصال مستقیم بین دو گوشی پشت NAT/VPN نشود، خودکار از سرور
-   واسط TURN (relay) رد می‌شود.
+   چت و همگام‌سازی بین خودشان بماند. signaling (پیدا کردن همدیگر
+   در شروع اتصال) هم‌زمان از چند مسیر عمومی رد می‌شود: چند بروکر
+   MQTT روی WSS و PeerJS cloud؛ قطع‌شدن هر مسیر، بقیه را نگه
+   می‌دارد. داده و صدا WebRTC است و وقتی اتصال مستقیم بین دو
+   گوشی پشت NAT/VPN نشود، خودکار از سرور واسط TURN (relay)
+   رد می‌شود.
    وضعیت اتاق توی نشانی صفحه (hash) نگه داشته می‌شود تا با رفتن و
    برگشتن از مرورگر، حتی اگر صفحه دوباره لود شود، توی همان اتاق بمانی.
    ============================================================ */
@@ -576,7 +577,7 @@ function setMyState(text){
 function membersList(){
   if (S.mode === 'host'){
     const list = [{ id:S.myId, name:S.myName, host:true,
-      peerId:PEER_PREFIX + S.roomCode,
+      peerId:hostPeerId(S.roomCode),
       playing:!video.paused && !video.ended,
       speaking:S.pttHolding, away:false }];
     S.guests.forEach(e => list.push({ id:e.token, name:e.name, host:false,
@@ -670,7 +671,7 @@ function hasPeers(){
 function updateConnStatus(){
   if (S.mode === 'solo'){ setStatus('', 'حالت تنهایی — بدون اتاق'); return; }
   if (S.mode === 'host'){
-    if (!S.peerOpen){ setStatus('wait', 'در حال وصل شدن به سرویس اتاق…'); return; }
+    if (!S.peerOpen){ setStatus('wait', 'در حال وصل شدن به مسیرهای اتاق…'); return; }
     const n = activeMemberCount();
     if (n > 1) setStatus('on', faNum(n) + ' نفر توی اتاقن');
     else setStatus('wait', 'اتاق آماده‌ست؛ کد رو بده به بقیه: ' + S.roomCode);
@@ -841,7 +842,59 @@ function restoreSavedRoom(){
 }
 
 /* ---------------- Peer / room ---------------- */
-const PEER_PREFIX = 'mobin-cinema-duo-v1-';
+/* شناسه سازنده روی مسیرهای عمومی از کد اتاق ساخته نمی‌شود تا
+   کسی با دیدن signaling کد دعوت را نفهمد؛ هر دو طرف همین شناسه
+   مات را از روی کد حساب می‌کنند. */
+function sha256HexSync(ascii){
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,
+    0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,
+    0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,
+    0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,
+    0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,
+    0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,
+    0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,
+    0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,
+    0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,
+    0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,
+    0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  let h = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,
+           0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const bytes = [];
+  for (let i = 0; i < ascii.length; i++) bytes.push(ascii.charCodeAt(i) & 255);
+  const bitLen = bytes.length * 8;
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  for (let i = 7; i >= 0; i--) bytes.push(Math.floor(bitLen / Math.pow(2, i * 8)) & 255);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  const w = new Array(64);
+  for (let off = 0; off < bytes.length; off += 64){
+    for (let i = 0; i < 16; i++)
+      w[i] = (bytes[off+i*4] << 24) | (bytes[off+i*4+1] << 16) |
+             (bytes[off+i*4+2] << 8) | bytes[off+i*4+3];
+    for (let i = 16; i < 64; i++){
+      const s0 = rotr(w[i-15],7) ^ rotr(w[i-15],18) ^ (w[i-15] >>> 3);
+      const s1 = rotr(w[i-2],17) ^ rotr(w[i-2],19) ^ (w[i-2] >>> 10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+    }
+    let [a,b,c,d,e,f,g,hh] = h;
+    for (let i = 0; i < 64; i++){
+      const S1 = rotr(e,6) ^ rotr(e,11) ^ rotr(e,25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (hh + S1 + ch + K[i] + w[i]) | 0;
+      const S0 = rotr(a,2) ^ rotr(a,13) ^ rotr(a,22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) | 0;
+      hh = g; g = f; f = e; e = (d + t1) | 0;
+      d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    h = [(h[0]+a)|0,(h[1]+b)|0,(h[2]+c)|0,(h[3]+d)|0,
+         (h[4]+e)|0,(h[5]+f)|0,(h[6]+g)|0,(h[7]+hh)|0];
+  }
+  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+function hostPeerId(code){
+  return 'h-' + sha256HexSync('jojo-cinema-host:' + code).slice(0, 28);
+}
 const JOIN_WINDOW_MS = 90000; /* مهمان تا این مدت خودش دوباره تلاش می‌کند */
 /* کد را هرجوری زده باشند قبول کن: حروف کوچک، فاصله، خط تیره،
    رقم فارسی/عربی، یا حتی لینک کامل اتاق که کد تویش است. */
@@ -854,27 +907,35 @@ function normalizeCode(raw){
   return v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 }
 /* سرورهای واسط (TURN) برای وقتی دو گوشی پشت NAT موبایل/VPN‌اند و
-   اتصال مستقیم WebRTC بینشان برقرار نمی‌شود؛ بدون TURN سالم مهمان
-   روی اینترنت موبایل اصلاً وارد اتاق نمی‌شود (اتاق پیدا می‌شود ولی
-   کانال باز نمی‌شود).
-   نکته مهم: turn:0.peerjs.com میزبان قدیمی و مرده PeerJS است و
-   اعتبارنامه ثابت openrelayproject میترد هم دیگر معتبر نیست؛ هر دو
-   قبلاً اینجا بودند و عملاً هیچ relayای وجود نداشت. فهرست فعلی:
-   - TURN فعلی خود PeerJS روی eu-0/us-0 (همان پیش‌فرض کتابخانه).
-   - Open Relay میترد با static-auth رسمی‌اش: اعتبارنامه زمان‌دار
-     با HMAC-SHA1 از روی secret عمومی خودشان ساخته می‌شود
-     (username = "<expiry>:mobin")؛ روی پورت ۸۰/۴۴۳ و TCP/TLS تا
-     از فایروال و VPN هم رد شود. */
+   اتصال مستقیم WebRTC بینشان برقرار نمی‌شود. چند TURN مستقل با
+   چند حمل‌ونقل (UDP/TCP/TLS روی پورت‌های ۸۰/۴۴۳/۳۴۷۸) گذاشته
+   شده تا اگر یکی روی شبکه کاربر بسته یا مرده بود، بقیه relay
+   بدهند؛ مرورگر همه را موازی امتحان می‌کند:
+   - TURN خود PeerJS روی eu-0/us-0 (پیش‌فرض رسمی کتابخانه‌اش).
+   - Open Relay میترد با static-auth رسمی‌اش (مستندات خودشان:
+     secret عمومی openrelayprojectsecret، اعتبارنامه زمان‌دار
+     با HMAC-SHA1؛ username = "<expiry>:mobin") روی ۸۰/۴۴۳ و
+     TCP/TLS تا از فایروال و VPN هم رد شود.
+   - anyfirewall روی TCP:443 و freeturn روی ۳۴۷۸/۵۳۴۹. */
 let iceCache = null;
 async function buildIceServers(){
   if (iceCache && Date.now() < iceCache.until) return iceCache.servers;
   const servers = [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: ['stun:stun.l.google.com:19302',
+             'stun:stun1.l.google.com:19302',
+             'stun:stun.cloudflare.com:3478',
+             'stun:stun.services.mozilla.com:3478'] },
     { urls: ['turn:eu-0.turn.peerjs.com:3478',
-             'turn:us-0.turn.peerjs.com:3478'],
+             'turn:us-0.turn.peerjs.com:3478',
+             'turn:eu-0.turn.peerjs.com:3478?transport=tcp',
+             'turn:us-0.turn.peerjs.com:3478?transport=tcp'],
       username: 'peerjs', credential: 'peerjsp' },
+    { urls: ['turn:turn.anyfirewall.com:443?transport=tcp'],
+      username: 'webrtc', credential: 'webrtc' },
+    { urls: ['turn:freeturn.net:3478',
+             'turn:freeturn.net:3478?transport=tcp',
+             'turns:freeturn.net:5349?transport=tcp'],
+      username: 'free', credential: 'free' },
   ];
   try {
     const username = (Math.floor(Date.now() / 1000) + 6 * 3600) + ':mobin';
@@ -887,48 +948,32 @@ async function buildIceServers(){
       new Uint8Array(sig)));
     const h = 'staticauth.openrelay.metered.ca';
     servers.push(
-      { urls: 'turn:' + h + ':80', username: username, credential: credential },
-      { urls: 'turn:' + h + ':443', username: username, credential: credential },
-      { urls: 'turn:' + h + ':80?transport=tcp', username: username, credential: credential },
-      { urls: 'turn:' + h + ':443?transport=tcp', username: username, credential: credential },
-      { urls: 'turns:' + h + ':443?transport=tcp', username: username, credential: credential });
-  } catch(e){ /* بدون WebCrypto فقط TURN پیرجی‌اس می‌ماند */ }
+      { urls: ['turn:' + h + ':80', 'turn:' + h + ':443',
+               'turn:' + h + ':80?transport=tcp',
+               'turn:' + h + ':443?transport=tcp',
+               'turns:' + h + ':443?transport=tcp'],
+        username: username, credential: credential });
+  } catch(e){ /* بدون WebCrypto بقیه TURNها می‌مانند */ }
   iceCache = { until: Date.now() + 5 * 3600 * 1000, servers: servers };
   return servers;
 }
 async function peerOptions(policy){
   return {
-    pingInterval: 5000,
+    room: S.roomCode,
     config: {
       iceServers: await buildIceServers(),
       /* relay یعنی فقط کاندید واسط؛ وقتی مستقیم شکست خورد، مهمان
          با همین سیاست دوباره تلاش می‌کند تا حتماً از TURN رد شود. */
       iceTransportPolicy: policy === 'relay' ? 'relay' : 'all',
+      iceCandidatePoolSize: 4,
+      bundlePolicy: 'max-bundle',
     },
   };
 }
-/* اگر CDN اصلی کتابخانه اتصال روی اینترنت کاربر باز نشد، از
-   CDNهای دیگر لودش کن؛ نبودن کتابخانه نباید ورود را خراب کند. */
-function ensurePeerLib(cb){
-  if (!peerUnavailable()){ cb(true); return; }
-  const urls = [
-    'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js',
-    'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
-  ];
-  let i = 0;
-  const next = () => {
-    if (!peerUnavailable()){ cb(true); return; }
-    if (i >= urls.length){ cb(false); return; }
-    const sc = document.createElement('script');
-    let done = false;
-    const finish = () => { if (!done){ done = true; next(); } };
-    sc.src = urls[i++];
-    sc.onload = finish; sc.onerror = finish;
-    setTimeout(finish, 8000);
-    document.head.appendChild(sc);
-  };
-  next();
+/* لایه اتصال داخل خود صفحه است و به CDN وابسته نیست؛ فقط باید
+   مرورگر WebRTC داشته باشد. */
+function ensureRtc(cb){
+  cb(typeof RTCPeerConnection !== 'undefined');
 }
 function resetJoinBtn(){
   S.joining = false;
@@ -963,7 +1008,7 @@ function updateJoinProgress(){
         ? 'اتصال مستقیم نشد؛ دارم از مسیر واسط به اتاق وصل می‌شم…'
         : 'اتاق پیدا شد؛ دارم اتصال مستقیم بین گوشی‌ها رو دوباره برقرار می‌کنم…')
       : S.joinLastError === 'network'
-      ? 'به سرویس اتاق وصل نشدم؛ دارم دوباره تلاش می‌کنم…'
+      ? 'به مسیرهای اتاق وصل نشدم؛ دارم دوباره تلاش می‌کنم…'
       : 'دارم به اتاق وصل می‌شم…';
 }
 function failJoin(message){
@@ -981,13 +1026,890 @@ function makeCode(){
   for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random()*chars.length)];
   return c;
 }
-function peerUnavailable(){
-  return typeof Peer === 'undefined';
+function rtcUnavailable(){
+  return typeof RTCPeerConnection === 'undefined';
 }
+/* ============================================================
+   لایه اتصال چندمسیره (signaling + WebRTC) — بدون سرور اختصاصی
+   ------------------------------------------------------------
+   قبلاً فقط PeerJS cloud بود: یک سوکت WebSocket روی گوشی سازنده.
+   روی اینترنت موبایل + VPN آن سوکت بی‌صدا می‌مرد (ثبت کد اتاق
+   پاک می‌شد یا offer توی راه گم می‌شد) و مهمان «اتاق پیدا نشد»
+   یا «اتصال مستقیم نشد» می‌گرفت، حتی وقتی صفحه سازنده باز بود.
+   حالا پیام‌های signaling (offer/answer/candidate) هم‌زمان از
+   چند مسیر عمومی مستقل رد می‌شوند و هرکدام که برسد کافی است:
+   ۱) چند بروکر عمومی MQTT روی WSS (موازی، با وصل‌شدن خودکار)
+   ۲) PeerJS cloud روی WSS:443 (پروتکل مستقیم خودش، بدون CDN)
+   پیام تکراری با uid حذف می‌شود. سازنده حضورش را روی همان
+   مسیرها اعلام می‌کند (presence) تا مهمان فرق «اتاق نیست» و
+   «اتصال ICE نشد» را بفهمد و سریع‌تر دوباره تلاش کند. خود
+   داده و صدا WebRTC است: مستقیم، یا از TURN (relay) وقتی NAT
+   موبایل/VPN راه مستقیم را ببندد. مهمان‌ها علاوه بر سازنده
+   به همدیگر هم وصل‌اند (مش)؛ این لایه فقط جای PeerJS را
+   گرفته و بقیه منطق اتاق دست نخورده مانده است.
+   ============================================================ */
+const SIGNAL_BROKERS = [
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt',
+  'wss://test.mosquitto.org:8081/mqtt',
+  'wss://broker.connectmq.com:8084/mqtt',
+  'wss://broker-cn.emqx.io:8084/mqtt',
+];
+function sigRand(n){
+  let s = '';
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  for (let i = 0; i < (n || 12); i++)
+    s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+/* پیام‌های signaling روی بروکرهای عمومی با کلیدی که از کد اتاق
+   مشتق می‌شود رمز می‌شوند (PBKDF2 + AES-GCM) و اسم تاپیک هم از
+   همان مشتق می‌آید؛ ناظر بروکر نه کد اتاق را می‌بیند، نه SDP و
+   IPها را، و نمی‌تواند خودش را جای عضوی جا بزند. */
+async function deriveRoomCrypto(code){
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey('raw',
+    enc.encode('jojo-cinema-room:' + code), 'PBKDF2', false,
+    ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits(
+    { name:'PBKDF2', salt:enc.encode('jojo-cinema-v3'),
+      iterations:60000, hash:'SHA-256' }, baseKey, 512));
+  const key = await crypto.subtle.importKey('raw', bits.slice(0, 32),
+    { name:'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  const topicHex = Array.from(bits.slice(32, 56))
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+  return { key:key, topic:'jojo-cinema/v3/' + topicHex };
+}
+function bytesToB64(bytes){
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 8192)
+    s += String.fromCharCode.apply(null, bytes.slice(i, i + 8192));
+  return btoa(s);
+}
+function b64ToBytes(b64){
+  const s = atob(b64);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+
+/* ---------- MQTT 3.1.1 مینیمال روی WebSocket ---------- */
+function mqttEncodeStr(s){
+  const b = new TextEncoder().encode(s);
+  const out = new Uint8Array(2 + b.length);
+  out[0] = b.length >> 8; out[1] = b.length & 255;
+  out.set(b, 2);
+  return out;
+}
+function mqttEncodePacket(typeByte, payload){
+  let len = payload.length;
+  const head = [typeByte];
+  do {
+    let d = len % 128;
+    len = Math.floor(len / 128);
+    if (len) d |= 0x80;
+    head.push(d);
+  } while (len);
+  const out = new Uint8Array(head.length + payload.length);
+  out.set(head, 0); out.set(payload, head.length);
+  return out;
+}
+function mqttConcat(parts){
+  let total = 0;
+  parts.forEach(p => { total += p.length; });
+  const out = new Uint8Array(total);
+  let off = 0;
+  parts.forEach(p => { out.set(p, off); off += p.length; });
+  return out;
+}
+class MqttLink {
+  constructor(url, topic, onMessage, onState){
+    this.url = url; this.topic = topic;
+    this.onMessage = onMessage; this.onState = onState;
+    this.up = false; this.closed = false; this.connecting = false;
+    this.backoff = 1500; this.timer = null; this.pingTimer = null;
+    this.packetId = 1; this.buf = new Uint8Array(0); this.lastRx = 0;
+    this.clientId = 'jojo-' + sigRand(14);
+  }
+  connect(){
+    if (this.closed || this.connecting || this.up) return;
+    this.connecting = true;
+    let ws;
+    try { ws = new WebSocket(this.url, 'mqtt'); }
+    catch(e){ this.connecting = false; this._schedule(); return; }
+    this.ws = ws;
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => {
+      if (this.ws !== ws) return;
+      const vh = mqttConcat([mqttEncodeStr('MQTT'),
+        new Uint8Array([4, 0x02, 0, 45])]);
+      ws.send(mqttEncodePacket(0x10,
+        mqttConcat([vh, mqttEncodeStr(this.clientId)])));
+    };
+    ws.onmessage = ev => {
+      if (this.ws !== ws) return;
+      this.lastRx = Date.now();
+      let data;
+      if (typeof ev.data === 'string')
+        data = new TextEncoder().encode(ev.data);
+      else data = new Uint8Array(ev.data);
+      this.buf = mqttConcat([this.buf, data]);
+      this._parse();
+    };
+    ws.onclose = () => { if (this.ws === ws) this._down(); };
+    ws.onerror = () => { try { ws.close(); } catch(e){} };
+  }
+  _parse(){
+    for (;;){
+      if (this.buf.length < 2) return;
+      let idx = 1, mult = 1, len = 0, digit;
+      do {
+        if (idx >= this.buf.length) return;
+        digit = this.buf[idx++];
+        len += (digit & 0x7f) * mult;
+        mult *= 128;
+        if (mult > 128 * 128 * 128) { this.buf = new Uint8Array(0); return; }
+      } while (digit & 0x80);
+      if (this.buf.length < idx + len) return;
+      const typeByte = this.buf[0];
+      const body = this.buf.slice(idx, idx + len);
+      this.buf = this.buf.slice(idx + len);
+      this._packet(typeByte, body);
+    }
+  }
+  _packet(typeByte, body){
+    const type = typeByte >> 4;
+    if (type === 2){ /* CONNACK */
+      if (body.length >= 2 && body[1] === 0){
+        this.up = true; this.connecting = false; this.backoff = 1500;
+        const pid = this.packetId++;
+        const sub = mqttConcat([
+          new Uint8Array([pid >> 8, pid & 255]),
+          mqttEncodeStr(this.topic), new Uint8Array([1])]);
+        try { this.ws.send(mqttEncodePacket(0x82, sub)); } catch(e){}
+        this._startPing();
+        this.onState(this, true);
+      } else {
+        try { this.ws.close(); } catch(e){}
+      }
+      return;
+    }
+    if (type === 3){ /* PUBLISH */
+      const qos = (typeByte >> 1) & 3;
+      if (body.length < 2) return;
+      const tlen = (body[0] << 8) | body[1];
+      let off = 2 + tlen;
+      if (qos > 0){
+        const pid = (body[off] << 8) | body[off + 1];
+        off += 2;
+        if (qos === 1){
+          try {
+            this.ws.send(mqttEncodePacket(0x40,
+              new Uint8Array([pid >> 8, pid & 255])));
+          } catch(e){}
+        }
+      }
+      const payload = new TextDecoder().decode(body.slice(off));
+      if (payload) this.onMessage(payload);
+      return;
+    }
+    /* SUBACK / PUBACK / PINGRESP: فقط زنده‌بودن مسیر را ثابت می‌کند */
+  }
+  _startPing(){
+    clearInterval(this.pingTimer);
+    this.pingTimer = setInterval(() => {
+      if (!this.up || !this.ws) return;
+      if (Date.now() - this.lastRx > 70000){
+        try { this.ws.close(); } catch(e){}
+        return;
+      }
+      try { this.ws.send(new Uint8Array([0xc0, 0x00])); } catch(e){}
+    }, 20000);
+  }
+  publish(payload, opts){
+    if (!this.up || !this.ws || this.ws.readyState !== 1) return false;
+    opts = opts || {};
+    const qos = opts.qos ? 1 : 0;
+    const typeByte = 0x30 | (qos << 1) | (opts.retain ? 1 : 0);
+    const parts = [mqttEncodeStr(this.topic)];
+    if (qos){
+      const pid = this.packetId++;
+      parts.push(new Uint8Array([pid >> 8, pid & 255]));
+    }
+    parts.push(new TextEncoder().encode(payload));
+    try {
+      this.ws.send(mqttEncodePacket(typeByte, mqttConcat(parts)));
+      return true;
+    } catch(e){ return false; }
+  }
+  _down(){
+    const wasUp = this.up;
+    this.up = false; this.connecting = false;
+    clearInterval(this.pingTimer);
+    if (wasUp) this.onState(this, false);
+    this._schedule();
+  }
+  _schedule(){
+    if (this.closed || this.timer) return;
+    const delay = this.backoff + Math.random() * 800;
+    this.backoff = Math.min(20000, Math.round(this.backoff * 1.7));
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.connect();
+    }, delay);
+  }
+  nudge(){
+    if (this.closed || this.up || this.connecting) return;
+    if (this.timer){ clearTimeout(this.timer); this.timer = null; }
+    this.backoff = 1500;
+    this.connect();
+  }
+  close(){
+    this.closed = true;
+    clearTimeout(this.timer); clearInterval(this.pingTimer);
+    this.up = false;
+    try { if (this.ws) this.ws.close(); } catch(e){}
+  }
+}
+
+/* ---------- PeerJS cloud: پروتکل مستقیم سرورش ---------- */
+class PeerJsLink {
+  constructor(peerId, onMessage, onExpire, onState){
+    this.peerId = peerId;
+    this.onMessage = onMessage; this.onExpire = onExpire;
+    this.onState = onState;
+    this.up = false; this.closed = false; this.connecting = false;
+    this.backoff = 2000; this.timer = null; this.pingTimer = null;
+    this.token = sigRand(16);
+  }
+  connect(){
+    if (this.closed || this.connecting || this.up) return;
+    this.connecting = true;
+    const url = 'wss://0.peerjs.com:443/peerjs?key=peerjs&id=' +
+      encodeURIComponent(this.peerId) + '&token=' + this.token;
+    let ws;
+    try { ws = new WebSocket(url); }
+    catch(e){ this.connecting = false; this._schedule(); return; }
+    this.ws = ws;
+    ws.onmessage = ev => {
+      if (this.ws !== ws) return;
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch(e){ return; }
+      if (msg.type === 'OPEN'){
+        this.up = true; this.connecting = false; this.backoff = 2000;
+        clearInterval(this.pingTimer);
+        this.pingTimer = setInterval(() => {
+          try { ws.send(JSON.stringify({ type:'HEARTBEAT' })); }
+          catch(e){}
+        }, 5000);
+        this.onState(this, true);
+      } else if (msg.type === 'ID-TAKEN'){
+        /* ثبت قبلی همین شناسه هنوز آزاد نشده (برگشت به اتاق یا
+           peer قبلی در حال بسته‌شدن)؛ مسیرهای MQTT سر جایشان‌اند
+           و این مسیر کمی بعد خودش دوباره ثبت می‌شود. */
+        this.connecting = false;
+        try { ws.close(); } catch(e){}
+        this._schedule(9000);
+      } else if (msg.type === 'EXPIRE'){
+        if (msg.src) this.onExpire(msg.src);
+      } else if ((msg.type === 'OFFER' || msg.type === 'ANSWER' ||
+                  msg.type === 'CANDIDATE') && msg.payload){
+        this.onMessage(msg.payload);
+      }
+    };
+    ws.onclose = () => { if (this.ws === ws) this._down(); };
+    ws.onerror = () => { try { ws.close(); } catch(e){} };
+  }
+  sendSignal(msg){
+    if (!this.up || !this.ws || this.ws.readyState !== 1) return false;
+    const type = msg.t === 'offer' ? 'OFFER'
+      : msg.t === 'answer' ? 'ANSWER' : 'CANDIDATE';
+    try {
+      this.ws.send(JSON.stringify({ type:type, dst:msg.to, payload:msg }));
+      return true;
+    } catch(e){ return false; }
+  }
+  _down(){
+    const wasUp = this.up;
+    this.up = false; this.connecting = false;
+    clearInterval(this.pingTimer);
+    if (wasUp) this.onState(this, false);
+    this._schedule();
+  }
+  _schedule(forceDelay){
+    if (this.closed || this.timer) return;
+    const delay = forceDelay || (this.backoff + Math.random() * 800);
+    if (!forceDelay)
+      this.backoff = Math.min(20000, Math.round(this.backoff * 1.7));
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.connect();
+    }, delay);
+  }
+  nudge(){
+    if (this.closed || this.up || this.connecting) return;
+    if (this.timer){ clearTimeout(this.timer); this.timer = null; }
+    this.backoff = 2000;
+    this.connect();
+  }
+  close(){
+    this.closed = true;
+    clearTimeout(this.timer); clearInterval(this.pingTimer);
+    this.up = false;
+    try { if (this.ws) this.ws.close(); } catch(e){}
+  }
+}
+
+/* ---------- یک اتصال WebRTC (داده یا صدا) ---------- */
+class RoomConn {
+  constructor(owner, peerId, kind, connId, initiator, metadata){
+    this.owner = owner; this.peer = peerId; this.kind = kind;
+    this.connId = connId; this.initiator = initiator;
+    this.metadata = metadata || {};
+    this.open = false; this.closed = false;
+    this.handlers = {};
+    this.dc = null; this.sendQueue = []; this.chunks = new Map();
+    this.pendingCandidates = []; this.remoteDescSet = false;
+    this.localCandidates = []; this.seenRemoteCandidates = new Set();
+    this.offerMsg = null; this.answerMsg = null;
+    this.gotAnswer = false; this.expireSeen = false;
+    this.retransmitTimer = null; this.unavailableTimer = null;
+    this.disconnectTimer = null; this.streamEmitted = false;
+    this.answered = false;
+    const pc = new RTCPeerConnection(owner.config);
+    this.peerConnection = pc;
+    pc.onicecandidate = ev => {
+      const cand = ev.candidate ? {
+        candidate: ev.candidate.candidate,
+        sdpMid: ev.candidate.sdpMid,
+        sdpMLineIndex: ev.candidate.sdpMLineIndex,
+        usernameFragment: ev.candidate.usernameFragment,
+      } : null;
+      this.localCandidates.push(cand);
+      owner._sendSignal({ type:'candidate', to:this.peer,
+        connId:this.connId, kind:this.kind, candidate:cand });
+    };
+    pc.oniceconnectionstatechange = () => {
+      const st = pc.iceConnectionState;
+      if (st === 'connected' || st === 'completed'){
+        clearTimeout(this.disconnectTimer);
+        this.disconnectTimer = null;
+        if (this.kind === 'call') this._markOpen();
+      } else if (st === 'failed'){
+        this._fail();
+      } else if (st === 'disconnected'){
+        if (!this.disconnectTimer){
+          this.disconnectTimer = setTimeout(() => {
+            if (pc.iceConnectionState === 'disconnected' ||
+                pc.iceConnectionState === 'failed') this._fail();
+          }, 9000);
+        }
+      } else if (st === 'closed'){
+        this._emitClose();
+      }
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed') this._fail();
+    };
+    if (kind === 'call'){
+      pc.ontrack = ev => {
+        if (this.streamEmitted) return;
+        this.streamEmitted = true;
+        const stream = (ev.streams && ev.streams[0]) ||
+          new MediaStream([ev.track]);
+        this._emit('stream', stream);
+      };
+    } else if (!initiator){
+      pc.ondatachannel = ev => this._bindDataChannel(ev.channel);
+    }
+  }
+  on(ev, fn){
+    (this.handlers[ev] = this.handlers[ev] || []).push(fn);
+    return this;
+  }
+  _emit(ev, arg){
+    (this.handlers[ev] || []).slice().forEach(fn => {
+      try { fn(arg); } catch(e){}
+    });
+  }
+  _markOpen(){
+    if (this.open || this.closed) return;
+    this.open = true;
+    clearInterval(this.retransmitTimer);
+    clearTimeout(this.unavailableTimer);
+    this._flushSendQueue();
+    this._emit('open');
+  }
+  _bindDataChannel(dc){
+    this.dc = dc;
+    dc.onopen = () => this._markOpen();
+    dc.onclose = () => this._emitClose();
+    dc.onerror = () => {};
+    dc.onmessage = ev => this._onDataMessage(ev.data);
+    if (dc.readyState === 'open') this._markOpen();
+  }
+  _onDataMessage(raw){
+    if (typeof raw !== 'string') return;
+    let msg;
+    try { msg = JSON.parse(raw); } catch(e){ return; }
+    if (msg && msg.__chunk){
+      let entry = this.chunks.get(msg.__chunk);
+      if (!entry){
+        entry = { parts:new Array(msg.n), got:0 };
+        this.chunks.set(msg.__chunk, entry);
+      }
+      if (entry.parts[msg.i] === undefined){
+        entry.parts[msg.i] = msg.d;
+        entry.got++;
+      }
+      if (entry.got >= msg.n){
+        this.chunks.delete(msg.__chunk);
+        try { this._emit('data', JSON.parse(entry.parts.join(''))); }
+        catch(e){}
+      }
+      return;
+    }
+    this._emit('data', msg);
+  }
+  send(obj){
+    if (this.closed || this.kind !== 'data') return;
+    let str;
+    try { str = JSON.stringify(obj); } catch(e){ return; }
+    const LIMIT = 12000;
+    if (str.length <= LIMIT){
+      this.sendQueue.push(str);
+    } else {
+      const id = sigRand(10);
+      const n = Math.ceil(str.length / LIMIT);
+      for (let i = 0; i < n; i++){
+        this.sendQueue.push(JSON.stringify({
+          __chunk:id, i:i, n:n,
+          d:str.slice(i * LIMIT, (i + 1) * LIMIT) }));
+      }
+    }
+    this._flushSendQueue();
+  }
+  _flushSendQueue(){
+    if (!this.dc || this.dc.readyState !== 'open') return;
+    while (this.sendQueue.length){
+      if (this.dc.bufferedAmount > 512 * 1024){
+        this.dc.bufferedAmountLowThreshold = 128 * 1024;
+        this.dc.onbufferedamountlow = () => this._flushSendQueue();
+        return;
+      }
+      try { this.dc.send(this.sendQueue.shift()); }
+      catch(e){ return; }
+    }
+  }
+  async _startOffer(stream){
+    const pc = this.peerConnection;
+    if (this.kind === 'data'){
+      this._bindDataChannel(pc.createDataChannel('data',
+        { ordered:true }));
+    } else if (stream){
+      stream.getTracks().forEach(t => {
+        try { pc.addTrack(t, stream); } catch(e){}
+      });
+    }
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    this.offerMsg = { type:'offer', to:this.peer, connId:this.connId,
+      kind:this.kind, metadata:this.metadata,
+      sdp:{ type:pc.localDescription.type, sdp:pc.localDescription.sdp } };
+    this.owner._sendSignal(this.offerMsg);
+    /* offer ممکن است روی همه مسیرها گم شود (قطع لحظه‌ای شبکه)؛
+       تا وقتی جواب نیامده هر چند ثانیه دوباره فرستاده می‌شود. */
+    let tries = 0;
+    this.retransmitTimer = setInterval(() => {
+      if (this.closed || this.open || this.gotAnswer){
+        clearInterval(this.retransmitTimer);
+        return;
+      }
+      if (++tries > 20){ this._fail(); return; }
+      if (this.offerMsg) this.owner._sendSignal(this.offerMsg);
+      this.localCandidates.forEach(cand => {
+        this.owner._sendSignal({ type:'candidate', to:this.peer,
+          connId:this.connId, kind:this.kind, candidate:cand });
+      });
+    }, 4000);
+    this._armUnavailableCheck();
+  }
+  _armUnavailableCheck(){
+    if (this.kind !== 'data' || this.metadata.mesh) return;
+    this.unavailableTimer = setTimeout(() => {
+      if (this.closed || this.open || this.gotAnswer) return;
+      const owner = this.owner;
+      const seen = owner.presence.get(this.peer) || 0;
+      const presenceStale = Date.now() - seen > 20000;
+      if (this.expireSeen || (owner.mqttUpCount() > 0 && presenceStale)){
+        owner._emit('error', { type:'peer-unavailable',
+          message:'Could not connect to peer ' + this.peer });
+        this._emitClose();
+      } else {
+        /* هنوز معلوم نیست اتاق نیست یا مسیرها قطع‌اند؛ کمی بعد
+           دوباره همین بررسی را انجام بده. */
+        this._armUnavailableCheck();
+      }
+    }, 7000);
+  }
+  async _handleOffer(msg){
+    const pc = this.peerConnection;
+    await pc.setRemoteDescription(msg.sdp);
+    this.remoteDescSet = true;
+    await this._flushPendingCandidates();
+    /* داده خودکار جواب می‌گیرد؛ تماس صدا وقتی برنامه answer()
+       را صدا زده باشد (ممکن است قبل از رسیدن offer صدا زده باشد) */
+    if (this.kind === 'data' || this.answered) await this._makeAnswer();
+  }
+  async answer(stream){
+    if (this.kind !== 'call' || this.initiator || this.answered ||
+        this.closed) return;
+    this.answered = true;
+    const pc = this.peerConnection;
+    if (stream){
+      stream.getTracks().forEach(t => {
+        try { pc.addTrack(t, stream); } catch(e){}
+      });
+    } else {
+      try { pc.addTransceiver('audio', { direction:'recvonly' }); }
+      catch(e){}
+    }
+    if (this.remoteDescSet) await this._makeAnswer();
+  }
+  async _makeAnswer(){
+    if (this.answerMsg || this.closed) return;
+    const pc = this.peerConnection;
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    this.answerMsg = { type:'answer', to:this.peer,
+      connId:this.connId, kind:this.kind,
+      sdp:{ type:pc.localDescription.type, sdp:pc.localDescription.sdp } };
+    this.owner._sendSignal(this.answerMsg);
+  }
+  async _handleAnswer(msg){
+    if (this.gotAnswer || this.closed) return;
+    this.gotAnswer = true;
+    clearInterval(this.retransmitTimer);
+    clearTimeout(this.unavailableTimer);
+    const pc = this.peerConnection;
+    try {
+      await pc.setRemoteDescription(msg.sdp);
+      this.remoteDescSet = true;
+      await this._flushPendingCandidates();
+    } catch(e){ this._fail(); }
+  }
+  async _handleCandidate(cand){
+    const key = cand ? (cand.candidate || '') : '__end__';
+    if (this.seenRemoteCandidates.has(key)) return;
+    this.seenRemoteCandidates.add(key);
+    if (!this.remoteDescSet){
+      this.pendingCandidates.push(cand);
+      return;
+    }
+    try { await this.peerConnection.addIceCandidate(cand); }
+    catch(e){}
+  }
+  async _flushPendingCandidates(){
+    const list = this.pendingCandidates;
+    this.pendingCandidates = [];
+    for (const cand of list){
+      try { await this.peerConnection.addIceCandidate(cand); }
+      catch(e){}
+    }
+  }
+  _fail(){
+    if (this.closed) return;
+    this._emit('error', { type:'negotiation-failed' });
+    this._emitClose();
+  }
+  close(){
+    if (this.closed) return;
+    this.owner._sendSignal({ type:'bye', to:this.peer,
+      connId:this.connId, kind:this.kind });
+    this._emitClose();
+  }
+  _emitClose(){
+    if (this.closed) return;
+    this.closed = true;
+    this.open = false;
+    clearInterval(this.retransmitTimer);
+    clearTimeout(this.unavailableTimer);
+    clearTimeout(this.disconnectTimer);
+    this.owner.conns.delete(this.connId);
+    try { if (this.dc) this.dc.close(); } catch(e){}
+    try { this.peerConnection.close(); } catch(e){}
+    this._emit('close');
+  }
+}
+
+/* ---------- peer چندمسیره با همان رابط قبلی برنامه ---------- */
+class RoomPeer {
+  constructor(id, opts){
+    if (id && typeof id === 'object'){ opts = id; id = null; }
+    opts = opts || {};
+    this.id = id || ('g-' + sigRand(16));
+    this.config = opts.config || {};
+    this.roomCode = opts.room || null;
+    this.handlers = {};
+    this.conns = new Map();
+    this.presence = new Map();
+    this.seenSignals = new Set();
+    this.mqttLinks = [];
+    this.peerJsLink = null;
+    this.destroyed = false;
+    this._wasOpen = false;
+    this.presenceTimer = null;
+    this.roomKey = null;
+    this._keyWaiters = [];
+    this._start();
+  }
+  on(ev, fn){
+    (this.handlers[ev] = this.handlers[ev] || []).push(fn);
+    return this;
+  }
+  _emit(ev, arg){
+    (this.handlers[ev] || []).slice().forEach(fn => {
+      try { fn(arg); } catch(e){}
+    });
+  }
+  get disconnected(){
+    return !this.destroyed && this._upCount() === 0;
+  }
+  _upCount(){
+    let n = this.mqttUpCount();
+    if (this.peerJsLink && this.peerJsLink.up) n++;
+    return n;
+  }
+  mqttUpCount(){
+    return this.mqttLinks.filter(l => l.up).length;
+  }
+  transportSummary(){
+    return { mqtt:this.mqttUpCount(),
+      peerjs:!!(this.peerJsLink && this.peerJsLink.up),
+      total:this._upCount() };
+  }
+  async _start(){
+    this.peerJsLink = new PeerJsLink(this.id,
+      msg => this._onSignal(msg),
+      src => this._onExpire(src),
+      () => this._transportChanged());
+    this.peerJsLink.connect();
+    if (!this.roomCode) return;
+    let derived;
+    try {
+      derived = await deriveRoomCrypto(this.roomCode);
+    } catch(e){
+      this._emit('error', { type:'network',
+        message:'WebCrypto unavailable' });
+      return;
+    }
+    if (this.destroyed) return;
+    this.roomKey = derived.key;
+    this._keyWaiters.splice(0).forEach(resolve => resolve());
+    const topic = derived.topic;
+    this.topic = topic;
+    this.mqttLinks = SIGNAL_BROKERS.map(url => new MqttLink(url, topic,
+      payload => {
+        let msg;
+        try { msg = JSON.parse(payload); } catch(e){ return; }
+        this._onSignal(msg);
+      },
+      () => this._transportChanged()));
+    this.mqttLinks.forEach((link, i) => {
+      setTimeout(() => link.connect(), i * 250);
+    });
+    this.presenceTimer = setInterval(() => this._publishPresence(),
+      10000);
+  }
+  _transportChanged(){
+    if (this.destroyed) return;
+    const up = this._upCount();
+    if (up > 0 && !this._wasOpen){
+      this._wasOpen = true;
+      this._emit('open', this.id);
+    } else if (up === 0 && this._wasOpen){
+      this._wasOpen = false;
+      this._emit('disconnected');
+    }
+    if (up > 0){
+      this._publishPresence();
+      /* اتصال‌های در حال ساخت را روی مسیر تازه دوباره اعلام کن */
+      this.conns.forEach(conn => {
+        if (conn.closed || conn.open) return;
+        if (conn.initiator && conn.offerMsg && !conn.gotAnswer)
+          this._sendSignal(conn.offerMsg);
+        if (!conn.initiator && conn.answerMsg)
+          this._sendSignal(conn.answerMsg);
+        conn.localCandidates.forEach(cand => {
+          this._sendSignal({ type:'candidate', to:conn.peer,
+            connId:conn.connId, kind:conn.kind, candidate:cand });
+        });
+      });
+    }
+  }
+  async _encryptEnvelope(msg){
+    if (!this.roomKey){
+      await new Promise(resolve => this._keyWaiters.push(resolve));
+      if (!this.roomKey || this.destroyed) return null;
+    }
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const plain = new TextEncoder().encode(JSON.stringify(msg));
+    const cipher = new Uint8Array(await crypto.subtle.encrypt(
+      { name:'AES-GCM', iv:iv }, this.roomKey, plain));
+    return { sig:1, enc:1, uid:msg.uid, t:msg.type,
+      to:msg.to || null, iv:bytesToB64(iv), data:bytesToB64(cipher) };
+  }
+  _publishPresence(){
+    if (this.destroyed || !this.topic) return;
+    const msg = { sig:1, type:'presence', uid:sigRand(14),
+      from:this.id, ts:Date.now() };
+    this._encryptEnvelope(msg).then(env => {
+      if (!env || this.destroyed) return;
+      const payload = JSON.stringify(env);
+      this.mqttLinks.forEach(link => {
+        link.publish(payload, { retain:true, qos:0 });
+      });
+    }).catch(() => {});
+  }
+  _sendSignal(msg){
+    if (this.destroyed) return;
+    const out = Object.assign({}, msg,
+      { sig:1, uid:sigRand(14), from:this.id });
+    this._encryptEnvelope(out).then(env => {
+      if (!env || this.destroyed) return;
+      const payload = JSON.stringify(env);
+      this.mqttLinks.forEach(link => {
+        link.publish(payload, { qos:1 });
+      });
+      if (this.peerJsLink) this.peerJsLink.sendSignal(env);
+    }).catch(() => {});
+  }
+  _onExpire(src){
+    this.conns.forEach(conn => {
+      if (conn.initiator && conn.peer === src && !conn.open &&
+          !conn.gotAnswer) conn.expireSeen = true;
+    });
+  }
+  async _onSignal(env){
+    if (this.destroyed || !env || env.sig !== 1 || !env.enc) return;
+    if (env.uid){
+      if (this.seenSignals.has(env.uid)) return;
+      this.seenSignals.add(env.uid);
+      if (this.seenSignals.size > 1200){
+        const it = this.seenSignals.values();
+        for (let i = 0; i < 400; i++) this.seenSignals.delete(it.next().value);
+      }
+    }
+    if (!this.roomKey){
+      await new Promise(resolve => this._keyWaiters.push(resolve));
+      if (!this.roomKey || this.destroyed) return;
+    }
+    let msg;
+    try {
+      const plain = await crypto.subtle.decrypt(
+        { name:'AES-GCM', iv:b64ToBytes(env.iv) }, this.roomKey,
+        b64ToBytes(env.data));
+      msg = JSON.parse(new TextDecoder().decode(plain));
+    } catch(e){ return; /* پیام اتاق دیگری یا دستکاری‌شده */ }
+    this._onPlainSignal(msg);
+  }
+  _onPlainSignal(msg){
+    if (this.destroyed || !msg || msg.sig !== 1) return;
+    if (msg.from === this.id) return;
+    if (msg.type === 'presence'){
+      if (msg.from && msg.ts)
+        this.presence.set(msg.from, Math.max(
+          this.presence.get(msg.from) || 0, msg.ts));
+      return;
+    }
+    if (msg.to !== this.id) return;
+    if (msg.from) this.presence.set(msg.from, Date.now());
+    if (msg.type === 'offer'){
+      const existing = this.conns.get(msg.connId);
+      if (existing && !existing.closed){
+        /* offer تکراری (ارسال دوباره)؛ جواب را دوباره بفرست */
+        if (!existing.initiator && existing.answerMsg)
+          this._sendSignal(existing.answerMsg);
+        return;
+      }
+      const conn = new RoomConn(this, msg.from, msg.kind || 'data',
+        msg.connId, false, msg.metadata);
+      this.conns.set(msg.connId, conn);
+      this._emit(msg.kind === 'call' ? 'call' : 'connection', conn);
+      if (!conn.closed){
+        conn._handleOffer(msg).catch(() => conn._fail());
+        if (conn.kind === 'call'){
+          setTimeout(() => {
+            if (!conn.answered && !conn.closed) conn._emitClose();
+          }, 20000);
+        }
+      }
+      return;
+    }
+    const conn = this.conns.get(msg.connId);
+    if (!conn || conn.peer !== msg.from) return;
+    if (msg.type === 'answer') conn._handleAnswer(msg);
+    else if (msg.type === 'candidate') conn._handleCandidate(msg.candidate);
+    else if (msg.type === 'bye') conn._emitClose();
+  }
+  connect(peerId, opts){
+    opts = opts || {};
+    const conn = new RoomConn(this, peerId, 'data',
+      'c-' + sigRand(14), true, opts.metadata);
+    this.conns.set(conn.connId, conn);
+    conn._startOffer().catch(() => conn._fail());
+    return conn;
+  }
+  call(peerId, stream, opts){
+    opts = opts || {};
+    const conn = new RoomConn(this, peerId, 'call',
+      'c-' + sigRand(14), true, opts.metadata);
+    this.conns.set(conn.connId, conn);
+    conn._startOffer(stream).catch(() => conn._fail());
+    return conn;
+  }
+  reconnect(){
+    if (this.destroyed) return;
+    if (this.peerJsLink) this.peerJsLink.nudge();
+    this.mqttLinks.forEach(link => link.nudge());
+  }
+  destroy(){
+    if (this.destroyed) return;
+    this.destroyed = true;
+    clearInterval(this.presenceTimer);
+    if (this.topic){
+      this.mqttLinks.forEach(link => {
+        link.publish('', { retain:true, qos:0 });
+      });
+    }
+    Array.from(this.conns.values()).forEach(conn => conn.close());
+    this.mqttLinks.forEach(link => link.close());
+    if (this.peerJsLink) this.peerJsLink.close();
+    this._emit('close');
+  }
+}
+/* برای تست زنده: وضعیت مسیرهای اتصال از کنسول مرورگر */
+window.__jojoNet = function(){
+  const peer = (typeof S !== 'undefined') ? S.peer : null;
+  if (!peer) return { peer:null };
+  const out = { id:peer.id, mode:S.mode, room:S.roomCode,
+    transports:peer.transportSummary ? peer.transportSummary() : null,
+    presence:{} };
+  if (peer.presence) peer.presence.forEach((ts, id) => {
+    out.presence[id] = Math.round((Date.now() - ts) / 1000) + 's ago';
+  });
+  out.conns = [];
+  if (peer.conns) peer.conns.forEach(c => {
+    out.conns.push({ peer:c.peer, kind:c.kind, open:c.open,
+      ice:c.peerConnection ? c.peerConnection.iceConnectionState : null });
+  });
+  return out;
+};
+
 function startHost(url, opts){
   opts = opts || {};
   if (!S.myId) S.myId = makeToken();
-  S.mode = 'host'; S.videoUrl = url;
+  S.mode = 'host'; S.videoUrl = url; S.netAnnounced = false;
   S.hostId = S.myId; S.hostName = S.myName;
   S.roomCode = opts.code || makeCode();
   enterRoom();
@@ -1001,10 +1923,10 @@ function startHost(url, opts){
     : 'اتاق ساخته شد. کد اتاق رو بده به بقیه یا با دکمه «اشتراک لینک» لینک دعوت همین اتاق رو بفرست تا بیان پیشت؛ تا ' +
       faNum(MAX_MEMBERS) + ' نفر جا داره.');
   startHeartbeat();
-  ensurePeerLib(ok => {
+  ensureRtc(ok => {
     if (S.leaving || S.mode !== 'host') return;
     if (!ok){
-      setStatus('', 'کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و صفحه رو دوباره لود کن.');
+      setStatus('', 'مرورگرت WebRTC نداره؛ با کروم یا مرورگر تازه‌تر بازش کن.');
       return;
     }
     createHostPeer(opts.restore ? 14 : 0, !!opts.restore);
@@ -1014,7 +1936,7 @@ async function createHostPeer(reclaimLeft, wasReclaim){
   if (S.peer && !S.peer.destroyed && S.peerOpen) return;
   const gen = ++S.peerGen;
   S.peerCreatedAt = Date.now();
-  const peer = new Peer(PEER_PREFIX + S.roomCode, await peerOptions('all'));
+  const peer = new RoomPeer(hostPeerId(S.roomCode), await peerOptions('all'));
   if (gen !== S.peerGen || S.leaving || S.mode !== 'host'){
     try { peer.destroy(); } catch(e){}
     return;
@@ -1025,14 +1947,25 @@ async function createHostPeer(reclaimLeft, wasReclaim){
     if (S.peer !== peer) return;
     S.peerOpen = true;
     updateConnStatus();
+    if (!S.netAnnounced){
+      S.netAnnounced = true;
+      setTimeout(() => {
+        if (S.mode !== 'host' || S.leaving || !S.peer) return;
+        const t = S.peer.transportSummary();
+        sysMsg('اتاق روی ' + faNum(t.total) + ' مسیر اتصال آماده‌ست' +
+          ' (MQTT: ' + faNum(t.mqtt) + '، PeerJS: ' +
+          (t.peerjs ? 'وصله' : 'قطعه') +
+          ')؛ لینک یا کد رو بده به بقیه تا بیان تو.');
+      }, 4000);
+    }
   });
   peer.on('connection', conn => { if (S.peer === peer) bindHostConn(conn); });
   peer.on('call', call => { if (S.peer === peer) handleIncomingCall(call); });
   peer.on('disconnected', () => {
     if (S.peer !== peer) return;
     S.peerOpen = false; updateConnStatus();
-    /* ثبت کد اتاق روی سرویس اتصال با قطع‌شدن پاک می‌شود و مهمان
-       «اتاق پیدا نشد» می‌گیرد؛ فوری برگرد تا کد دوباره ثبت شود. */
+    /* همه مسیرهای signaling قطع شده‌اند؛ لایه اتصال خودش دوباره
+       وصل می‌شود، اینجا فقط وضعیت را تازه می‌کنیم. */
     try { peer.reconnect(); } catch(e){}
   });
   peer.on('close', () => {
@@ -1093,13 +2026,13 @@ function startGuest(code, opts){
     updateJoinProgress();
   }
   saveRoomState();
-  ensurePeerLib(ok => {
+  ensureRtc(ok => {
     if (S.leaving || S.mode !== 'guest' || S.joinAbandoned) return;
     if (!ok){
       if (opts.restore){
-        setStatus('', 'کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و صفحه رو دوباره لود کن.');
+        setStatus('', 'مرورگرت WebRTC نداره؛ با کروم یا مرورگر تازه‌تر بازش کن.');
       } else {
-        failJoin('کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و دوباره تلاش کن.');
+        failJoin('مرورگرت WebRTC نداره؛ با کروم یا مرورگر تازه‌تر بازش کن.');
       }
       return;
     }
@@ -1120,10 +2053,13 @@ function startGuest(code, opts){
         setTimeout(checkJoin, 2000);
         return;
       }
+      if (!S.peerOpen && Date.now() - S.joinStartedAt > 12000 &&
+          S.joinLastError !== 'ice')
+        S.joinLastError = 'network';
       updateJoinProgress();
-      /* خود مهمان به سرویس اتصال وصل نشده؛ اتصال تازه بساز. */
+      /* خود مهمان به هیچ مسیر اتصالی وصل نشده؛ اتصال تازه بساز. */
       if (S.peer && !S.peerOpen && Date.now() - S.peerCreatedAt > 12000 &&
-          !peerUnavailable()){
+          !rtcUnavailable()){
         const old = S.peer;
         createGuestPeer();
         try { old.destroy(); } catch(e){}
@@ -1136,7 +2072,7 @@ function startGuest(code, opts){
           S.joinLastError === 'ice'
             ? 'اتاق پیدا شد ولی اتصال بین دو گوشی حتی از مسیر واسط هم برقرار نشد. اینترنت یا VPN هر دو طرف رو چک کنید و دوباره تلاش کن.'
             : S.joinLastError === 'network'
-            ? 'به سرویس اتاق وصل نشدم. اینترنت یا VPN رو چک کن و دوباره تلاش کن.'
+            ? 'به هیچ‌کدوم از مسیرهای اتاق وصل نشدم. اینترنت یا VPN رو چک کن و دوباره تلاش کن.'
             : 'اتاقی با کد ' + S.roomCode + ' پیدا نشد. کد رو چک کن؛ سازنده اتاق باید صفحه‌اش رو باز و جلو نگه داره و بعد دوباره تلاش کنی.');
         return;
       }
@@ -1149,7 +2085,8 @@ async function createGuestPeer(){
   if (S.peer && !S.peer.destroyed && S.peerOpen) return;
   const gen = ++S.peerGen;
   S.peerCreatedAt = Date.now();
-  const peer = new Peer(await peerOptions(S.iceStage ? 'relay' : 'all'));
+  const peer = new RoomPeer('g-' + S.myId,
+    await peerOptions(S.iceStage ? 'relay' : 'all'));
   if (gen !== S.peerGen || S.leaving || S.mode !== 'guest'){
     try { peer.destroy(); } catch(e){}
     return;
@@ -1211,7 +2148,7 @@ function connectToHost(){
   S.connecting = true;
   S.joinAttempts++;
   updateJoinProgress();
-  const conn = S.peer.connect(PEER_PREFIX + S.roomCode,
+  const conn = S.peer.connect(hostPeerId(S.roomCode),
     { metadata:{ name:S.myName, token:S.myId }, reliable:true });
   S.conn = conn;
   bindGuestConn(conn);
@@ -1238,13 +2175,14 @@ function connectToHost(){
    peer مهمان را با سیاست relay از نو می‌سازیم؛ صدای نگه‌داشتی هم
    با همان peer از واسط رد می‌شود. اگر relay هم نشد، با همان
    سیاست دوباره تلاش می‌شود. */
-function guestIceFailed(conn){
-  if (S.conn !== conn) return;
+function guestIceFailed(conn, force){
+  if (!force && S.conn !== conn) return;
   S.conn = null; S.connecting = false;
   try { conn.close(); } catch(e){}
   if (!S.everConnected) S.joinLastError = 'ice';
   if (S.iceStage === 0){
     S.iceStage = 1;
+    S.mesh.clear();
     updateJoinProgress(); updateConnStatus();
     const old = S.peer;
     S.peer = null; S.peerOpen = false;
@@ -1322,7 +2260,7 @@ function scheduleGuestReconnect(){
   S.reconnectTimer = setTimeout(() => {
     S.reconnectTimer = null;
     if (!S.peer || S.peer.destroyed){
-      if (!peerUnavailable()) createGuestPeer();
+      if (!rtcUnavailable()) createGuestPeer();
       return;
     }
     if (!S.peerOpen){
@@ -1369,6 +2307,12 @@ function bindGuestConn(conn){
     const wasOpen = !!conn._wasOpen;
     S.conn = null; S.connecting = false;
     cleanupGuestVoiceCalls();
+    /* کانال قبل از بازشدن بسته شد و علتش «اتاق پیدا نشد» نبود؛
+       یعنی اتاق هست ولی ICE مستقیم نشد: خودکار برو مرحله relay. */
+    if (!wasOpen && !conn._unavailable && !S.joinAbandoned && !S.leaving){
+      guestIceFailed(conn, true);
+      return;
+    }
     if (wasOpen && S.everConnected && !S.leaving){
       sysMsg('اتصال به اتاق قطع شد؛ دارم دوباره وصل می‌شم…');
       S.members = (S.members || []).map(m =>
@@ -1739,7 +2683,7 @@ function ensureConnection(){
   if (S.mode === 'guest'){
     if (S.reconnectTimer){ clearTimeout(S.reconnectTimer); S.reconnectTimer = null; }
     if (!S.peer || S.peer.destroyed){
-      if (!peerUnavailable() && !S.joinAbandoned) createGuestPeer();
+      if (!rtcUnavailable() && !S.joinAbandoned) createGuestPeer();
       return;
     }
     if (!S.peerOpen){
@@ -1748,7 +2692,7 @@ function ensureConnection(){
     connectToHost();
   } else if (S.mode === 'host'){
     if (!S.peer || S.peer.destroyed){
-      if (!peerUnavailable()) createHostPeer(14, true);
+      if (!rtcUnavailable()) createHostPeer(14, true);
     } else if (!S.peerOpen || S.peer.disconnected){
       try { S.peer.reconnect(); } catch(e){}
     }
@@ -1758,7 +2702,7 @@ setInterval(() => {
   if (!S.mode || S.mode === 'solo' || S.leaving || document.hidden) return;
   const peer = S.peer;
   if (!peer || peer.destroyed){
-    if (peerUnavailable()) return;
+    if (rtcUnavailable()) return;
     if (Date.now() - S.lastPeerRecreateAt < 10000) return;
     S.lastPeerRecreateAt = Date.now();
     if (S.mode === 'host') createHostPeer(14, true);
@@ -1769,6 +2713,17 @@ setInterval(() => {
     S.peerOpen = false;
     try { peer.reconnect(); } catch(e){}
     updateConnStatus();
+    /* اگر هیچ مسیری بالا نیامد و اتصال زنده‌ای هم نیست که از دست
+       برود، peer را از نو بساز تا گیر یک وضعیت مرده نماند. */
+    if (!hasPeers() && Date.now() - S.peerCreatedAt > 25000 &&
+        Date.now() - S.lastPeerRecreateAt > 25000){
+      S.lastPeerRecreateAt = Date.now();
+      const old = S.peer;
+      S.peer = null; S.peerOpen = false;
+      if (S.mode === 'host') createHostPeer(14, true);
+      else if (!S.joinAbandoned) createGuestPeer();
+      try { if (old) old.destroy(); } catch(e){}
+    }
     return;
   }
   if (S.mode === 'guest' && S.peerOpen && !S.connecting &&
@@ -2704,7 +3659,7 @@ function startGuestUplink(){
   if (!S.localStream || VOICE.upCall) return;
   if (!S.conn || !S.conn.open) return;
   try {
-    const call = S.peer.call(PEER_PREFIX + S.roomCode, S.localStream,
+    const call = S.peer.call(hostPeerId(S.roomCode), S.localStream,
       { metadata:{ kind:'mic', token:S.myId, name:S.myName } });
     if (!call) return;
     VOICE.upCall = call;
@@ -2761,7 +3716,7 @@ function handleIncomingCall(call){
   if (S.mode === 'guest'){
     /* تماس سازنده = صدای قاطی‌شده همه؛ فقط دریافت است و میکروفون
        مهمان از تماس جدا برای سازنده می‌رود. */
-    if (call.peer !== PEER_PREFIX + S.roomCode){
+    if (call.peer !== hostPeerId(S.roomCode)){
       try { call.close(); } catch(e){}
       return;
     }
