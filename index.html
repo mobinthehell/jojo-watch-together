@@ -35,7 +35,6 @@
   @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
   .brand h1{margin:0;font-size:clamp(30px,6vw,44px);font-weight:900;letter-spacing:-.5px}
   .brand h1 span{color:var(--amber)}
-  .brand p{color:var(--muted);margin:10px auto 0;max-width:520px;line-height:1.9;font-size:15px}
   .name-row{max-width:420px;margin:26px auto 0}
   label.f-label{display:block;font-size:13px;color:var(--muted);margin:0 4px 7px}
   .field{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--text);
@@ -45,8 +44,7 @@
   .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
   @media(max-width:640px){.cards{grid-template-columns:1fr}}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
-  .card h2{margin:0 0 6px;font-size:18px}
-  .card p{margin:0 0 16px;color:var(--muted);font-size:13.5px;line-height:1.9}
+  .card h2{margin:0 0 16px;font-size:18px}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;
     border-radius:12px;padding:13px 20px;font-size:15px;font-weight:700;min-height:48px;
     background:var(--amber);color:#241a05;transition:filter .15s,transform .1s}
@@ -58,7 +56,6 @@
   .solo-row{text-align:center;margin-top:20px;color:var(--muted);font-size:14px}
   .link-btn{background:none;border:0;color:var(--amber2);font-size:14px;font-weight:700;
     padding:8px 6px;min-height:36px;text-decoration:underline;text-underline-offset:4px}
-  .lobby-foot{text-align:center;margin-top:34px;color:var(--muted);font-size:13px;line-height:2}
   .err{color:var(--red);font-size:13.5px;margin-top:10px;min-height:20px;line-height:1.8}
 
   /* ---------- Room layout ---------- */
@@ -233,7 +230,6 @@
     -webkit-user-select:none;touch-action:none}
   .ptt svg{width:24px;height:24px;fill:currentColor}
   .ptt.holding{background:var(--red);border-color:var(--red);color:#fff}
-  .ptt small{display:block;font-weight:400;font-size:12px;opacity:.85;margin-top:2px}
   .chat-log{display:flex;flex-direction:column;gap:8px;height:300px;overflow-y:auto;
     padding:4px 2px;scroll-behavior:smooth}
   @media(max-width:900px){.chat-log{height:240px}}
@@ -249,29 +245,7 @@
   .chat-input-row .field{flex:1;min-height:46px}
   .chat-input-row .icon-btn{height:46px;min-width:46px}
 
-  /* ---------- Modal / toast ---------- */
-  .modal-back{position:fixed;inset:0;background:rgba(5,3,8,.78);z-index:50;
-    display:flex;align-items:center;justify-content:center;padding:18px}
-  .modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;
-    max-width:560px;width:100%;max-height:86vh;overflow-y:auto;padding:24px}
-  .modal h2{margin:0 0 14px;font-size:19px}
-  .modal ol{line-height:2.1;font-size:14.5px;padding-right:20px;margin:0 0 14px}
-  .modal p{line-height:2;font-size:14px;color:var(--muted)}
-  .modal code{direction:ltr;display:inline-block;background:var(--panel2);border:1px solid var(--line);
-    border-radius:6px;padding:1px 7px;font-size:12.5px;color:var(--amber2)}
-  .modal-h{margin:22px 0 8px;font-size:16px;color:var(--amber2)}
-  .code-box{direction:ltr;text-align:left;background:#0b0b0f;border:1px solid var(--line);
-    border-radius:12px;padding:14px;font-size:11.5px;line-height:1.6;color:#cfc9bd;
-    max-height:300px;overflow:auto;white-space:pre;margin:12px 0}
-  .server-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-  .server-row .field{flex:1}
-  .modal-details{margin:18px 0;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-  .modal-details summary{cursor:pointer;font-weight:700;font-size:14px}
-  .server-banner{max-width:880px;margin:20px auto 0;background:#2a2110;
-    border:1px solid #5c4517;border-radius:var(--radius);padding:16px 18px;
-    font-size:14px;line-height:2}
-  .server-banner b{color:var(--amber2)}
-  .server-banner .btn{margin-top:10px}
+  /* ---------- Toast ---------- */
   #toasts{position:fixed;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;
     align-items:center;width:min(92vw,480px);pointer-events:none}
@@ -292,12 +266,6 @@
   <div class="brand">
     <div class="marquee" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <h1>سینمای <span>چندنفره</span></h1>
-    <p>لینک مستقیم فیلم رو بده، یه اتاق بساز و چندنفره با هم فیلم ببینید؛ پلی و استپ همه همگامه، چت و ایموجی و صدای نگه‌داشتی هم دارید. زیرنویس فارسیِ داخل فایل MKV هم خودکار درمیاد.</p>
-  </div>
-
-  <div class="server-banner hidden" id="serverBanner">
-    <b>سرور اتاق هنوز راه نیفتاده.</b> برای ساخت اتاق و ورود بقیه، اول سرور رایگان کلادفلر رو راه بنداز و نشانی‌ش رو بذار توی سایت؛ چند دقیقه بیشتر طول نمی‌کشه و کارت بانکی هم نمی‌خواد. تماشای تنهایی همین حالا کار می‌کنه.<br>
-    <button class="btn small" id="serverBannerBtn">راهنمای راه‌اندازی سرور</button>
   </div>
 
   <div class="name-row">
@@ -308,7 +276,6 @@
   <div class="cards">
     <section class="card">
       <h2>ساختن اتاق</h2>
-      <p>لینک مستقیم فیلم رو بذار (MP4 یا MKV با زیرنویس SoftSub). اتاق روی سرور ساخته می‌شه و یه کد و لینک دعوت می‌گیری؛ بده به بقیه تا بیان پیشت. تا ۱۲ نفر جا داره.</p>
       <label class="f-label" for="videoUrl">لینک مستقیم فیلم</label>
       <input class="field ltr" id="videoUrl" type="url" dir="ltr" placeholder="https://…/movie.mkv" autocomplete="off">
       <button class="btn block" id="createBtn">بساز و وارد شو</button>
@@ -317,7 +284,6 @@
 
     <section class="card">
       <h2>پیوستن به اتاق</h2>
-      <p>کد اتاقی که سازنده‌اش فرستاده رو اینجا بزن، یا لینک دعوت همون اتاق رو باز کن تا مستقیم بیای تو. فیلم و زیرنویسش خودکار برات لود می‌شه و به بقیه وصل می‌شی.</p>
       <label class="f-label" for="roomCode">کد اتاق</label>
       <input class="field ltr" id="roomCode" type="text" dir="ltr" placeholder="مثلاً K7X2P9" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:3px;font-weight:800">
       <button class="btn block ghost" id="joinBtn">بیا تو اتاق</button>
@@ -326,13 +292,7 @@
   </div>
 
   <div class="solo-row">
-    فقط می‌خوای پلیر و زیرنویس رو تست کنی؟
     <button class="link-btn" id="soloBtn">تماشای تنهایی با همون لینک</button>
-  </div>
-
-  <div class="lobby-foot">
-    اتاق‌ها روی سرور مرکزی رایگان کلادفلر ساخته می‌شن؛ فیلم مستقیم از لینک خودش پخش می‌شه و از سرور رد نمی‌شه. از مرورگر هم بری و برگردی، توی همون اتاق می‌مونی.<br>
-    <button class="link-btn" id="ghHelpBtn">راهنمای راه‌اندازی سرور رایگان و انتشار</button>
   </div>
 </main>
 
@@ -345,7 +305,6 @@
       <button class="copy" id="shareLinkBtn">اشتراک لینک</button></div>
     <div class="status wait" id="connStatus"><span class="dot"></span><span id="connText">در حال آماده‌سازی…</span></div>
     <div class="head-spacer"></div>
-    <button class="btn ghost small" id="ghHelpBtn2">سرور و انتشار</button>
     <button class="btn ghost small" id="leaveBtn">خروج از اتاق</button>
   </div>
 
@@ -418,7 +377,7 @@
         <div style="height:14px"></div>
         <button class="ptt" id="pttBtn">
           <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
-          <span>نگه دار و حرف بزن<small id="pttHint">دکمه رو نگه داری صدات می‌ره برای همه توی اتاق</small></span>
+          <span id="pttLbl">نگه دار و حرف بزن</span>
         </button>
       </section>
     </aside>
@@ -450,605 +409,6 @@
   </div>
 </main>
 
-<!-- ================= راه‌اندازی سرور و انتشار ================= -->
-<div class="modal-back hidden" id="ghModal">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ghTitle">
-    <h2 id="ghTitle">راه‌اندازی سرور رایگان و انتشار سایت</h2>
-    <p>این سایت مثل سایت‌های تماشای گروهی یک سرور مرکزی سبک دارد: سرور رایگان <b>Cloudflare Workers + Durable Objects</b> اتاق را می‌سازد، اعضا را به هم معرفی می‌کند و پیام‌های همگام‌سازی، چت، ایموجی و اتصال صدا را رد و بدل می‌کند. خود فیلم هیچ‌وقت از سرور رد نمی‌شود و مستقیم از لینک خودش پخش می‌شود. کارت بانکی لازم نیست؛ حساب رایگان کلادفلر کافی است و راه‌اندازی‌اش یک بار انجام می‌شود.</p>
-    <p id="serverCurrent" style="color:var(--amber2)"></p>
-
-    <h3 class="modal-h">قدم ۱: ساخت Worker در کلادفلر</h3>
-    <ol>
-      <li>در <code>dash.cloudflare.com</code> با ایمیلت حساب رایگان بساز و وارد شو.</li>
-      <li>از منوی سمت چپ برو به <code>Workers &amp; Pages</code> و <code>Create</code> را بزن.</li>
-      <li><code>Start with Hello World!</code> یا <code>Create Worker</code> را انتخاب کن، اسمش را بگذار <code>jojo-cinema</code> و <code>Deploy</code> کن.</li>
-      <li>روی همان Worker کلیک کن و <code>Edit code</code> را بزن؛ همه کد پیش‌فرض را پاک کن و کد قدم ۲ را کامل بچسبان، بعد <code>Deploy</code> کن.</li>
-    </ol>
-
-    <h3 class="modal-h">قدم ۲: کد سرور (Worker)</h3>
-    <p>این کد کامل سرور است؛ با دکمه زیر کپی‌اش کن و در ویرایشگر کلادفلر بچسبان:</p>
-    <button class="btn block" id="copyWorkerBtn">کپی کد سرور</button>
-    <pre class="code-box" id="workerCodePre" dir="ltr">// ============================================================
-// سرور سینمای چندنفره — Cloudflare Workers + Durable Objects
-// ------------------------------------------------------------
-// این سرور فقط «معرفی و هماهنگی» است: ساخت اتاق، ورود با کد یا
-// لینک دعوت، فهرست اعضا، relay پیام‌های همگام‌سازی/چت/ایموجی و
-// relay پیام‌های signaling صدای WebRTC. خود فیلم هیچ‌وقت از این
-// سرور رد نمی‌شود و مستقیم از لینک خودش پخش می‌شود.
-// هر اتاق یک Durable Object جدا دارد (بر اساس کد اتاق).
-// توکن هر عضو راز خودش است و هیچ‌وقت برای بقیه فرستاده نمی‌شود؛
-// اعضا با شناسه عمومی جداگانه‌ای که سرور می‌سازد معرفی می‌شوند.
-// اگر کلید TURN کلادفلر (Realtime) در تنظیمات Worker گذاشته شود
-// (TURN_KEY_ID و TURN_API_TOKEN)، سرور برای اعضای اتاق اعتبارنامه
-// کوتاه‌مدت TURN صادر می‌کند تا صدا از NAT و VPN رد شود؛ بدون آن
-// هم کلاینت از TURNهای عمومی داخلی خودش استفاده می‌کند.
-// ============================================================
-
-const MAX_MEMBERS = 12;
-const AWAY_GRACE_MS = 35000;          // مهلت برگشتن عضو قطع‌شده
-const ROOM_IDLE_MS = 6 * 60 * 60 * 1000; // اتاق خالی بعد از این مدت پاک می‌شود
-const MAX_MESSAGE_BYTES = 300 * 1024; // سقف هر پیام (زیرنویس تکه‌ای هم جا می‌شود)
-
-function makePublicId() {
-  const chars = &#x27;abcdefghjkmnpqrstuvwxyz23456789&#x27;;
-  let id = &#x27;u-&#x27;;
-  const buf = new Uint8Array(12);
-  crypto.getRandomValues(buf);
-  for (const b of buf) id += chars[b % chars.length];
-  return id;
-}
-function cleanToken(v) {
-  return typeof v === &#x27;string&#x27; &amp;&amp; /^[A-Za-z0-9-]{6,40}$/.test(v) ? v : null;
-}
-function cleanName(v) {
-  const n = String(v || &#x27;&#x27;).trim().slice(0, 24);
-  return n || &#x27;مهمان&#x27;;
-}
-function cleanVideoUrl(v) {
-  try {
-    const u = new URL(String(v || &#x27;&#x27;));
-    if (u.protocol !== &#x27;http:&#x27; &amp;&amp; u.protocol !== &#x27;https:&#x27;) return null;
-    if (u.href.length &gt; 2048) return null;
-    return u.href;
-  } catch (e) { return null; }
-}
-function cleanState(v) {
-  if (!v || typeof v !== &#x27;object&#x27;) return null;
-  const time = Number(v.time), rate = Number(v.rate), ts = Number(v.ts);
-  if (!isFinite(time) || time &lt; 0 || time &gt; 43200) return null;
-  return {
-    playing: !!v.playing,
-    time: time,
-    rate: isFinite(rate) &amp;&amp; rate &gt; 0.25 &amp;&amp; rate &lt; 4 ? rate : 1,
-    ts: isFinite(ts) &amp;&amp; ts &gt; 0 ? ts : Date.now(),
-  };
-}
-
-export class Room {
-  constructor(ctx, env) {
-    this.ctx = ctx;
-    this.env = env;
-    this.room = null;        // کش حافظه‌ای: {meta, away}
-    this.lastSaveAt = 0;
-    // پینگ نگه‌دارنده اتصال، بدون بیدار کردن Durable Object جواب داده می‌شود.
-    try {
-      this.ctx.setWebSocketAutoResponse(
-        new WebSocketRequestResponsePair(&#x27;ping&#x27;, &#x27;pong&#x27;));
-    } catch (e) { /* محیط قدیمی‌تر؛ پینگ در webSocketMessage جواب داده می‌شود */ }
-  }
-
-  async load() {
-    if (!this.room) {
-      this.room = (await this.ctx.storage.get(&#x27;room&#x27;)) || null;
-    }
-    return this.room;
-  }
-  async save(force) {
-    if (!this.room) return;
-    const now = Date.now();
-    if (!force &amp;&amp; now - this.lastSaveAt &lt; 30000) return; // سقف نوشتن در ذخیره‌ساز
-    this.lastSaveAt = now;
-    await this.ctx.storage.put(&#x27;room&#x27;, this.room);
-  }
-  async scheduleAlarm() {
-    const room = await this.load();
-    if (!room) return;
-    let next = room.meta.lastActivity + ROOM_IDLE_MS;
-    for (const token in room.away) {
-      next = Math.min(next, room.away[token].awaySince + AWAY_GRACE_MS);
-    }
-    try { await this.ctx.storage.setAlarm(Math.max(next, Date.now() + 1000)); }
-    catch (e) { /* بدون آلارم هم با پیام بعدی پاک‌سازی انجام می‌شود */ }
-  }
-
-  // اعضا از روی سوکت‌های زنده + فهرست «موقتاً قطع‌شده‌ها» ساخته می‌شود.
-  members() {
-    const list = [];
-    const seen = new Set();
-    for (const ws of this.ctx.getWebSockets()) {
-      const a = ws.deserializeAttachment() || {};
-      if (!a.pubId || seen.has(a.pubId)) continue;
-      seen.add(a.pubId);
-      list.push({
-        id: a.pubId, name: a.name, host: !!a.host,
-        playing: a.playing == null ? null : !!a.playing,
-        speaking: !!a.speaking, away: false,
-        session: a.session, joinedAt: a.joinedAt || 0,
-      });
-    }
-    if (this.room) {
-      for (const pubId in this.room.away) {
-        if (seen.has(pubId)) continue;
-        const m = this.room.away[pubId];
-        list.push({
-          id: pubId, name: m.name, host: !!m.host,
-          playing: m.playing == null ? null : !!m.playing,
-          speaking: false, away: true,
-          session: m.session, joinedAt: m.joinedAt || 0,
-        });
-      }
-    }
-    list.sort((x, y) =&gt;
-      (y.host - x.host) || (x.joinedAt - y.joinedAt));
-    return list;
-  }
-  activeCount() {
-    return this.members().filter(m =&gt; !m.away).length;
-  }
-  sendTo(ws, obj) {
-    try { ws.send(JSON.stringify(obj)); } catch (e) { /* سوکت مرده */ }
-  }
-  broadcast(obj, exceptWs) {
-    const text = JSON.stringify(obj);
-    for (const ws of this.ctx.getWebSockets()) {
-      if (ws === exceptWs) continue;
-      const a = ws.deserializeAttachment() || {};
-      if (!a.pubId) continue;
-      try { ws.send(text); } catch (e) { /* سوکت مرده */ }
-    }
-  }
-  broadcastMembers(exceptWs) {
-    this.broadcast({ type: &#x27;members&#x27;, members: this.members() }, exceptWs);
-  }
-
-  async iceServers(request) {
-    const json = (obj, status) =&gt; new Response(JSON.stringify(obj), {
-      status: status || 200,
-      headers: {
-        &#x27;content-type&#x27;: &#x27;application/json&#x27;,
-        &#x27;access-control-allow-origin&#x27;: &#x27;*&#x27;,
-      },
-    });
-    let body = null;
-    try { body = await request.json(); } catch (e) { /* */ }
-    const token = body &amp;&amp; cleanToken(body.token);
-    const room = await this.load();
-    // اعتبارنامه TURN فقط برای عضو واقعی همین اتاق صادر می‌شود.
-    if (!token || !room || !room.meta.membersByToken[token]) {
-      return json({ iceServers: [] }, 403);
-    }
-    if (!this.env.TURN_KEY_ID || !this.env.TURN_API_TOKEN) {
-      return json({ iceServers: [], configured: false });
-    }
-    if (this.turnCache &amp;&amp; Date.now() &lt; this.turnCache.until) {
-      return json({ iceServers: this.turnCache.servers, configured: true });
-    }
-    try {
-      const res = await fetch(
-        &#x27;https://rtc.live.cloudflare.com/v1/turn/keys/&#x27; +
-          encodeURIComponent(this.env.TURN_KEY_ID) +
-          &#x27;/credentials/generate-ice-servers&#x27;,
-        {
-          method: &#x27;POST&#x27;,
-          headers: {
-            &#x27;authorization&#x27;: &#x27;Bearer &#x27; + this.env.TURN_API_TOKEN,
-            &#x27;content-type&#x27;: &#x27;application/json&#x27;,
-          },
-          body: JSON.stringify({ ttl: 3600 }),
-        });
-      if (!res.ok) return json({ iceServers: [], configured: true });
-      const data = await res.json();
-      const servers = Array.isArray(data.iceServers) ? data.iceServers : [];
-      this.turnCache = { servers: servers, until: Date.now() + 50 * 60 * 1000 };
-      return json({ iceServers: servers, configured: true });
-    } catch (e) {
-      return json({ iceServers: [], configured: true });
-    }
-  }
-
-  async fetch(request) {
-    const url = new URL(request.url);
-    if (url.pathname === &#x27;/ice-servers&#x27;) return this.iceServers(request);
-    const code = (url.searchParams.get(&#x27;room&#x27;) || &#x27;&#x27;).toUpperCase();
-    if (!/^[A-Z0-9]{4,8}$/.test(code)) {
-      return new Response(&#x27;bad room code&#x27;, { status: 400 });
-    }
-    if (request.headers.get(&#x27;Upgrade&#x27;) !== &#x27;websocket&#x27;) {
-      return new Response(&#x27;websocket required&#x27;, { status: 426 });
-    }
-    const pair = new WebSocketPair();
-    const client = pair[0], server = pair[1];
-    this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({
-      code: code, token: null, pubId: null, name: null, host: false,
-      playing: null, speaking: false,
-      session: Math.random().toString(36).slice(2, 10),
-      joinedAt: 0,
-    });
-    return new Response(null, { status: 101, webSocket: client });
-  }
-
-  async register(ws, att, token, name, isHost, returning) {
-    const room = this.room;
-    // اتصال قبلی همین عضو (مثلاً صفحه قبلی گوشی) بسته می‌شود.
-    for (const other of this.ctx.getWebSockets()) {
-      if (other === ws) continue;
-      const a = other.deserializeAttachment() || {};
-      if (a.token === token) {
-        try { other.close(4000, &#x27;replaced&#x27;); } catch (e) { /* */ }
-      }
-    }
-    // شناسه عمومی عضو از روی توکن رازش پیدا یا ساخته می‌شود و
-    // فقط همان شناسه عمومی به بقیه اعضا نشان داده می‌شود.
-    let record = room.meta.membersByToken[token];
-    if (!record) {
-      record = { pubId: makePublicId(), name: name, host: isHost,
-                 joinedAt: Date.now() };
-      room.meta.membersByToken[token] = record;
-      const tokens = Object.keys(room.meta.membersByToken);
-      if (tokens.length &gt; 60) {
-        tokens
-          .filter(t =&gt; t !== room.meta.hostToken)
-          .sort((x, y) =&gt; room.meta.membersByToken[x].joinedAt -
-                          room.meta.membersByToken[y].joinedAt)
-          .slice(0, tokens.length - 60)
-          .forEach(t =&gt; { delete room.meta.membersByToken[t]; });
-      }
-    }
-    record.name = name;
-    record.host = isHost;
-    const pubId = record.pubId;
-    if (isHost) room.meta.hostPubId = pubId;
-    const wasAway = !!room.away[pubId];
-    delete room.away[pubId];
-    att.token = token;
-    att.pubId = pubId;
-    att.name = name;
-    att.host = isHost;
-    att.speaking = false;
-    att.joinedAt = record.joinedAt;
-    ws.serializeAttachment(att);
-    room.meta.lastActivity = Date.now();
-    await this.save(true);
-    await this.scheduleAlarm();
-    this.sendTo(ws, {
-      type: &#x27;welcome&#x27;,
-      role: isHost ? &#x27;host&#x27; : &#x27;guest&#x27;,
-      code: att.code,
-      videoUrl: room.meta.videoUrl,
-      hostId: room.meta.hostPubId,
-      hostName: room.meta.hostName,
-      state: room.meta.state,
-      members: this.members(),
-      you: pubId,
-    });
-    const event = (returning || wasAway) ? &#x27;returned&#x27; : &#x27;joined&#x27;;
-    this.broadcast({
-      type: &#x27;event&#x27;, event: event,
-      member: { id: pubId, name: name, host: isHost },
-    }, ws);
-    this.broadcastMembers(ws);
-  }
-
-  async webSocketMessage(ws, message) {
-    if (typeof message !== &#x27;string&#x27;) return;
-    if (message === &#x27;ping&#x27;) { try { ws.send(&#x27;pong&#x27;); } catch (e) { /* */ } return; }
-    if (message.length &gt; MAX_MESSAGE_BYTES) return;
-    let data;
-    try { data = JSON.parse(message); } catch (e) { return; }
-    if (!data || typeof data.type !== &#x27;string&#x27;) return;
-    const att = ws.deserializeAttachment() || {};
-    const room = await this.load();
-    const expired = room &amp;&amp;
-      Date.now() - room.meta.lastActivity &gt; ROOM_IDLE_MS &amp;&amp;
-      this.activeCount() === 0;
-
-    if (data.type === &#x27;create&#x27;) {
-      const token = cleanToken(data.token);
-      const videoUrl = cleanVideoUrl(data.videoUrl);
-      if (!token || !videoUrl) {
-        this.sendTo(ws, { type: &#x27;error&#x27;, code: &#x27;bad-request&#x27; });
-        return;
-      }
-      const name = cleanName(data.name);
-      if (room &amp;&amp; !expired &amp;&amp; room.meta.hostToken !== token) {
-        this.sendTo(ws, { type: &#x27;error&#x27;, code: &#x27;code-taken&#x27; });
-        return;
-      }
-      const returning = !!(room &amp;&amp; !expired);
-      if (!room || expired) {
-        this.room = {
-          meta: {
-            code: att.code, videoUrl: videoUrl,
-            hostToken: token, hostPubId: null, hostName: name,
-            createdAt: Date.now(), lastActivity: Date.now(),
-            state: cleanState(data.state), membersByToken: {},
-          },
-          away: {},
-        };
-      } else {
-        const videoChanged = room.meta.videoUrl !== videoUrl;
-        room.meta.videoUrl = videoUrl;
-        room.meta.hostName = name;
-        if (videoChanged) {
-          this.broadcast({ type: &#x27;msg&#x27;, msg: {
-            type: &#x27;video&#x27;, videoUrl: videoUrl,
-            fromId: room.meta.hostPubId, name: name,
-          } }, ws);
-        }
-      }
-      await this.register(ws, att, token, name, true, returning);
-      return;
-    }
-
-    if (data.type === &#x27;join&#x27;) {
-      const token = cleanToken(data.token);
-      if (!token) {
-        this.sendTo(ws, { type: &#x27;error&#x27;, code: &#x27;bad-request&#x27; });
-        return;
-      }
-      if (!room || expired) {
-        if (expired) {
-          this.room = null;
-          await this.ctx.storage.delete(&#x27;room&#x27;);
-        }
-        this.sendTo(ws, { type: &#x27;error&#x27;, code: &#x27;not-found&#x27; });
-        return;
-      }
-      const name = cleanName(data.name);
-      const isHost = room.meta.hostToken === token;
-      const knownRecord = room.meta.membersByToken[token];
-      const alreadyIn = !!knownRecord &amp;&amp;
-        this.members().some(m =&gt; m.id === knownRecord.pubId);
-      if (!alreadyIn &amp;&amp; this.activeCount() &gt;= MAX_MEMBERS) {
-        this.sendTo(ws, { type: &#x27;error&#x27;, code: &#x27;full&#x27; });
-        return;
-      }
-      const returning = !!knownRecord;
-      if (isHost) room.meta.hostName = name;
-      await this.register(ws, att, token, name, isHost, returning);
-      return;
-    }
-
-    // از اینجا به بعد فقط عضو ثبت‌شده اتاق اجازه دارد.
-    if (!att.token || !room) return;
-    room.meta.lastActivity = Date.now();
-
-    if (data.type === &#x27;msg&#x27;) {
-      const msg = data.msg;
-      if (!msg || typeof msg.type !== &#x27;string&#x27;) return;
-      // هویت فرستنده از روی ثبت سرور نوشته می‌شود، نه ادعای کلاینت.
-      msg.fromId = att.pubId;
-      msg.name = att.name;
-      if (msg.type === &#x27;chat&#x27;) msg.text = String(msg.text || &#x27;&#x27;).slice(0, 500);
-      if (msg.type === &#x27;emoji&#x27;) msg.emoji = String(msg.emoji || &#x27;&#x27;).slice(0, 16);
-      if (msg.type === &#x27;state&#x27;) {
-        const st = cleanState(msg);
-        if (!st) return;
-        msg.playing = st.playing; msg.time = st.time;
-        msg.rate = st.rate; msg.ts = st.ts;
-        att.playing = st.playing;
-        ws.serializeAttachment(att);
-        room.meta.state = Object.assign({}, st,
-          { fromId: att.pubId, name: att.name });
-        await this.save(!!msg.action); // پلی/استپ/جابه‌جایی فوری ذخیره می‌شود
-      } else if (msg.type === &#x27;mic&#x27;) {
-        att.speaking = !!msg.on;
-        ws.serializeAttachment(att);
-      } else {
-        await this.save(false);
-      }
-      this.broadcast({ type: &#x27;msg&#x27;, msg: msg }, ws);
-      return;
-    }
-
-    if (data.type === &#x27;signal&#x27;) {
-      // relay پیام‌های اتصال صدای WebRTC (offer/answer/candidate)
-      const to = cleanToken(data.to);
-      if (!to || to === att.pubId || !data.data) return;
-      for (const other of this.ctx.getWebSockets()) {
-        const a = other.deserializeAttachment() || {};
-        if (a.pubId === to) {
-          this.sendTo(other,
-            { type: &#x27;signal&#x27;, from: att.pubId, data: data.data });
-          return;
-        }
-      }
-      return;
-    }
-
-    if (data.type === &#x27;bye&#x27;) {
-      const token = att.token, pubId = att.pubId;
-      const name = att.name, wasHost = !!att.host;
-      att.token = null; att.pubId = null;
-      ws.serializeAttachment(att);
-      delete room.away[pubId];
-      delete room.meta.membersByToken[token];
-      await this.save(true);
-      this.broadcast({
-        type: &#x27;event&#x27;, event: &#x27;left&#x27;,
-        member: { id: pubId, name: name, host: wasHost },
-      }, ws);
-      this.broadcastMembers(ws);
-      try { ws.close(1000, &#x27;bye&#x27;); } catch (e) { /* */ }
-      return;
-    }
-  }
-
-  async memberGone(ws) {
-    const att = ws.deserializeAttachment() || {};
-    if (!att.token) return;
-    // اگر همان عضو با سوکت تازه‌ای برگشته، این بسته‌شدن قدیمی است.
-    for (const other of this.ctx.getWebSockets()) {
-      if (other === ws) continue;
-      const a = other.deserializeAttachment() || {};
-      if (a.token === att.token) return;
-    }
-    const room = await this.load();
-    if (!room) return;
-    room.away[att.pubId] = {
-      token: att.token,
-      name: att.name, host: !!att.host,
-      playing: att.playing, session: att.session,
-      joinedAt: att.joinedAt || 0, awaySince: Date.now(),
-    };
-    room.meta.lastActivity = Date.now();
-    await this.save(true);
-    await this.scheduleAlarm();
-    this.broadcastMembers(ws);
-  }
-  async webSocketClose(ws) { await this.memberGone(ws); }
-  async webSocketError(ws) { await this.memberGone(ws); }
-
-  async alarm() {
-    const room = await this.load();
-    if (!room) return;
-    const now = Date.now();
-    let changed = false;
-    for (const pubId in room.away) {
-      if (now - room.away[pubId].awaySince &gt; AWAY_GRACE_MS) {
-        const m = room.away[pubId];
-        delete room.away[pubId];
-        changed = true;
-        this.broadcast({
-          type: &#x27;event&#x27;, event: &#x27;left&#x27;,
-          member: { id: pubId, name: m.name, host: !!m.host },
-        });
-      }
-    }
-    if (this.activeCount() === 0 &amp;&amp;
-        now - room.meta.lastActivity &gt; ROOM_IDLE_MS) {
-      this.room = null;
-      await this.ctx.storage.delete(&#x27;room&#x27;);
-      return;
-    }
-    if (changed) {
-      await this.save(true);
-      this.broadcastMembers();
-    }
-    await this.scheduleAlarm();
-  }
-}
-
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname === &#x27;/&#x27; || url.pathname === &#x27;/health&#x27;) {
-      return new Response(
-        &#x27;jojo-cinema server is running. &#x27; +
-        &#x27;Rooms connect over WebSocket at /ws?room=CODE&#x27;,
-        {
-          headers: {
-            &#x27;content-type&#x27;: &#x27;text/plain; charset=utf-8&#x27;,
-            &#x27;access-control-allow-origin&#x27;: &#x27;*&#x27;,
-          },
-        });
-    }
-    if (url.pathname === &#x27;/ice-servers&#x27;) {
-      if (request.method === &#x27;OPTIONS&#x27;) {
-        return new Response(null, {
-          status: 204,
-          headers: {
-            &#x27;access-control-allow-origin&#x27;: &#x27;*&#x27;,
-            &#x27;access-control-allow-methods&#x27;: &#x27;POST, OPTIONS&#x27;,
-            &#x27;access-control-allow-headers&#x27;: &#x27;content-type&#x27;,
-          },
-        });
-      }
-      if (request.method !== &#x27;POST&#x27; || !env.ROOMS) {
-        return new Response(JSON.stringify({ iceServers: [] }), {
-          status: 400,
-          headers: { &#x27;content-type&#x27;: &#x27;application/json&#x27;,
-                     &#x27;access-control-allow-origin&#x27;: &#x27;*&#x27; },
-        });
-      }
-      let body = null;
-      try { body = await request.clone().json(); } catch (e) { /* */ }
-      const code = String((body &amp;&amp; body.room) || &#x27;&#x27;).toUpperCase();
-      if (!/^[A-Z0-9]{4,8}$/.test(code)) {
-        return new Response(JSON.stringify({ iceServers: [] }), {
-          status: 400,
-          headers: { &#x27;content-type&#x27;: &#x27;application/json&#x27;,
-                     &#x27;access-control-allow-origin&#x27;: &#x27;*&#x27; },
-        });
-      }
-      const id = env.ROOMS.idFromName(code);
-      return env.ROOMS.get(id).fetch(request);
-    }
-    if (url.pathname === &#x27;/ws&#x27;) {
-      const code = (url.searchParams.get(&#x27;room&#x27;) || &#x27;&#x27;).toUpperCase();
-      if (!/^[A-Z0-9]{4,8}$/.test(code)) {
-        return new Response(&#x27;bad room code&#x27;, { status: 400 });
-      }
-      if (!env.ROOMS) {
-        return new Response(
-          &#x27;Durable Object binding ROOMS is missing. &#x27; +
-          &#x27;Add a Durable Object binding named ROOMS for class Room.&#x27;,
-          { status: 500 });
-      }
-      const id = env.ROOMS.idFromName(code);
-      return env.ROOMS.get(id).fetch(request);
-    }
-    return new Response(&#x27;not found&#x27;, { status: 404 });
-  },
-};</pre>
-
-    <h3 class="modal-h">قدم ۳: وصل کردن Durable Object</h3>
-    <ol>
-      <li>در صفحه همان Worker برو به <code>Settings ← Bindings</code> و <code>Add binding</code> را بزن.</li>
-      <li>نوع را <code>Durable Object</code> انتخاب کن؛ نام متغیر (Variable name) دقیقاً <code>ROOMS</code> و کلاس (Class name) دقیقاً <code>Room</code> باشد.</li>
-      <li>ذخیره کن و یک بار دیگر <code>Deploy</code> کن تا binding فعال شود.</li>
-      <li>نشانی Worker بالای صفحه‌اش هست؛ چیزی شبیه <code>https://jojo-cinema.اسم-تو.workers.dev</code>. همان نشانی را در مرورگر باز کن؛ باید بنویسد <code>jojo-cinema server is running</code>.</li>
-    </ol>
-    <p><b>TURN برای صدا (اختیاری ولی پیشنهادی):</b> صدای نگه‌داشتی مستقیم بین اعضا می‌رود و اگر NAT یا VPN راه مستقیم را ببندد، از سرور واسط TURN رد می‌شود؛ چند TURN عمومی از قبل داخل سایت هست. برای TURN خود کلادفلر، در داشبورد برو به <code>Realtime ← TURN</code> و یک کلید بساز، بعد در صفحه Worker از <code>Settings ← Variables and Secrets</code> دو مقدار <code>TURN_KEY_ID</code> و <code>TURN_API_TOKEN</code> را اضافه کن و دوباره Deploy کن؛ سرور از آن به بعد برای اعضای هر اتاق اعتبارنامه کوتاه‌مدت TURN صادر می‌کند.</p>
-
-    <h3 class="modal-h">قدم ۴: گذاشتن نشانی سرور در سایت</h3>
-    <p>نشانی Worker را در ثابت <code>SIGNAL_SERVER_URL</code> در ابتدای اسکریپت فایل <code>index.html</code> بگذار؛ همین یک خط کافی است و سایت روی GitHub Pages با همان سرور کار می‌کند. نشانی سرور فقط از همان ثابت خوانده می‌شود تا هیچ لینک دعوتی نتواند اتصال را به سرور دیگری ببرد. بعد از گذاشتن نشانی و انتشار دوباره سایت، با دکمه زیر سرور تنظیم‌شده را تست کن:</p>
-    <div class="server-row">
-      <button class="btn ghost small" id="testServerBtn">تست سرور تنظیم‌شده</button>
-    </div>
-    <p id="serverTestResult"></p>
-
-    <h3 class="modal-h">قدم ۵: انتشار سایت روی GitHub Pages</h3>
-    <ol>
-      <li>در گیت‌هاب یک ریپوی جدید بساز (مثلاً <code>jojo-watch-together</code>).</li>
-      <li>فایل <code>index.html</code> همین پروژه را در ریپو آپلود کن (Add file ← Upload files).</li>
-      <li>برو به <code>Settings ← Pages</code> و در بخش Branch گزینه <code>main</code> و پوشه <code>/ (root)</code> را انتخاب و Save کن.</li>
-      <li>بعد از یک دو دقیقه لینک عمومی سایت آماده است؛ هر اتاق لینک دعوت مخصوص خودش را دارد و ورود با کد هم کار می‌کند.</li>
-    </ol>
-    <p>نکته MKV: پلیر اول پخش بومی و مستقیم خود مرورگر را امتحان می‌کند؛ اگر فقط صدا آمد و تصویر نیامد، خودش سراغ تبدیل تکه‌ای داخل مرورگر (MediaSource، برای H.264 و هر دو قالب H.265) و بعد WebCodecs می‌رود و زیرنویس فارسی SoftSub را هم از همان تکه‌ها درمی‌آورد؛ به شرطی که سرور فیلم اجازه خواندن از مرورگر (CORS) و دانلود تکه‌ای (Range) بدهد.</p>
-
-    <details class="modal-details">
-      <summary>راه جایگزین با Wrangler (کامپیوتر)</summary>
-      <p>اگر کامپیوتر داری، کد قدم ۲ را در فایل <code>worker.js</code> و متن زیر را در <code>wrangler.toml</code> کنارش بگذار و اجرا کن: <code>npx wrangler login</code> و بعد <code>npx wrangler deploy</code>. binding و migration خودکار ساخته می‌شوند.</p>
-      <button class="btn ghost small" id="copyWranglerBtn">کپی wrangler.toml</button>
-      <pre class="code-box" id="wranglerPre" dir="ltr">name = &quot;jojo-cinema&quot;
-main = &quot;worker.js&quot;
-compatibility_date = &quot;2025-06-01&quot;
-
-[[durable_objects.bindings]]
-name = &quot;ROOMS&quot;
-class_name = &quot;Room&quot;
-
-[[migrations]]
-tag = &quot;v1&quot;
-new_sqlite_classes = [&quot;Room&quot;]</pre>
-    </details>
-
-    <button class="btn block" id="ghClose">فهمیدم</button>
-  </div>
-</div>
-
 <div id="toasts"></div>
 <div id="remoteAudios" class="hidden" aria-hidden="true"></div>
 
@@ -1063,8 +423,6 @@ new_sqlite_classes = [&quot;Room&quot;]</pre>
    const SIGNAL_SERVER_URL = 'https://jojo-cinema.اسم-تو.workers.dev';
    همین یک خط کافی است تا ساخت اتاق، ورود با لینک و کد،
    همگام‌سازی، چت، ایموجی و صدا روی GitHub Pages کار کند.
-   راهنمای قدم‌به‌قدم انتشار سرور داخل خود سایت، در بخش
-   «راه‌اندازی سرور رایگان و انتشار» است.
    ------------------------------------------------------------
    معماری مثل سایت‌های تماشای گروهی مرجع است: سرور مرکزی سبک
    (Cloudflare Workers + Durable Objects) اتاق را می‌سازد، اعضا
@@ -1187,13 +545,8 @@ function startSolo(url, restore){
   setStatus('', 'حالت تنهایی — بدون اتاق');
   loadVideo(url);
   saveRoomState();
-  sysMsg(restore ? 'برگشتی به همون فیلم.' :
-    'حالت تنهایی فعاله؛ برای چندنفره شدن از اول یه اتاق بساز.');
+  sysMsg(restore ? 'برگشتی به همون فیلم.' : 'حالت تنهایی.');
 }
-$('ghHelpBtn').addEventListener('click', () => $('ghModal').classList.remove('hidden'));
-$('ghHelpBtn2').addEventListener('click', () => $('ghModal').classList.remove('hidden'));
-$('ghClose').addEventListener('click', () => $('ghModal').classList.add('hidden'));
-$('ghModal').addEventListener('click', e => { if (e.target === $('ghModal')) $('ghModal').classList.add('hidden'); });
 $('leaveBtn').addEventListener('click', () => {
   S.leaving = true;
   try {
@@ -1414,7 +767,6 @@ function readSavedRoom(){
 function restoreSavedRoom(){
   const saved = readSavedRoom();
   const invite = inviteCodeFromUrl();
-  updateServerBanner();
   if (!serverConfigured() && (invite || (saved && saved.mode !== 'solo'))){
     /* سرور هنوز تنظیم نشده؛ اطلاعات اتاق را نگه می‌داریم تا بعد از
        راه‌اندازی سرور و تازه‌کردن صفحه، مستقیم برگردی توی همان اتاق. */
@@ -1424,7 +776,7 @@ function restoreSavedRoom(){
       if (saved.code) $('roomCode').value = saved.code;
     }
     if (invite) $('roomCode').value = invite;
-    toast('سرور اتاق هنوز تنظیم نشده؛ از راهنمای راه‌اندازی سرور شروع کن.', 7000);
+    toast('سرور اتاق در دسترس نیست.', 7000);
     return;
   }
   if (invite && (!saved || (saved.mode === 'guest' && saved.code !== invite))){
@@ -1487,23 +839,9 @@ function serverBase(){
   } catch(e){ return ''; }
 }
 function serverConfigured(){ return !!serverBase(); }
-function updateServerBanner(){
-  const banner = $('serverBanner');
-  if (banner) banner.classList.toggle('hidden', serverConfigured());
-  const cur = $('serverCurrent');
-  if (cur){
-    const base = serverBase();
-    cur.textContent = base
-      ? 'سرور فعلی سایت: ' + base.replace(/^wss:/, 'https:')
-      : 'هنوز سروری برای سایت تنظیم نشده است.';
-  }
-}
 function requireServer(errEl){
   if (serverConfigured()) return true;
-  if (errEl) errEl.textContent =
-    'اول سرور رایگان کلادفلر رو راه بنداز و نشانی‌ش رو بذار توی سایت؛ راهنما رو باز کردم.';
-  $('ghModal').classList.remove('hidden');
-  updateServerBanner();
+  if (errEl) errEl.textContent = 'سرور اتاق در دسترس نیست.';
   return false;
 }
 
@@ -1752,7 +1090,6 @@ function connectToServer(){
   const base = serverBase();
   if (!base){
     updateConnStatus();
-    updateServerBanner();
     return;
   }
   S.joinAttempts++;
@@ -3290,9 +2627,7 @@ function setPttVisual(on){
   $('micBtn').classList.toggle('holding', on);
   $('micBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
   $('micBtnLbl').textContent = on ? 'داره می‌ره…' : 'ویس';
-  $('pttHint').textContent = on
-    ? 'صدات داره می‌ره برای همه… رها کنی قطع می‌شه'
-    : 'دکمه رو نگه داری صدات می‌ره برای همه توی اتاق';
+  $('pttLbl').textContent = on ? 'داره می‌ره…' : 'نگه دار و حرف بزن';
 }
 let activePttPointerId = null;
 async function pttDown(e){
@@ -5436,42 +4771,6 @@ setInterval(() => {
   if (S.mode && !document.hidden) saveRoomState();
 }, 10000);
 
-/* ---------------- بخش انتشار: کپی کد و تست سرور ---------------- */
-$('serverBannerBtn').addEventListener('click', () => {
-  $('ghModal').classList.remove('hidden');
-  updateServerBanner();
-});
-$('copyWorkerBtn').addEventListener('click', async () => {
-  const ok = await copyText($('workerCodePre').textContent);
-  toast(ok ? 'کد سرور کپی شد؛ توی ویرایشگر کلادفلر بچسبانش.'
-           : 'کپی نشد؛ کد رو دستی انتخاب و کپی کن.', 5000);
-});
-$('copyWranglerBtn').addEventListener('click', async () => {
-  const ok = await copyText($('wranglerPre').textContent);
-  toast(ok ? 'wrangler.toml کپی شد.' : 'کپی نشد؛ دستی کپی‌اش کن.', 5000);
-});
-$('testServerBtn').addEventListener('click', async () => {
-  const out = $('serverTestResult');
-  const base = serverBase().replace(/^wss:/, 'https:');
-  if (!base){
-    out.textContent = 'هنوز سروری در ثابت SIGNAL_SERVER_URL ابتدای کد تنظیم نشده است.';
-    return;
-  }
-  out.textContent = 'دارم سرور رو تست می‌کنم…';
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 8000);
-    const res = await fetch(base + '/', { signal:ctrl.signal });
-    clearTimeout(timer);
-    const text = await res.text();
-    out.textContent = text.indexOf('jojo-cinema server is running') !== -1
-      ? 'سرور سالمه و جواب می‌ده؛ اتاق‌ها با همین سرور ساخته می‌شن.'
-      : 'یه چیزی جواب داد ولی سرور سینما نیست؛ نشانی Worker و کدش رو چک کن.';
-  } catch(e){
-    out.textContent = 'سرور جواب نداد؛ نشانی رو چک کن و مطمئن شو Worker منتشر شده.';
-  }
-});
-updateServerBanner();
 restoreSavedRoom();
 </script>
 </body>
