@@ -1192,14 +1192,13 @@ function stripInviteParam(){
       location.pathname + (qs ? '?' + qs : '') + location.hash);
   } catch(e){}
 }
+/* نشانی عمومی سایت؛ لینک دعوت همیشه به همین‌جا وصل است تا مهمان
+   از هرجا (حتی داخل پیش‌نمایش) مستقیم وارد اتاق شود و نشانی داخلی
+   پیش‌نمایش هرگز به‌عنوان لینک دعوت فرستاده نشود. */
+const PUBLIC_SITE_URL = 'https://mobinthehell.github.io/jojo-watch-together/';
 function inviteLink(){
   if (!S.roomCode) return null;
-  if (location.protocol !== 'http:' && location.protocol !== 'https:')
-    return null;
-  /* نشانی داخلی پیش‌نمایش لینک عمومی نیست؛ آنجا فقط کد کپی می‌شود.
-     روی GitHub Pages همین نشانی، لینک دعوت واقعی اتاق است. */
-  if (/\.invalid$|artifact|hatch-audit/.test(location.hostname)) return null;
-  return location.origin + location.pathname + '?room=' + S.roomCode;
+  return PUBLIC_SITE_URL + '?room=' + S.roomCode;
 }
 function readSavedRoom(){
   try {
@@ -2125,6 +2124,7 @@ const PB = {
   pictureOk: false, framePresented: false, wantPlay: false,
   advancing: false, switching: false, attemptStartedAt: 0, nativeErrored: false,
   checkTimer: null, nativeTimer: null, finalShown: false,
+  checkAtTime: null, wcRestarts: [],
 };
 function pbClearTimers(){
   if (PB.checkTimer){ clearTimeout(PB.checkTimer); PB.checkTimer = null; }
@@ -2154,7 +2154,7 @@ function loadVideo(url){
   PB.pictureOk = false; PB.framePresented = false;
   PB.wantPlay = !!(S.pendingRestore && S.pendingRestore.playing);
   PB.advancing = false; PB.finalShown = false;
-  PB.nativeErrored = false;
+  PB.nativeErrored = false; PB.checkAtTime = null; PB.wcRestarts = [];
   TX.fellBack = false;
   TX.pendingSeek = null;
   TX.candidates = []; TX.candidateIdx = 0;
@@ -2480,6 +2480,30 @@ async function advancePlayback(reason){
       startTransmux(PB.url, at, 0);
       return;
     }
+    /* اگر مرورگر می‌گوید MKV با همین کدک را بومی پخش می‌کند
+       (canPlayType = probably)، قبل از WebCodecs همان را واقعاً
+       امتحان کن: تصویر و صدا سخت‌افزاری می‌آید و decoder دستی
+       لازم نیست. اگر تصویر نداد، بررسی فریم خودش به WebCodecs
+       می‌رود. قبلاً این مرحله رد می‌شد و گوشی‌ای که پخش بومی‌اش
+       سالم بود مستقیم می‌افتاد روی WebCodecs و خطای بسته‌شدن
+       decoder کل صفحه را گزارش خطا می‌کرد. */
+    if (probe && !probe.error && probe.nativeOk && !PB.tried.has('native')){
+      PB.mode = 'native';
+      PB.attemptStartedAt = Date.now();
+      setPlayerStatus(escapeHtml(reason) +
+        ' مرورگر می‌گه این MKV رو بومی پخش می‌کنه؛ دارم پخش مستقیم رو امتحان می‌کنم…');
+      startNative(PB.url);
+      const restore = () => {
+        video.removeEventListener('loadedmetadata', restore);
+        if (at > 1 && Math.abs((video.currentTime || 0) - at) > 1){
+          try { video.currentTime = at; } catch(e){}
+        }
+        if (wasPlaying || PB.wantPlay) resumeIfWanted();
+      };
+      video.addEventListener('loadedmetadata', restore);
+      schedulePictureCheck(4000);
+      return;
+    }
     if (probe && !probe.error && !PB.tried.has('webcodecs'))
       await ensureWcProbe(probe);
     if (gen !== PB.gen) return;
@@ -2523,8 +2547,10 @@ function finalFallback(reason, at, wasPlaying){
     (PB.nativeErrored
       ? 'پخش مستقیم هم خطا داده، پس صدا هم از این مرورگر نمیاد؛ همگام‌سازی و چت سر جاشه. '
       : 'صدا و زیرنویس فارسی با پخش مستقیم ادامه پیدا می‌کنه و همگام‌سازی و چت سر جاشه. ') +
-    'برای تصویر، نسخه <b>H.264 + AAC</b> همین فیلم روی گوشی مطمئن پخش می‌شه؛ ' +
-    'یا <a href="' + escapeHtml(PB.url) + '" target="_blank" rel="noopener">' +
+    (probe && probe.kind === 'avc'
+      ? 'این فیلم خودش H.264 + AAC هست؛ اگه تصویر نیومد، همین صفحه رو توی کروم گوشی باز کن یا '
+      : 'برای تصویر، نسخه <b>H.264 + AAC</b> همین فیلم روی گوشی مطمئن پخش می‌شه؛ یا ') +
+    '<a href="' + escapeHtml(PB.url) + '" target="_blank" rel="noopener">' +
     'لینک مستقیم فیلم رو با پلیر گوشی (مثل VLC) باز کن</a>.');
   toast(PB.nativeErrored
     ? 'تصویر این کدک روی دستگاهت decode نمی‌شه.'
@@ -2535,8 +2561,10 @@ function finalFallback(reason, at, wasPlaying){
 function markPictureOk(){
   if (PB.pictureOk) return;
   PB.pictureOk = true;
+  PB.checkAtTime = null;
   pbClearTimers();
-  if (PB.mode === 'native' || PB.mode === 'transmux') setPlayerStatus('');
+  if (PB.mode === 'native' || PB.mode === 'transmux' || PB.mode === 'final')
+    setPlayerStatus('');
 }
 function failCurrentAttempt(reason){
   if (PB.pictureOk || PB.advancing) return;
@@ -2546,7 +2574,7 @@ function failCurrentAttempt(reason){
   else if (PB.mode === 'webcodecs') advancePlayback(reason);
 }
 function schedulePictureCheck(delay){
-  if (PB.pictureOk || PB.mode === 'final' || PB.mode === 'none') return;
+  if (PB.pictureOk || PB.mode === 'none') return;
   const gen = PB.gen, mode = PB.mode;
   if (PB.checkTimer) clearTimeout(PB.checkTimer);
   PB.checkTimer = setTimeout(() => {
@@ -2554,11 +2582,14 @@ function schedulePictureCheck(delay){
     if (gen !== PB.gen || mode !== PB.mode || PB.pictureOk || PB.advancing)
       return;
     if (mode === 'webcodecs'){
-      if (!WC.drawnFrame)
+      if (!WC.drawnFrame){
+        if (video.paused){ schedulePictureCheck(3000); return; }
         failCurrentAttempt('WebCodecs هم فریم تصویری تحویل نداد.');
+      }
       return;
     }
     if (!video.videoWidth){
+      if (mode === 'final') return; /* گزارش نهایی قبلاً نشان داده شده */
       /* هنوز هیچ داده‌ای نیامده و کاربر هم پلی نکرده؟ کمی صبر کن؛
          ولی اگر metadata آمده و عرض تصویر صفر است، یعنی ترک تصویر
          decode نشده و فقط صدا داریم. */
@@ -2572,7 +2603,12 @@ function schedulePictureCheck(delay){
         : 'تبدیل داخلی با این قالب فقط صدا داد و تصویر نیامد.');
       return;
     }
-    if (video.paused) return; /* فریم با پلی‌کردن بررسی می‌شود */
+    if (video.paused){
+      /* ابعاد تصویر آمده ولی فیلم استپ است؛ با پلی‌کردن دوباره
+         بررسی می‌شود (رویداد playing). */
+      PB.checkAtTime = null;
+      return;
+    }
     let frames = null;
     try {
       if (video.getVideoPlaybackQuality)
@@ -2580,10 +2616,22 @@ function schedulePictureCheck(delay){
     } catch(e){ frames = null; }
     if (PB.framePresented || (frames !== null && frames > 0)){
       markPictureOk();
-    } else if (frames === null && !video.requestVideoFrameCallback){
-      markPictureOk(); /* راهی برای شمردن فریم نیست؛ عرض تصویر کافی است */
-    } else if (video.currentTime > 0.5){
-      failCurrentAttempt('فیلم در حال پخشه ولی هیچ فریم تصویری ارائه نمی‌شه (صفحه سیاهه).');
+      return;
+    }
+    /* بعضی WebViewهای اندروید با اینکه تصویر واقعاً پخش می‌شود،
+       نه requestVideoFrameCallback را صدا می‌زنند نه شمارنده فریم
+       را جلو می‌برند؛ قبلاً همین باعث می‌شد پخش سالم «بدون تصویر»
+       اعلام شود و زنجیره نجات بی‌جهت تا WebCodecs برود. اگر ابعاد
+       تصویر هست و زمان پخش بین دو بررسی جلو رفت، تصویر سالم است. */
+    const nowT = video.currentTime || 0;
+    if (PB.checkAtTime === null || nowT < PB.checkAtTime){
+      PB.checkAtTime = nowT;
+      schedulePictureCheck(2000);
+    } else if (nowT - PB.checkAtTime > 0.5){
+      markPictureOk();
+    } else if (Date.now() - PB.attemptStartedAt > 12000 && nowT > 0.5){
+      if (mode !== 'final')
+        failCurrentAttempt('فیلم در حال پخشه ولی هیچ فریم تصویری ارائه نمی‌شه (صفحه سیاهه).');
     } else {
       schedulePictureCheck(1500);
     }
@@ -2616,11 +2664,11 @@ video.addEventListener('loadedmetadata', () => {
       video.play().catch(() => showControls(false));
     }
   }
-  if (PB.mode === 'native' || PB.mode === 'transmux'){
+  if (PB.mode === 'native' || PB.mode === 'transmux' || PB.mode === 'final'){
     if (video.videoWidth > 0){
       if (PB.nativeTimer){ clearTimeout(PB.nativeTimer); PB.nativeTimer = null; }
       schedulePictureCheck(3500); /* تأیید ارائه فریم بعد از پلی */
-    } else {
+    } else if (PB.mode !== 'final') {
       schedulePictureCheck(1500);
     }
   }
@@ -2686,7 +2734,7 @@ video.addEventListener('seeking', () => {
 });
 video.addEventListener('playing', () => {
   S.pendingRestore = null;
-  if (PB.mode === 'native' || PB.mode === 'transmux'){
+  if (PB.mode === 'native' || PB.mode === 'transmux' || PB.mode === 'final'){
     PB.wantPlay = true;
     schedulePictureCheck(video.videoWidth ? 3000 : 1200);
   }
@@ -5100,6 +5148,23 @@ function stopWebCodecs(){
   const canvas = $('wcCanvas');
   if (canvas) canvas.classList.add('hidden');
 }
+/* وقتی VideoDecoder خطا می‌دهد، خودش را می‌بندد (state = closed) و
+   هر decode بعدی با «Cannot call 'decode' on a closed codec» پرتاب
+   می‌شود. قبلاً همین خطای دوم کل پخش را می‌انداخت روی گزارش نهایی،
+   حتی وقتی تصویر تا همان لحظه سالم بود. حالا decoder بسته یعنی
+   راه‌اندازی دوباره از نقطه فعلی فیلم (با سقف تلاش)، نه پایان. */
+function wcRecover(reason){
+  if (!WC.active) return;
+  const now = Date.now();
+  PB.wcRestarts = PB.wcRestarts.filter(t => now - t < 60000);
+  if (!WC.drawnFrame || PB.wcRestarts.length >= 3){
+    advancePlayback(reason);
+    return;
+  }
+  PB.wcRestarts.push(now);
+  setPlayerStatus('تصویر وسط فیلم گیر کرد؛ دارم decoder رو از همین نقطه دوباره راه می‌اندازم…');
+  restartWebCodecsAt(video.currentTime || WC.anchorTime || 0);
+}
 function wcFrameData(data){
   if (!WC.annexB) return data;
   /* تبدیل طول چهاربایتی به Annex B برای config بدون description */
@@ -5118,10 +5183,18 @@ function wcFrameData(data){
 /* از صف فریم‌های دانلودشده، فقط تا ۸ ثانیه جلوتر از پخش decode کن */
 function wcPumpDecode(gen){
   if (!WC.decoder) return;
+  if (WC.decoder.state !== 'configured'){
+    /* decoder بسته/پیکربندی‌نشده است؛ decode روی آن فقط خطای
+       «closed codec» می‌دهد. به‌جای آن از نقطه فعلی دوباره بساز. */
+    if (gen === WC.gen && WC.active)
+      wcRecover('WebCodecs روی این دستگاه decode رو شروع نکرد (decoder بسته شد).');
+    return;
+  }
   const horizonMs = (video.currentTime || 0) * 1000 + 8000;
   const frameDurMs = TX.vTrack && TX.vTrack.defaultDuration
     ? TX.vTrack.defaultDuration / 1e6 : 42;
   while (WC.enc.length && WC.enc[0].ptsMs <= horizonMs &&
+         WC.decoder && WC.decoder.state === 'configured' &&
          WC.decoder.decodeQueueSize < 40 && WC.queue.length < 140){
     const f = WC.enc.shift();
     WC.encBytes = Math.max(0, WC.encBytes - f.data.length);
@@ -5134,7 +5207,7 @@ function wcPumpDecode(gen){
       }));
     } catch(e){
       if (gen === WC.gen && WC.active)
-        advancePlayback('WebCodecs فریم‌های این فایل رو قبول نکرد (' +
+        wcRecover('WebCodecs فریم‌های این فایل رو قبول نکرد (' +
           ((e && e.message) || 'خطای decode') + ').');
       return;
     }
@@ -5237,9 +5310,10 @@ function wcSetupDecoder(gen){
     },
     error: err => {
       if (gen !== WC.gen || !WC.active) return;
-      if (!WC.drawnFrame)
-        advancePlayback('WebCodecs روی این دستگاه decode رو شروع نکرد (' +
-          ((err && err.message) || 'خطای decoder') + ').');
+      /* خطای decoder یعنی خودش بسته شده؛ اگر تصویر تا اینجا آمده
+         بود، از نقطه فعلی دوباره راهش بینداز، وگرنه روش بعدی. */
+      wcRecover('WebCodecs روی این دستگاه decode رو شروع نکرد (' +
+        ((err && err.message) || 'خطای decoder') + ').');
     },
   });
   decoder.configure(WC.config);
@@ -5328,7 +5402,10 @@ function restartWebCodecsAt(tSec){
   if (!WC.active) return;
   const gen = ++WC.gen;
   WC.anchorTime = tSec;
-  /* تصویر قبلی روی بوم می‌ماند تا فریم جدید برسد */
+  /* تصویر قبلی روی بوم می‌ماند تا فریم جدید برسد، ولی رسیدن فریم
+     جدید باید دوباره تأیید شود تا تصویر یخ‌زده بی‌صدا نماند. */
+  WC.drawnFrame = false;
+  PB.pictureOk = false;
   WC.ended = false; WC.feeding = false;
   WC.enc = []; WC.encBytes = 0;
   if (WC.abort){ try { WC.abort.abort(); } catch(e){} }
@@ -5358,6 +5435,7 @@ function restartWebCodecsAt(tSec){
     }).catch(() => { if (gen === WC.gen) wcFeed(gen); });
   }
   wcRenderLoop(gen);
+  schedulePictureCheck(9000);
 }
 
 /* ---- External SRT / VTT / ASS ---- */
