@@ -424,11 +424,12 @@
   .boot-gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;
     justify-content:center;padding:18px;background:rgba(6,5,10,.78);
     backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
-    transition:opacity .35s ease}
+    transition:opacity .35s ease;overflow-y:auto;overscroll-behavior:contain}
   .boot-gate.leaving{opacity:0;pointer-events:none}
   .boot-card{background:var(--panel);border:1px solid rgba(232,180,74,.35);
     border-radius:24px;width:min(420px,100%);padding:28px 24px 24px;text-align:center;
-    box-shadow:0 24px 60px rgba(0,0,0,.65);animation:toast-in .25s ease-out;outline:none}
+    box-shadow:0 24px 60px rgba(0,0,0,.65);animation:toast-in .25s ease-out;outline:none;
+    margin:auto}
   /* پاپ‌کورن‌های کوچولو که از سطل می‌پرن بیرون تا حوصله سر نره */
   .boot-pop{position:relative;width:104px;height:74px;margin:0 auto 10px}
   .boot-pop .kernel{position:absolute;bottom:30px;width:19px;height:19px;
@@ -490,6 +491,21 @@
     border-radius:14px;padding:11px 14px;text-align:start;font-size:12.5px;
     line-height:2;color:var(--muted)}
   .boot-why b{color:var(--amber2)}
+  /* دکمه لغو قفل: قرمز و واضح، ولی با اخطار زیرش که نباید زده شود */
+  .boot-cancel{display:flex;align-items:center;justify-content:center;gap:8px;
+    width:100%;min-height:52px;margin-top:16px;padding:13px 18px;border-radius:14px;
+    border:1px solid #ff8a80;background:linear-gradient(180deg,#e0443c,#b91c1c);
+    color:#fff;font-size:15.5px;font-weight:900;
+    box-shadow:0 10px 24px rgba(185,28,28,.35);
+    transition:filter .15s,transform .1s}
+  .boot-cancel:hover{filter:brightness(1.08)}
+  .boot-cancel:active{transform:scale(.98)}
+  .boot-cancel:focus-visible{outline:2px solid #ffb4ab;outline-offset:3px}
+  .boot-cancel svg{width:19px;height:19px;fill:currentColor;flex:none}
+  .boot-cancel-warn{display:flex;align-items:flex-start;gap:7px;margin:10px 2px 0;
+    color:#ff9d97;font-size:13px;font-weight:700;line-height:1.95;text-align:start}
+  .boot-cancel-warn svg{width:17px;height:17px;fill:#ff6b63;flex:none;margin-top:4px}
+  .boot-cancel-warn b{color:#ffb4ab}
   @media(prefers-reduced-motion:reduce){
     .brand .marquee i,.status.wait .dot{animation:none}
     .float-emoji{animation-duration:.01s}
@@ -524,6 +540,14 @@
       <li id="bootStepWait"><span class="boot-dot">۲</span> آماده‌شدن چیزای اولیه — ۶۰ ثانیه صبر</li>
     </ol>
     <p class="boot-why"><b>چرا ۶۰ ثانیه؟</b> تا اتصال به کلادفلر جا بیفته و اگه داری برمی‌گردی تو اتاقت، وضعیت اتاق و بقیه اعضا برسه و فیلم و زیرنویس فرصت دانلود اولیه داشته باشن. شروع عجله‌ای می‌تونه وسط پخش گیر، قطع‌شدن زیرنویس و به‌هم‌ریختن همگام‌سازی بیاره؛ این یه دقیقه صبر برای جلوگیری از اون باگ‌هاست.</p>
+    <button type="button" class="boot-cancel" id="bootCancelBtn" aria-describedby="bootCancelWarn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      لغو کن و همین حالا وارد شو
+    </button>
+    <p class="boot-cancel-warn" id="bootCancelWarn" role="alert">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+      <span><b>اخطار: این دکمه رو نزن!</b> باید صبر بدی تا به کلادفلر وصل بشیم و ۶۰ ثانیه تموم بشه؛ اگه لغوش کنی، ممکنه وسط فیلم گیر کنیم و باگ بخوریم.</span>
+    </p>
   </div>
 </div>
 
@@ -738,7 +762,7 @@
     <div class="info-body hidden" id="infoHelp">
       <h3>شروع تماشای گروهی</h3>
       <ol>
-        <li>وقتی سایت باز می‌شه، یه پیام شناور میاد و تا وقتی به <b>کلادفلر</b> وصل نشیم و بعدش <b>۶۰ ثانیه</b> برای آماده‌شدن چیزای اولیه صبر نکنی، نمی‌تونی به چیزی دست بزنی؛ این صبر برای اینه که وسط فیلم باگ نخوریم. شمارش معکوسش روی همون پیام دیده می‌شه و وقتی تموم شد قفل خودش باز می‌شه.</li>
+        <li>وقتی سایت باز می‌شه، یه پیام شناور میاد و تا وقتی به <b>کلادفلر</b> وصل نشیم و بعدش <b>۶۰ ثانیه</b> برای آماده‌شدن چیزای اولیه صبر نکنی، نمی‌تونی به چیزی دست بزنی؛ این صبر برای اینه که وسط فیلم باگ نخوریم. شمارش معکوسش روی همون پیام دیده می‌شه و وقتی تموم شد قفل خودش باز می‌شه. یه دکمه قرمز لغو هم زیر پیام هست، ولی اخطار زیرش می‌گه <b>نباید بزنیش و باید صبر بدی</b>؛ لغو کردنش یعنی ورود عجله‌ای و احتمال باگ وسط فیلم.</li>
         <li>اسمت رو بنویس؛ بدون اسم نمی‌تونی وارد اتاق بشی.</li>
         <li>اگه تو فیلم رو داری، <b>لینک مستقیم فیلم</b> رو توی «ساختن اتاق» بذار و «بساز و وارد شو» رو بزن. لینک باید لینک خودِ فایل فیلم باشه، نه لینک صفحه‌ای که فیلم توشه.</li>
         <li>کد اتاق یا لینک دعوت رو از بالای صفحه کپی کن و بده به بقیه.</li>
@@ -994,14 +1018,15 @@ function bootSetInert(on){
   });
 }
 function bootBlockKeys(e){
-  /* inert روی مرورگرهای قدیمی نیست؛ Tab نباید از قفل رد شود. */
+  /* inert روی مرورگرهای قدیمی نیست؛ Tab نباید از قفل رد شود.
+     تنها مقصد Tab داخل قفل، دکمه قرمز لغو است. */
   if (e.key === 'Tab'){
     e.preventDefault();
-    const card = $('bootCard');
-    if (card) card.focus();
+    const btn = $('bootCancelBtn');
+    if (btn) btn.focus();
   }
 }
-function bootUnlock(){
+function bootUnlock(cancelled){
   if (BOOT.phase === 'done') return;
   BOOT.phase = 'done';
   if (BOOT.timer){ clearInterval(BOOT.timer); BOOT.timer = null; }
@@ -1013,7 +1038,9 @@ function bootUnlock(){
     gate.classList.add('leaving');
     setTimeout(() => gate.remove(), 400);
   }
-  toast('به کلادفلر وصل شدیم و همه‌چیز آماده‌ست؛ بفرما تو 🍿');
+  toast(cancelled
+    ? 'قفل رو لغو کردی و زود وارد شدی؛ اگه وسط فیلم باگ خوردیم، تقصیر عجله‌ست ها 🥺'
+    : 'به کلادفلر وصل شدیم و همه‌چیز آماده‌ست؛ بفرما تو 🍿');
   /* اگر برای ورود اسم لازم بود، حالا که قفل باز شده فوکوس روی اسم باشد. */
   const name = $('myName');
   if (name && name.classList.contains('invalid') &&
@@ -1076,6 +1103,10 @@ function bootProbe(){
 (function startBootGate(){
   const gate = $('bootGate');
   if (!gate) return;
+  /* دکمه قرمز لغو: قفل را همان لحظه باز می‌کند، چه هنوز در مرحله
+     اتصال باشیم چه وسط شمارش ۶۰ ثانیه؛ اخطار زیرش می‌گوید نزن و صبر بده. */
+  const cancelBtn = $('bootCancelBtn');
+  if (cancelBtn) cancelBtn.addEventListener('click', () => bootUnlock(true));
   bootSetInert(true);
   document.addEventListener('keydown', bootBlockKeys, true);
   const card = $('bootCard');
