@@ -86,6 +86,8 @@
   .stage{background:#000;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
   .video-wrap{position:relative;background:#000;aspect-ratio:16/9}
   video{width:100%;height:100%;display:block;background:#000}
+  #wcCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;
+    background:#000;object-fit:contain;z-index:4;pointer-events:none}
   .sub-overlay{position:absolute;left:0;right:0;bottom:9%;text-align:center;pointer-events:none;
     padding:0 4%;z-index:5}
   .sub-overlay span{display:inline-block;background:rgba(0,0,0,.62);color:#fff;
@@ -134,6 +136,9 @@
   .player-status{margin-top:12px;background:var(--panel);border:1px solid var(--line);
     border-radius:12px;padding:10px 14px;font-size:13.5px;line-height:1.9;color:var(--muted)}
   .player-status b{color:var(--amber2)}
+  .player-status .diag{margin:8px 0 2px;padding-right:20px;line-height:1.85;font-size:12.5px}
+  .player-status .diag code{direction:ltr;display:inline-block;font-size:12px;color:var(--amber2)}
+  .player-status a{color:var(--amber2);font-weight:700}
   .sub-bar{margin-top:12px;background:var(--panel);border:1px solid var(--line);
     border-radius:var(--radius);padding:14px 16px}
   .sub-bar h3{margin:0 0 4px;font-size:15px}
@@ -267,6 +272,7 @@
       <div class="stage">
         <div class="video-wrap" id="videoWrap">
           <video id="video" playsinline preload="auto"></video>
+          <canvas id="wcCanvas" class="hidden" aria-hidden="true"></canvas>
           <div class="sub-overlay hidden" id="subOverlay"><span id="subText"></span></div>
           <div class="reactions-layer" id="reactionsLayer"></div>
           <button class="big-play hidden" id="bigPlay" aria-label="پخش فیلم">
@@ -383,7 +389,7 @@
       <li>برو به <code>Settings ← Pages</code> و در بخش Branch گزینه <code>main</code> و پوشه <code>/ (root)</code> را انتخاب و Save کن.</li>
       <li>بعد از یک دو دقیقه، لینک عمومی سایتت آماده است؛ همان را برای نفر دوم بفرست و با کد اتاق وارد شوید.</li>
     </ol>
-    <p>نکته MKV: مرورگر موبایل MKV را مستقیم پخش نمی‌کند، پس پلیر فیلم MKV با تصویر H.264 یا H.265 ‏(HEVC) و صدای AAC را داخل خود مرورگر تکه‌تکه به MP4 تبدیل و پخش می‌کند و زیرنویس فارسی SoftSub را هم از همان تکه‌ها درمی‌آورد؛ به شرطی که سرور فیلم اجازه خواندن از مرورگر (CORS) و دانلود تکه‌ای (Range) بدهد. اگر نداد، پخش مستقیم امتحان می‌شود و برای زیرنویس هم فایل یا لینک SRT/VTT جدا می‌توانی بدهی.</p>
+    <p>نکته MKV: پلیر اول مثل سایت‌های تماشای دونفره پخش بومی و مستقیم خود مرورگر را امتحان می‌کند؛ اگر فقط صدا آمد و تصویر نیامد، خودش سراغ تبدیل تکه‌ای داخل مرورگر (MediaSource، برای H.264 و هر دو قالب H.265) و بعد WebCodecs می‌رود و زیرنویس فارسی SoftSub را هم از همان تکه‌ها درمی‌آورد؛ به شرطی که سرور فیلم اجازه خواندن از مرورگر (CORS) و دانلود تکه‌ای (Range) بدهد. اگر هیچ‌کدام روی دستگاه جواب نداد، نتیجه تست واقعی کدک همان دستگاه را نشان می‌دهد و صدا و زیرنویس ادامه پیدا می‌کند.</p>
     <button class="btn block" id="ghClose">فهمیدم</button>
   </div>
 </div>
@@ -707,89 +713,502 @@ function startHeartbeat(){
   }, 3000);
 }
 
-/* ---------------- Player ---------------- */
+/* ---------------- Player ----------------
+   ترتیب تلاش پخش (مثل پلیر سایت مرجع، ولی با نجات خودکار):
+   ۱) پخش بومی مستقیم خود مرورگر از همان لینک؛
+   ۲) اگر خطا داد یا فقط صدا آمد و تصویر نیامد (videoWidth صفر یا
+      هیچ فریمی ارائه نشد)، تبدیل تکه‌ای MKV به fMP4 با MediaSource
+      برای H.264 و هر دو قالب HEVC ‏(hvc1 و hev1)؛
+   ۳) اگر آن هم تصویر نداد، WebCodecs تصویر را decode می‌کند و روی
+      بوم می‌کشد، در حالی که صدا از پخش مستقیم و زیرنویس SoftSub
+      از استخراج تکه‌ای می‌آید؛
+   ۴) اگر هیچ‌کدام روی این دستگاه decode نشد، نتیجه تست واقعی کدک
+      همان دستگاه نشان داده می‌شود و صدا و زیرنویس ادامه پیدا می‌کند.
+   ------------------------------------------------- */
 function isMkvUrl(url){ return /\.mkv(\?|#|$)/i.test(url || ''); }
 function mediaSourceCtor(){
   return window.MediaSource || window.ManagedMediaSource || null;
 }
+const PB = {
+  gen: 0, mode: 'none', /* native | transmux | webcodecs | final */
+  url: null, tried: new Set(), probe: null, probePromise: null,
+  pictureOk: false, framePresented: false, wantPlay: false,
+  advancing: false, switching: false, attemptStartedAt: 0, nativeErrored: false,
+  checkTimer: null, nativeTimer: null, finalShown: false,
+};
+function pbClearTimers(){
+  if (PB.checkTimer){ clearTimeout(PB.checkTimer); PB.checkTimer = null; }
+  if (PB.nativeTimer){ clearTimeout(PB.nativeTimer); PB.nativeTimer = null; }
+}
 function loadVideo(url){
+  PB.gen++;
+  pbClearTimers();
+  PB.mode = 'none'; PB.url = url; PB.tried = new Set();
+  PB.probe = null; PB.probePromise = null;
+  PB.pictureOk = false; PB.framePresented = false;
+  PB.wantPlay = false; PB.advancing = false; PB.finalShown = false;
+  PB.nativeErrored = false;
   TX.fellBack = false;
   TX.pendingSeek = null;
   TX.candidates = []; TX.candidateIdx = 0;
   lastVideoCodec = null;
+  stopWebCodecs();
   stopTransmux();
   clearMkvHeadCache();
   resetSubtitlesForNewVideo(url);
-  if (isMkvUrl(url) && mediaSourceCtor()){
-    /* مرورگر موبایل MKV را مستقیم decode نمی‌کند (تصویر سیاه و بی‌صدا)؛
-       داخل خود مرورگر به MP4 تبدیلش می‌کنیم و با MediaSource پخش می‌کنیم. */
-    $('bigPlayText').textContent = 'در حال آماده‌سازی پلیر MKV…';
-    $('bigPlay').classList.remove('hidden');
-    startTransmux(url);
-  } else {
-    loadDirect(url);
+  /* اول پخش بومی مستقیم، دقیقاً مثل سایت مرجع؛ هم‌زمان سربرگ MKV و
+     پشتیبانی واقعی کدک روی همین دستگاه در پس‌زمینه تست می‌شود تا
+     اگر تصویر نیامد، بدون معطلی روش بعدی شروع شود. */
+  PB.mode = 'native';
+  PB.tried.add('native');
+  PB.attemptStartedAt = Date.now();
+  if (isMkvUrl(url)){
+    probeMkv(url);
+    setPlayerStatus('در حال پخش مستقیم فیلم با پلیر خود مرورگر… اگه فقط صدا اومد و تصویر نیومد، خودم روش بعدی رو امتحان می‌کنم.');
+    const gen = PB.gen;
+    PB.nativeTimer = setTimeout(() => {
+      if (gen !== PB.gen || PB.mode !== 'native' || PB.pictureOk) return;
+      if (video.readyState < 1)
+        advancePlayback('پخش مستقیم بعد از ۱۵ ثانیه حتی اطلاعات فیلم رو نیاورد.');
+    }, 15000);
   }
+  loadDirect(url);
 }
 function loadDirect(url){
+  if (TX.active || TX.starting) stopTransmux();
+  PB.switching = true;
   video.removeAttribute('src');
   video.src = url;
   video.load();
+  setTimeout(() => { PB.switching = false; }, 0);
   $('bigPlayText').textContent = 'برای شروع پخش بزن';
-  $('bigPlay').classList.remove('hidden');
+  if (PB.wantPlay) $('bigPlay').classList.add('hidden');
+  else $('bigPlay').classList.remove('hidden');
   if (!isMkvUrl(url)) setPlayerStatus('');
-  else ensureSubsAround(video.currentTime || 0, true);
+  else ensureSubsAround(video.currentTime || 0, false);
+}
+function resumeIfWanted(){
+  if (!PB.wantPlay) return;
+  video.play().then(() => $('bigPlay').classList.add('hidden')).catch(() => {
+    $('bigPlayText').textContent = 'برای ادامه پخش بزن';
+    $('bigPlay').classList.remove('hidden');
+  });
+}
+/* ---- تست واقعی پشتیبانی کدک روی همین دستگاه ---- */
+function pickTracks(mkv){
+  const videoTracks = mkv.tracks.filter(t => t.type === 1);
+  videoTracks.sort((a, b) =>
+    ((videoCodecKind(b.codec) ? 2 : 0) + (b.flagDefault ? 1 : 0)) -
+    ((videoCodecKind(a.codec) ? 2 : 0) + (a.flagDefault ? 1 : 0)));
+  const audioTracks = mkv.tracks.filter(t => t.type === 2);
+  const aTrack = audioTracks.find(t => t.codec === 'A_AAC' && t.flagDefault) ||
+                 audioTracks.find(t => t.codec === 'A_AAC') ||
+                 audioTracks.find(t => t.codec === 'A_MPEG/L3') || null;
+  return { vTrack: videoTracks[0] || null, aTrack,
+           aTrackRaw: audioTracks[0] || null };
+}
+function withTimeout(promise, ms){
+  return Promise.race([promise,
+    new Promise(resolve => setTimeout(() => resolve(null), ms))]);
+}
+function probeMkv(url){
+  if (PB.probePromise && PB.url === url) return PB.probePromise;
+  const gen = PB.gen;
+  PB.probePromise = (async () => {
+    let mkv;
+    try {
+      mkv = await getMkvHead(url);
+    } catch(err){
+      const probe = { error: (err && err.message) || 'head-failed', tests: [] };
+      if (gen === PB.gen) PB.probe = probe;
+      return probe;
+    }
+    const picked = pickTracks(mkv);
+    const vTrack = picked.vTrack, aTrack = picked.aTrack;
+    const kind = vTrack ? videoCodecKind(vTrack.codec) : null;
+    const cp = vTrack && vTrack.codecPrivate;
+    const cpOk = !!cp && cp[0] === 1 &&
+      (kind === 'avc' ? cp.length >= 7 : kind === 'hevc' ? cp.length >= 23 : false);
+    const codecStrings = {};
+    if (kind === 'avc' && cpOk) codecStrings.avc1 = avcCodecString(cp);
+    if (kind === 'hevc' && cpOk){
+      codecStrings.hvc1 = hevcCodecString(cp, 'hvc1');
+      codecStrings.hev1 = hevcCodecString(cp, 'hev1');
+    }
+    const aCodec = !aTrack ? null
+      : aTrack.codec === 'A_MPEG/L3' ? 'mp4a.6b'
+      : 'mp4a.40.' + aacObjectType(aTrack.codecPrivate);
+    const tests = [];
+    const MSCtor = mediaSourceCtor();
+    const mseCandidates = [];
+    const entryOrder = kind === 'hevc' ? ['hvc1', 'hev1'] : ['avc1'];
+    for (const entryType of entryOrder){
+      const vCodec = codecStrings[entryType];
+      if (!vCodec) continue;
+      const variants = aCodec
+        ? [{ withAudio: true, mime: 'video/mp4; codecs="' + vCodec + ', ' + aCodec + '"' },
+           { withAudio: false, mime: 'video/mp4; codecs="' + vCodec + '"' }]
+        : [{ withAudio: false, mime: 'video/mp4; codecs="' + vCodec + '"' }];
+      for (const v of variants){
+        let supported = false;
+        try { supported = !!(MSCtor && MSCtor.isTypeSupported(v.mime)); }
+        catch(e){ supported = false; }
+        mseCandidates.push({ entryType, withAudio: v.withAudio,
+                             mime: v.mime, supported });
+        tests.push({ label: 'MediaSource ' + entryType +
+                       (v.withAudio ? ' + صدا' : ' (فقط تصویر)'),
+                     ok: supported,
+                     detail: vCodec + (v.withAudio ? ', ' + aCodec : '') });
+      }
+    }
+    /* پخش بومی: مرورگر درباره کانتینر MKV و MP4 با همین کدک چه می‌گوید؟ */
+    const mainCodec = codecStrings.hvc1 || codecStrings.hev1 || codecStrings.avc1;
+    if (mainCodec){
+      const combos = [
+        ['پخش بومی MKV با همین کدک',
+         'video/x-matroska; codecs="' + mainCodec + (aCodec ? ', ' + aCodec : '') + '"'],
+        ['پخش بومی MP4 با همین کدک',
+         'video/mp4; codecs="' + mainCodec + (aCodec ? ', ' + aCodec : '') + '"'],
+      ];
+      for (const [label, mime] of combos){
+        let answer = '';
+        try { answer = video.canPlayType(mime) || ''; } catch(e){ answer = ''; }
+        tests.push({ label, ok: !!answer,
+                     detail: mainCodec + ' ← ' + (answer || 'نه') });
+      }
+    }
+    /* MediaCapabilities: decode واقعی همین ابعاد روی این دستگاه */
+    let mcSupported = null;
+    if (mainCodec && navigator.mediaCapabilities &&
+        navigator.mediaCapabilities.decodingInfo){
+      const w = (vTrack && (vTrack.width || vTrack.displayWidth)) || 1280;
+      const h = (vTrack && (vTrack.height || vTrack.displayHeight)) || 720;
+      const fps = vTrack && vTrack.defaultDuration
+        ? Math.round(1e9 / vTrack.defaultDuration) : 24;
+      const bitrate = mkv.fileSize && mkv.durationMs
+        ? Math.round(mkv.fileSize * 8000 / mkv.durationMs) : 4000000;
+      for (const type of ['media-source', 'file']){
+        try {
+          const info = await withTimeout(
+            navigator.mediaCapabilities.decodingInfo({
+              type,
+              video: { contentType: 'video/mp4; codecs="' + mainCodec + '"',
+                       width: w, height: h, bitrate, framerate: fps },
+            }), 3000);
+          if (info){
+            if (mcSupported === null) mcSupported = !!info.supported;
+            else mcSupported = mcSupported || !!info.supported;
+            tests.push({ label: 'MediaCapabilities (' +
+                           (type === 'file' ? 'فایل' : 'MediaSource') + ')',
+                         ok: !!info.supported,
+                         detail: mainCodec + ' ' + w + '×' + h +
+                           (info.supported
+                             ? (info.smooth ? '، روان' : '، شاید ناپیوسته') +
+                               (info.powerEfficient ? '، سخت‌افزاری' : '، نرم‌افزاری')
+                             : '') });
+          }
+        } catch(e){ /* بعضی مرورگرها برای HEVC خطا می‌دهند؛ همان یعنی نه */ 
+          tests.push({ label: 'MediaCapabilities (' +
+                         (type === 'file' ? 'فایل' : 'MediaSource') + ')',
+                       ok: false, detail: mainCodec });
+          if (mcSupported === null) mcSupported = false;
+        }
+      }
+    }
+    /* WebCodecs: decode مستقیم فریم‌ها بدون کانتینر */
+    let wcConfig = null, wcAnnexB = false;
+    if (kind && cpOk && typeof VideoDecoder !== 'undefined' &&
+        VideoDecoder.isConfigSupported){
+      const w = (vTrack && (vTrack.width || vTrack.displayWidth)) || 0;
+      const h = (vTrack && (vTrack.height || vTrack.displayHeight)) || 0;
+      const tries = [];
+      for (const entryType of entryOrder){
+        if (!codecStrings[entryType]) continue;
+        tries.push({ codec: codecStrings[entryType],
+                     description: patchedCodecPrivate(kind, cp), annexB: false });
+      }
+      for (const entryType of entryOrder){
+        if (!codecStrings[entryType]) continue;
+        tries.push({ codec: codecStrings[entryType], annexB: true });
+      }
+      for (const t of tries){
+        const config = { codec: t.codec, hardwareAcceleration: 'prefer-hardware' };
+        if (t.description) config.description = t.description;
+        if (w && h){ config.codedWidth = w; config.codedHeight = h; }
+        let result = null;
+        try {
+          result = await withTimeout(VideoDecoder.isConfigSupported(config), 3000);
+        } catch(e){ result = null; }
+        tests.push({ label: 'WebCodecs ' + t.codec.split('.')[0] +
+                       (t.description ? ' با CodecPrivate' : ' (Annex B)'),
+                     ok: !!(result && result.supported), detail: t.codec });
+        if (result && result.supported && !wcConfig){
+          wcConfig = config; wcAnnexB = !!t.annexB;
+        }
+      }
+    } else if (kind) {
+      tests.push({ label: 'WebCodecs', ok: false,
+                   detail: 'VideoDecoder در این مرورگر نیست' });
+    }
+    const probe = { mkv, vTrack, aTrack, aTrackRaw: picked.aTrackRaw,
+                    kind, cpOk, codecStrings, aCodec, tests,
+                    mseCandidates, wcConfig, wcAnnexB, mcSupported,
+                    error: null };
+    if (gen === PB.gen){
+      PB.probe = probe;
+      lastVideoCodec = vTrack ? vTrack.codec : lastVideoCodec;
+    }
+    return probe;
+  })();
+  return PB.probePromise;
+}
+function probeSummaryHtml(probe){
+  if (!probe) return '';
+  if (probe.error){
+    return 'سربرگ MKV از سرور فیلم خوانده نشد (' +
+      escapeHtml(probe.error) + ')؛ یعنی سرور اجازه خواندن تکه‌ای از مرورگر ' +
+      '(CORS/Range) نمی‌دهد، پس تبدیل داخلی و WebCodecs ممکن نیست.';
+  }
+  const v = probe.vTrack, a = probe.aTrackRaw;
+  let html = 'کدک واقعی داخل فایل: تصویر <b>' +
+    escapeHtml(v ? v.codec : 'نامشخص') + '</b>' +
+    (v && v.width ? ' ‏(' + faNum(v.width) + '×' + faNum(v.height) + ')' : '') +
+    '، صدا <b>' + escapeHtml(a ? a.codec : 'ندارد') + '</b>.';
+  if (probe.tests && probe.tests.length){
+    html += '<ul class="diag">' + probe.tests.map(t =>
+      '<li>' + (t.ok ? '✓' : '✕') + ' ' + escapeHtml(t.label) +
+      (t.detail ? ' — <code>' + escapeHtml(t.detail) + '</code>' : '') +
+      '</li>').join('') + '</ul>';
+  }
+  return html;
+}
+/* ---- رفتن به روش بعدی وقتی روش فعلی تصویر نداد ---- */
+async function advancePlayback(reason){
+  if (PB.advancing || !PB.url || !isMkvUrl(PB.url)) return;
+  PB.advancing = true;
+  const gen = PB.gen;
+  pbClearTimers();
+  const at = video.currentTime || 0;
+  const wasPlaying = !video.paused && !video.ended;
+  if (wasPlaying) PB.wantPlay = true;
+  PB.pictureOk = false; PB.framePresented = false;
+  try {
+    setPlayerStatus(escapeHtml(reason) +
+      ' دارم پشتیبانی واقعی کدک این دستگاه رو تست می‌کنم و روش بعدی رو امتحان می‌کنم…');
+    const probe = await probeMkv(PB.url);
+    if (gen !== PB.gen) return;
+    if (probe && !probe.error && probe.kind && probe.cpOk &&
+        probe.mseCandidates.some(c => c.supported) &&
+        !PB.tried.has('transmux')){
+      PB.tried.add('transmux');
+      PB.mode = 'transmux';
+      PB.attemptStartedAt = Date.now();
+      const first = probe.mseCandidates.find(c => c.supported);
+      setPlayerStatus(escapeHtml(reason) +
+        ' تست دستگاه می‌گه <b>MediaSource ' + escapeHtml(first.entryType) +
+        '</b> پشتیبانی می‌شه؛ دارم فیلم رو داخل مرورگر تکه‌تکه به MP4 تبدیل و پخش می‌کنم…');
+      startTransmux(PB.url, at, 0);
+      return;
+    }
+    if (probe && !probe.error && probe.wcConfig && !PB.tried.has('webcodecs')){
+      PB.tried.add('webcodecs');
+      PB.advancing = false; /* خطای decoder باید بتواند به fallback برود */
+      await startWebCodecs(at, wasPlaying, reason);
+      return;
+    }
+    finalFallback(reason, at, wasPlaying);
+  } finally {
+    if (gen === PB.gen) PB.advancing = false;
+  }
+}
+function finalFallback(reason, at, wasPlaying){
+  /* بهترین fallback ممکن: صدا و زیرنویس با پخش مستقیم ادامه پیدا کند،
+     با گزارش دقیق تست کدک و لینک مستقیم برای پلیر خارجی. */
+  const probe = PB.probe;
+  const wasTransmux = PB.mode === 'transmux' || TX.active || TX.starting;
+  PB.mode = 'final';
+  PB.finalShown = true;
+  stopWebCodecs();
+  if (wasTransmux || (video.src && video.src.indexOf('blob:') === 0)){
+    loadDirect(PB.url);
+    const restore = () => {
+      video.removeEventListener('loadedmetadata', restore);
+      if (at > 1){ try { video.currentTime = at; } catch(e){} }
+      if (wasPlaying || PB.wantPlay) resumeIfWanted();
+    };
+    video.addEventListener('loadedmetadata', restore);
+  } else if (wasPlaying || PB.wantPlay){
+    resumeIfWanted();
+  }
+  const kindName = probe && probe.kind === 'hevc' ? 'H.265 ‏(HEVC)'
+    : probe && probe.kind === 'avc' ? 'H.264' : 'این فایل';
+  setPlayerStatus('<b>تصویر ' + kindName + ' روی این دستگاه decode نشد.</b> ' +
+    escapeHtml(reason) + '<br>' + probeSummaryHtml(probe) +
+    (inAppWebView()
+      ? 'این تست داخل مرورگر داخلی Muse انجام شد؛ همین صفحه رو توی کروم گوشی هم امتحان کن، چون ممکنه اونجا decode بشه. '
+      : '') +
+    (PB.nativeErrored
+      ? 'پخش مستقیم هم خطا داده، پس صدا هم از این مرورگر نمیاد؛ همگام‌سازی و چت سر جاشه. '
+      : 'صدا و زیرنویس فارسی با پخش مستقیم ادامه پیدا می‌کنه و همگام‌سازی و چت سر جاشه. ') +
+    'برای تصویر، نسخه <b>H.264 + AAC</b> همین فیلم روی گوشی مطمئن پخش می‌شه؛ ' +
+    'یا <a href="' + escapeHtml(PB.url) + '" target="_blank" rel="noopener">' +
+    'لینک مستقیم فیلم رو با پلیر گوشی (مثل VLC) باز کن</a>.');
+  toast(PB.nativeErrored
+    ? 'تصویر این کدک روی دستگاهت decode نمی‌شه.'
+    : 'تصویر این کدک روی دستگاهت decode نمی‌شه؛ صدا و زیرنویس ادامه داره.', 7000);
+  if (!wasPlaying && video.paused){
+    $('bigPlayText').textContent = PB.nativeErrored
+      ? 'این فیلم روی این مرورگر پخش نمی‌شه'
+      : 'برای پخش صدا و زیرنویس بزن';
+    $('bigPlay').classList.remove('hidden');
+  }
+}
+/* ---- تشخیص «فقط صدا آمد، تصویر نیامد» ---- */
+function markPictureOk(){
+  if (PB.pictureOk) return;
+  PB.pictureOk = true;
+  pbClearTimers();
+  if (PB.mode === 'native' || PB.mode === 'transmux') setPlayerStatus('');
+}
+function failCurrentAttempt(reason){
+  if (PB.pictureOk || PB.advancing) return;
+  if (PB.mode === 'native') advancePlayback(reason);
+  else if (PB.mode === 'transmux')
+    retryNextCandidate(PB.url, reason);
+  else if (PB.mode === 'webcodecs') advancePlayback(reason);
+}
+function schedulePictureCheck(delay){
+  if (PB.pictureOk || PB.mode === 'final' || PB.mode === 'none') return;
+  const gen = PB.gen, mode = PB.mode;
+  if (PB.checkTimer) clearTimeout(PB.checkTimer);
+  PB.checkTimer = setTimeout(() => {
+    PB.checkTimer = null;
+    if (gen !== PB.gen || mode !== PB.mode || PB.pictureOk || PB.advancing)
+      return;
+    if (mode === 'webcodecs'){
+      if (!WC.drawnFrame)
+        failCurrentAttempt('WebCodecs هم فریم تصویری تحویل نداد.');
+      return;
+    }
+    if (!video.videoWidth){
+      /* هنوز هیچ داده‌ای نیامده و کاربر هم پلی نکرده؟ کمی صبر کن؛
+         ولی اگر metadata آمده و عرض تصویر صفر است، یعنی ترک تصویر
+         decode نشده و فقط صدا داریم. */
+      if (video.readyState < 1 && video.paused &&
+          Date.now() - PB.attemptStartedAt < 20000){
+        schedulePictureCheck(3000);
+        return;
+      }
+      failCurrentAttempt(mode === 'native'
+        ? 'پخش مستقیم فقط صدا داد و ترک تصویر نیامد (videoWidth صفره).'
+        : 'تبدیل داخلی با این قالب فقط صدا داد و تصویر نیامد.');
+      return;
+    }
+    if (video.paused) return; /* فریم با پلی‌کردن بررسی می‌شود */
+    let frames = null;
+    try {
+      if (video.getVideoPlaybackQuality)
+        frames = video.getVideoPlaybackQuality().totalVideoFrames;
+    } catch(e){ frames = null; }
+    if (PB.framePresented || (frames !== null && frames > 0)){
+      markPictureOk();
+    } else if (frames === null && !video.requestVideoFrameCallback){
+      markPictureOk(); /* راهی برای شمردن فریم نیست؛ عرض تصویر کافی است */
+    } else if (video.currentTime > 0.5){
+      failCurrentAttempt('فیلم در حال پخشه ولی هیچ فریم تصویری ارائه نمی‌شه (صفحه سیاهه).');
+    } else {
+      schedulePictureCheck(1500);
+    }
+  }, delay);
+}
+if (video.requestVideoFrameCallback){
+  const watchFrames = () => {
+    video.requestVideoFrameCallback(() => {
+      PB.framePresented = true;
+      if ((PB.mode === 'native' || PB.mode === 'transmux') &&
+          video.videoWidth > 0) markPictureOk();
+      watchFrames();
+    });
+  };
+  watchFrames();
 }
 video.addEventListener('loadedmetadata', () => {
   $('timeDur').textContent = fmtTime(video.duration);
   updateSeekUI();
+  if (PB.mode === 'native' || PB.mode === 'transmux'){
+    if (video.videoWidth > 0){
+      if (PB.nativeTimer){ clearTimeout(PB.nativeTimer); PB.nativeTimer = null; }
+      schedulePictureCheck(3500); /* تأیید ارائه فریم بعد از پلی */
+    } else {
+      schedulePictureCheck(1500);
+    }
+  }
+});
+video.addEventListener('loadeddata', () => {
+  if ((PB.mode === 'native' || PB.mode === 'transmux') && !video.videoWidth)
+    schedulePictureCheck(1000);
+});
+video.addEventListener('canplay', () => {
+  if (PB.wantPlay && (PB.mode === 'transmux' || PB.mode === 'final'))
+    resumeIfWanted();
 });
 video.addEventListener('error', () => {
-  if (!video.src) return;
+  if (!video.src || PB.switching) return;
   const err = video.error;
-  if ((TX.active || TX.starting) && S.videoUrl && !TX.fellBack){
-    retryNextCandidate(S.videoUrl, TX.vKind === 'hevc'
-      ? hevcUnsupportedHtml()
-      : 'پخش داخلی MKV روی این مرورگر جواب نداد (خطای مدیا ' +
-        faNum(err ? err.code : '?') + ').');
+  const code = err ? err.code : '?';
+  if (PB.mode === 'transmux' || TX.active || TX.starting){
+    if (PB.pictureOk && TX.active &&
+        Date.now() - TX.lastDecodeRestart > 30000){
+      /* وسط فیلم decode گیر کرد؛ همان قالب را از همین نقطه دوباره
+         تغذیه کن تا صدا و تصویر با هم برگردند، نه اینکه بیفتیم روی
+         قالب بدون صدا یا پخش مستقیم. */
+      TX.lastDecodeRestart = Date.now();
+      PB.wantPlay = true;
+      setPlayerStatus('پخش داخلی وسط فیلم گیر کرد؛ دارم از همین نقطه دوباره بافرش می‌کنم…');
+      restartFeedAt((video.currentTime || 0) + 0.05);
+      return;
+    }
+    retryNextCandidate(PB.url || S.videoUrl,
+      'پخش داخلی MKV با این قالب خطای مدیا ' + faNum(code) + ' داد.');
     return;
   }
-  if (lastVideoCodec === 'V_MPEGH/ISO/HEVC'){
-    toast('تصویر H.265 این فایل روی این مرورگر decode نمی‌شه.', 8000);
-    setPlayerStatus(hevcUnsupportedHtml());
-    $('bigPlayText').textContent = 'این مرورگر H.265 رو پخش نمی‌کنه؛ توی کروم بازش کن';
-    $('bigPlay').classList.remove('hidden');
+  if (PB.mode === 'native' && isMkvUrl(PB.url)){
+    PB.nativeErrored = true;
+    advancePlayback('پخش مستقیم خطای مدیا ' + faNum(code) +
+      ' داد و تصویر نیامد.');
     return;
   }
+  if (PB.mode === 'webcodecs'){
+    setPlayerStatus('صدای پخش مستقیم خطا داد، ولی تصویر با WebCodecs و زیرنویس SoftSub ادامه داره. ' +
+      probeSummaryHtml(PB.probe));
+    return;
+  }
+  if (PB.mode === 'final') return; /* گزارش کامل قبلاً نشان داده شده */
   const why = err && err.code === 4
-    ? 'مرورگرت این فرمت/کدک رو پشتیبانی نمی‌کنه. برای MKV بهترین حالت تصویر H.264 یا H.265 و صدای AAC هست.'
+    ? 'مرورگرت این فرمت/کدک رو پشتیبانی نمی‌کنه. نسخه H.264 + AAC روی گوشی مطمئن‌تر پخش می‌شه.'
     : 'یا لینک مستقیم نیست، یا سرور فیلم اجازه پخش نمی‌ده.';
   toast('فیلم پخش نشد. ' + why, 8000);
   setPlayerStatus('<b>فیلم پخش نشد.</b> ' + why);
   $('bigPlayText').textContent = 'فیلم لود نشد؛ لینک یا کدک رو چک کن';
   $('bigPlay').classList.remove('hidden');
 });
-video.addEventListener('seeking', () => { onTransmuxSeeking(video.currentTime); });
-/* اگر پخش مستقیم سیاه/بی‌صدا ماند، روشن بگو و برای MKV راه داخلی را امتحان کن */
-let blackCheckTimer = null;
+let wcSeekTimer = null;
+video.addEventListener('seeking', () => {
+  onTransmuxSeeking(video.currentTime);
+  if (WC.active && !WC.starting){
+    const t = video.currentTime;
+    clearTimeout(wcSeekTimer);
+    wcSeekTimer = setTimeout(() => {
+      if (WC.active && Math.abs(t - WC.anchorTime) > 2)
+        restartWebCodecsAt(t);
+    }, 250);
+  }
+});
 video.addEventListener('playing', () => {
-  if (TX.fellBack && video.videoWidth) setPlayerStatus('');
-  clearTimeout(blackCheckTimer);
-  blackCheckTimer = setTimeout(() => {
-    if (video.paused || TX.active) return;
-    if (!video.videoWidth){
-      if (isMkvUrl(S.videoUrl) && mediaSourceCtor() && !TX.fellBack){
-        setPlayerStatus('پخش مستقیم MKV تصویر نداد؛ دارم با تبدیل داخلی مرورگر پخشش می‌کنم…');
-        const at = video.currentTime || 0;
-        startTransmux(S.videoUrl, at);
-      } else if (lastVideoCodec === 'V_MPEGH/ISO/HEVC') {
-        setPlayerStatus(hevcUnsupportedHtml());
-        toast('تصویر H.265 این فایل روی این مرورگر decode نمی‌شه.', 7000);
-      } else {
-        setPlayerStatus('<b>تصویر نمیاد:</b> مرورگرت کدک تصویر این فایل رو decode نمی‌کنه. نسخه H.264 + AAC (MP4 یا MKV) روی گوشی مطمئن‌تر پخش می‌شه.');
-        toast('تصویر این فایل روی مرورگرت decode نمی‌شه.', 7000);
-      }
-    }
-  }, 3500);
+  if (PB.mode === 'native' || PB.mode === 'transmux'){
+    PB.wantPlay = true;
+    schedulePictureCheck(video.videoWidth ? 3000 : 1200);
+  }
 });
 video.addEventListener('play', () => {
   $('playIcon').classList.add('hidden');
@@ -799,6 +1218,7 @@ video.addEventListener('play', () => {
   broadcastState('play');
 });
 video.addEventListener('pause', () => {
+  if (!PB.advancing && !PB.switching) PB.wantPlay = false;
   $('playIcon').classList.remove('hidden');
   $('pauseIcon').classList.add('hidden');
   $('meState').textContent = 'فیلم رو نگه داشتی';
@@ -1113,13 +1533,19 @@ async function fetchRange(url, start, end){
 }
 async function fetchElement(url, absPos, cap){
   cap = cap || 67108864;
-  let buf = await fetchRange(url, absPos, absPos + 131071);
-  const h = readHeader(buf, 0);
+  /* اول فقط هدر، بعد دقیقاً همان‌قدر که لازم است؛ روی سرور کند
+     دانلود ۱۲۸ کیلوبایت اضافه برای یک عنصر کوچک شروع را عقب می‌اندازد. */
+  const headBuf = await fetchRange(url, absPos, absPos + 15);
+  const h = readHeader(headBuf, 0);
   if (!h) throw new Error('bad-element');
-  if (h.size < 0) return { buf, header: h, absPos };
+  if (h.size < 0){
+    const buf = await fetchRange(url, absPos, absPos + 131071);
+    return { buf, header: h, absPos };
+  }
   const total = h.headerLen + h.size;
   if (total > cap) throw new Error('element-too-big');
-  if (total > buf.length) buf = await fetchRange(url, absPos, absPos + total - 1);
+  const buf = total <= headBuf.length ? headBuf
+    : await fetchRange(url, absPos, absPos + total - 1);
   return { buf: buf.subarray(0, total), header: h, absPos };
 }
 
@@ -1409,7 +1835,7 @@ async function scanCluster(url, start, end, gen, collect, onBlock){
   let pos = start, clusterTs = 0;
   let win = null, winStart = -1;
   async function windowAt(p){
-    const wEnd = Math.min(p + 1048575, end - 1);
+    const wEnd = Math.min(p + 262143, end - 1);
     win = await fetchRange(url, p, wEnd);
     winStart = p;
     return win;
@@ -1489,32 +1915,79 @@ function trackLabel(t){
 /* ---- خواندن مشترک سربرگ MKV (ترک‌ها، مدت، ایندکس کلاسترها) ---- */
 let mkvHeadCache = { url: null, promise: null };
 function clearMkvHeadCache(){ mkvHeadCache = { url: null, promise: null }; }
+function parseMkvHeadBuffer(head){
+  const ebml = readHeader(head, 0);
+  if (!ebml || ebml.id !== ID.EBML) throw new Error('not-mkv');
+  const seg = readHeader(head, ebml.dataEnd);
+  if (!seg || seg.id !== ID.Segment) throw new Error('not-mkv');
+  const segmentStart = seg.dataStart;
+  let pos = segmentStart;
+  let seekMap = {}, tracks = null, firstCluster = null, cuesPos = null, info = {};
+  let needBytes = 0;
+  while (pos < head.length){
+    const h = readHeader(head, pos);
+    if (!h){ needBytes = head.length * 4; break; }
+    if (h.id === ID.Cluster){ firstCluster = pos; break; }
+    if (h.dataEnd < 0 || h.dataEnd > head.length){
+      if (h.id === ID.Cues) cuesPos = pos;
+      if (h.id === ID.Tracks || h.id === ID.Info || h.id === ID.SeekHead)
+        needBytes = h.dataEnd;
+      break;
+    }
+    if (h.id === ID.SeekHead) seekMap = parseSeekHead(head, h.dataStart, h.dataEnd, segmentStart);
+    else if (h.id === ID.Info) info = parseInfo(head, h.dataStart, h.dataEnd);
+    else if (h.id === ID.Tracks) tracks = parseTracks(head, h.dataStart, h.dataEnd);
+    else if (h.id === ID.Cues) cuesPos = pos;
+    pos = h.dataEnd;
+  }
+  return { tracks, seekMap, info, firstCluster, cuesPos, segmentStart, needBytes };
+}
+function adoptClusters(url, clusters){
+  if (!clusters.length || S.videoUrl !== url) return;
+  if (SUB.source === 'internal' && !SUB.clusters.length){
+    SUB.clusters = clusters;
+    SUB.fetched.clear(); SUB.fetching.clear();
+    SUB.seqPos = null;
+    ensureSubsAround(video.currentTime || 0, false);
+  }
+  if (TX.url === url && (TX.active || TX.starting) && !TX.clusters.length){
+    if (TX.feeding){
+      setTimeout(() => adoptClusters(url, clusters), 2000);
+      return;
+    }
+    TX.clusters = clusters;
+    TX.nextIdx = clusterIndexForTime(
+      Math.max((video.currentTime || 0) * 1000, TX.fedUntilMs - 1000));
+    TX.seqPos = null;
+  }
+}
 function getMkvHead(url){
   if (mkvHeadCache.url === url && mkvHeadCache.promise) return mkvHeadCache.promise;
   const promise = (async () => {
-    const head = await fetchRange(url, 0, 1048575);
-    const ebml = readHeader(head, 0);
-    if (!ebml || ebml.id !== ID.EBML) throw new Error('not-mkv');
-    const seg = readHeader(head, ebml.dataEnd);
-    if (!seg || seg.id !== ID.Segment) throw new Error('not-mkv');
-    const segmentStart = seg.dataStart;
-    SUB.segmentStart = segmentStart;
-    let pos = segmentStart;
-    let seekMap = {}, tracks = null, firstCluster = null, cuesPos = null, info = {};
-    while (pos < head.length){
-      const h = readHeader(head, pos);
-      if (!h) break;
-      if (h.id === ID.Cluster){ firstCluster = pos; break; }
-      if (h.dataEnd < 0 || h.dataEnd > head.length){
-        if (h.id === ID.Cues) cuesPos = pos;
-        break;
-      }
-      if (h.id === ID.SeekHead) seekMap = parseSeekHead(head, h.dataStart, h.dataEnd, segmentStart);
-      else if (h.id === ID.Info) info = parseInfo(head, h.dataStart, h.dataEnd);
-      else if (h.id === ID.Tracks) tracks = parseTracks(head, h.dataStart, h.dataEnd);
-      else if (h.id === ID.Cues) cuesPos = pos;
-      pos = h.dataEnd;
+    /* سربرگ را پلکانی بخوان: بیشتر فیلم‌ها ترک‌ها و کلاستر اول را در
+       چند ده کیلوبایت اول دارند؛ درخواست ۱ مگابایتی روی سرور کند
+       شروع پخش و زیرنویس را بیش از یک دقیقه عقب می‌انداخت. */
+    let head = await fetchRange(url, 0, 65535);
+    let parsed = parseMkvHeadBuffer(head);
+    for (let round = 0; round < 6; round++){
+      const ready = parsed.tracks &&
+        (parsed.firstCluster !== null || parsed.seekMap[ID.Cluster] ||
+         parsed.cuesPos || parsed.seekMap[ID.Cues]);
+      if (ready) break;
+      if (SUB.fileSize && head.length >= SUB.fileSize) break;
+      let target = parsed.needBytes > head.length
+        ? parsed.needBytes : head.length * 4;
+      target = Math.min(target, 4194304);
+      if (target <= head.length) break;
+      const tail = await fetchRange(url, head.length, target - 1);
+      if (!tail.length) break;
+      head = concatU8([head, tail]);
+      parsed = parseMkvHeadBuffer(head);
+      if (tail.length < target - (head.length - tail.length)) break;
     }
+    const segmentStart = parsed.segmentStart;
+    SUB.segmentStart = segmentStart;
+    let { tracks, seekMap, info, firstCluster, cuesPos } = parsed;
     if (!tracks && seekMap[ID.Tracks]){
       const el = await fetchElement(url, seekMap[ID.Tracks]);
       tracks = parseTracks(el.buf, el.header.dataStart, el.header.dataEnd);
@@ -1528,16 +2001,34 @@ function getMkvHead(url){
     }
     if (!cuesPos && seekMap[ID.Cues]) cuesPos = seekMap[ID.Cues];
     if (!tracks) throw new Error('no-tracks');
-    let clusters = [];
-    if (cuesPos){
-      try {
-        const el = await fetchElement(url, cuesPos);
-        clusters = parseCues(el.buf, el.header.dataStart, el.header.dataEnd, segmentStart);
-      } catch(e){ clusters = []; }
-    }
-    return { tracks, clusters, durationMs: info.durationMs || null,
+    const result = { tracks, clusters: [], durationMs: info.durationMs || null,
              segmentStart, firstCluster, seekMap,
              timestampScale: SUB.timestampScale, fileSize: SUB.fileSize };
+    if (cuesPos){
+      /* ایندکس Cues برای seek لازم است ولی نباید شروع پخش را نگه دارد:
+         اگر بزرگ است، در پس‌زمینه بیاید و پخش ترتیبی شروع شود. */
+      let cuesSize = -1;
+      try {
+        const hb = cuesPos + 16 <= head.length
+          ? head.subarray(cuesPos, cuesPos + 16)
+          : await fetchRange(url, cuesPos, cuesPos + 15);
+        const ch = readHeader(hb, 0);
+        if (ch && ch.id === ID.Cues) cuesSize = ch.size;
+      } catch(e){}
+      const loadCues = async () => {
+        const el = await fetchElement(url, cuesPos);
+        return parseCues(el.buf, el.header.dataStart, el.header.dataEnd, segmentStart);
+      };
+      if (cuesSize >= 0 && cuesSize <= 524288){
+        try { result.clusters = await loadCues(); } catch(e){ result.clusters = []; }
+      } else {
+        loadCues().then(clusters => {
+          result.clusters = clusters;
+          adoptClusters(url, clusters);
+        }).catch(() => {});
+      }
+    }
+    return result;
   })();
   mkvHeadCache = { url, promise };
   promise.catch(() => { if (mkvHeadCache.promise === promise) clearMkvHeadCache(); });
@@ -1590,7 +2081,7 @@ async function startExtraction(url){
         (mkv.seekMap[ID.Cluster] || mkv.segmentStart);
       SUB.seqLastTimeMs = -1; SUB.seqDone = false;
     }
-    ensureSubsAround(video.currentTime || 0, true);
+    ensureSubsAround(video.currentTime || 0, false);
   } catch(err){
     if (gen !== SUB.gen) return;
     if (err.message === 'range-unsupported' || !SUB.rangeOk){
@@ -1662,22 +2153,57 @@ async function seqScan(targetMs, gen){
   } catch(e){ /* تلاش بعدی با جلو رفتن فیلم */ }
   SUB.seqScanning = false;
 }
+function bufferedAheadSec(){
+  try {
+    const t = video.currentTime || 0;
+    for (let i = 0; i < video.buffered.length; i++)
+      if (t >= video.buffered.start(i) - 0.5 && t <= video.buffered.end(i))
+        return Math.max(0, video.buffered.end(i) - t);
+  } catch(e){}
+  return 0;
+}
 function ensureSubsAround(tSec, force){
   if (SUB.source !== 'internal' || !S.videoUrl) return;
   /* وقتی پخش MKV داخلی فعال است، جمله‌های زیرنویس همراه همان تکه‌های
      تصویر و صدا می‌آیند؛ دانلود دوباره لازم نیست. */
-  if ((TX.active || TX.starting) && !SUB.extractSeparate) return;
+  if (((TX.active || TX.starting) || WC.active) && !SUB.extractSeparate) return;
   const gen = SUB.gen;
+  /* استخراج زیرنویس نباید با بافر خود فیلم روی سرور کند رقابت کند:
+     اول کلاسترهای نزدیک نقطه پخش؛ جلوترها وقتی بافر سالم است. */
+  const healthy = !!force || bufferedAheadSec() > 6 ||
+    (video.paused && video.readyState >= 3);
+  const waitedLong = Date.now() - PB.attemptStartedAt > 12000;
   if (SUB.clusters.length){
     const tMs = (tSec || 0) * 1000;
     let idx = 0;
     for (let i = 0; i < SUB.clusters.length; i++){
       if (SUB.clusters[i].timeMs <= tMs + 5000) idx = i; else break;
     }
-    for (let i = Math.max(0, idx - 0); i <= Math.min(SUB.clusters.length - 1, idx + 2); i++)
+    const wanted = [idx - 1, idx, idx - 2];
+    if (healthy) wanted.push(idx + 1, idx + 2);
+    /* اگر هنوز هیچ جمله‌ای نیامده (دیالوگ اول دیر شروع می‌شود)،
+       چند کلاستر جلوتر را هم نمونه‌برداری کن تا اولین جمله زود
+       شناخته شود، بدون دانلود همه کلاسترهای بین راه. */
+    if (!SUB.cues.length && (healthy || waitedLong)){
+      for (const offsetSec of [45, 90, 150]){
+        let j = idx;
+        for (let i = idx; i < SUB.clusters.length; i++){
+          if (SUB.clusters[i].timeMs <= tMs + offsetSec * 1000) j = i;
+          else break;
+        }
+        if (j > idx && !SUB.fetched.has(j) && !SUB.fetching.has(j)){
+          wanted.push(j);
+          break;
+        }
+      }
+    }
+    for (const i of wanted){
+      if (i < 0 || i >= SUB.clusters.length) continue;
+      if (SUB.fetching.size >= 2) break;
       fetchCluster(i, gen);
+    }
   } else if (SUB.seqPos !== null){
-    seqScan(((tSec || 0) + 180) * 1000, gen);
+    seqScan(((tSec || 0) + (healthy || waitedLong ? 60 : 15)) * 1000, gen);
   }
 }
 $('extractBtn').addEventListener('click', () => {
@@ -1719,7 +2245,8 @@ const TX = {
   vTrack: null, aTrack: null, clusters: [], durationMs: 0,
   nextIdx: 0, seqPos: null, fedUntilMs: 0, feeding: false, ended: false,
   queue: Promise.resolve(), seqNo: 1, reorderMs: null, avShiftMs: 0,
-  audioNextDts: null, pendingSeek: null, timer: null, audioWarned: false,
+  audioNextDts: null, nextVideoDts: null, pendingSeek: null, timer: null,
+  audioWarned: false, lastDecodeRestart: 0,
   alignedStart: false, feedRetry: false,
   vKind: null, entryType: 'avc1', lengthSize: 4,
   candidates: [], candidateIdx: 0, retrying: false,
@@ -1730,15 +2257,10 @@ let lastVideoCodec = null;
 function inAppWebView(){
   return /;\s*wv\)/i.test(navigator.userAgent || '');
 }
-function hevcUnsupportedHtml(){
-  const webview = inAppWebView()
-    ? 'الان داخل <b>مرورگر داخلی Muse</b> هستی و این محیط HEVC رو decode نمی‌کنه؛ '
-    : 'اگه داخل مرورگر داخلی Muse هستی، ممکنه مشکل از همون محیط باشه؛ ';
-  return '<b>تصویر H.265 ‏(HEVC) این فایل روی این مرورگر decode نمی‌شه.</b> ' +
-    webview +
-    'همین صفحه رو توی <b>کروم گوشی</b> باز کن — نسخه منتشرشده روی GitHub Pages رو ' +
-    'توی کروم باز کن و با همون کد اتاق بیا — روی گوشی‌هایی که HEVC سخت‌افزاری دارن ' +
-    'کروم تصویر و صدا و زیرنویس رو پخش می‌کنه. راه جایگزین: نسخه H.264 + AAC همین فیلم.';
+function transmuxFailReason(what){
+  return 'تبدیل داخلی MKV ' + what + ' (تصویر ' +
+    (TX.vKind === 'hevc' ? 'H.265' : 'H.264') + '، قالب ' +
+    TX.entryType + ').';
 }
 function setPlayerStatus(html){
   const el = $('playerStatus');
@@ -1756,27 +2278,31 @@ function stopTransmux(){
     setTimeout(() => { try { URL.revokeObjectURL(u); } catch(e){} }, 500);
   }
 }
-function fallbackFromTransmux(url, reasonHtml){
+function fallbackFromTransmux(url, reason){
+  /* همه قالب‌های MediaSource امتحان شدند و تصویر نیامد؛ حالا نوبت
+     WebCodecs است و اگر آن هم نشد، گزارش دقیق تست کدک با ادامه
+     صدا و زیرنویس. دیگر به پخش مستقیم برنمی‌گردیم که حلقه شود. */
   TX.fellBack = true;
-  const at = video.currentTime || 0;
   stopTransmux();
-  setPlayerStatus(reasonHtml +
-    ' دارم پخش مستقیم خود فایل رو هم امتحان می‌کنم؛ اگه تصویر اومد همین‌جا می‌بینیش.');
-  loadDirect(url);
-  if (at > 1) video.addEventListener('loadedmetadata', function h(){
-    video.removeEventListener('loadedmetadata', h);
-    try { video.currentTime = at; } catch(e){}
-  });
+  advancePlayback(reason);
 }
-/* اگر یک قالب (hev1) روی این دستگاه جواب نداد، قالب دیگر (hvc1) را
-   واقعاً امتحان کن؛ فقط وقتی هر دو نشدند برگرد به پخش مستقیم. */
-function retryNextCandidate(url, reasonHtml){
+/* اگر یک قالب (hvc1) روی این دستگاه تصویر نداد، قالب دیگر (hev1) و
+   بعد نسخه بدون صدا را واقعاً امتحان کن؛ با حفظ جای فیلم. */
+function retryNextCandidate(url, reason){
   if (TX.retrying) return true;
   const next = TX.candidateIdx + 1;
-  if (next < TX.candidates.length && (video.currentTime || 0) < 3){
+  if (next < TX.candidates.length){
     TX.retrying = true;
     const at = Math.max(video.currentTime || 0, TX.pendingSeek || 0);
-    setPlayerStatus('قالب اول پخش داخلی روی این مرورگر جواب نداد؛ دارم قالب جایگزین رو امتحان می‌کنم…');
+    const wasPlaying = !video.paused && !video.ended;
+    if (wasPlaying) PB.wantPlay = true;
+    PB.pictureOk = false; PB.framePresented = false;
+    PB.attemptStartedAt = Date.now();
+    const nextCand = TX.candidates[next];
+    setPlayerStatus(escapeHtml(reason) + ' دارم قالب جایگزین <b>' +
+      escapeHtml(nextCand.entryType) +
+      (nextCand.withAudio ? ' + صدا' : ' (فقط تصویر)') +
+      '</b> رو امتحان می‌کنم…');
     setTimeout(() => {
       TX.retrying = false;
       TX.fellBack = false;
@@ -1784,7 +2310,7 @@ function retryNextCandidate(url, reasonHtml){
     }, 60);
     return true;
   }
-  fallbackFromTransmux(url, reasonHtml);
+  fallbackFromTransmux(url, reason);
   return false;
 }
 
@@ -2052,23 +2578,38 @@ function buildTrackSegment(trackId, samples, seqNo){
 }
 function prepareVideoSamples(frames){
   /* فریم‌ها به ترتیب decode آمده‌اند ولی pts به‌خاطر B-frame نامرتب است؛
-     dts را از ptsهای مرتب‌شده می‌سازیم تا composition offset منفی نشود. */
+     dts را از ptsهای مرتب‌شده می‌سازیم تا composition offset منفی نشود.
+     reorder را محافظه‌کارانه می‌گیریم (تا چهار فریم) چون در کلاسترهای
+     بعدی ممکن است بیشتر از کلاستر اول شود و dts بزرگ‌تر از pts یعنی
+     خطای decode ‏(media error 3) وسط فیلم. */
   if (!frames.length) return [];
   const sorted = frames.map(f => f.ptsMs).sort((a, b) => a - b);
+  const fallbackDur = TX.vTrack && TX.vTrack.defaultDuration
+    ? TX.vTrack.defaultDuration / 1e6 : 42;
   if (TX.reorderMs === null){
     let d = 0;
     for (let i = 0; i < frames.length; i++)
       d = Math.max(d, sorted[i] - frames[i].ptsMs);
-    TX.reorderMs = d;
-    TX.avShiftMs = Math.max(0, d - sorted[0]);
+    TX.reorderMs = Math.min(260, Math.max(d, fallbackDur * 4));
+    TX.avShiftMs = Math.max(0, TX.reorderMs - sorted[0]);
   }
-  const fallbackDur = TX.vTrack && TX.vTrack.defaultDuration
-    ? TX.vTrack.defaultDuration / 1e6 : 42;
+  /* تایم‌لاین را میلی‌ثانیه‌ای و یکدست کن: مدت فریم ۴۱٫۶۶۷ اگر جدا
+     گرد شود، پایان یک سگمنت با شروع سگمنت بعدی هم‌پوشانی پیدا
+     می‌کند و MediaSource وسط فیلم خطای decode می‌دهد. */
+  const dtsList = sorted.map(pts =>
+    Math.round(pts - TX.reorderMs + TX.avShiftMs));
+  for (let i = 0; i < dtsList.length; i++){
+    const floor = i === 0 ? TX.nextVideoDts : dtsList[i - 1] + 1;
+    if (floor !== null && dtsList[i] < floor) dtsList[i] = floor;
+  }
   return frames.map((f, i) => {
-    const dur = i + 1 < sorted.length
-      ? Math.max(1, sorted[i + 1] - sorted[i]) : fallbackDur;
-    const dts = sorted[i] - TX.reorderMs + TX.avShiftMs;
-    return { dts, dur, cto: f.ptsMs + TX.avShiftMs - dts,
+    const dts = dtsList[i];
+    const dur = i + 1 < dtsList.length
+      ? Math.max(1, dtsList[i + 1] - dts)
+      : Math.max(1, Math.round(fallbackDur));
+    TX.nextVideoDts = dts + dur;
+    return { dts, dur,
+             cto: Math.max(0, Math.round(f.ptsMs + TX.avShiftMs - dts)),
              key: !!f.key, data: f.data };
   });
 }
@@ -2158,22 +2699,31 @@ function appendSegment(buf, feedGen, sessionGen){
     if (!sb || stale()) return;
     await sbUpdateDone(sb);
     if (stale() || TX.sb !== sb) return;
-    try {
-      sb.appendBuffer(buf);
-    } catch(e){
-      if (e && e.name === 'QuotaExceededError'){
-        await removeBufferedBehind(sb);
+    for (let attempt = 0; ; attempt++){
+      try {
         sb.appendBuffer(buf);
-      } else throw e;
+        break;
+      } catch(e){
+        if (!e || e.name !== 'QuotaExceededError' || attempt >= 24) throw e;
+        /* بافر MediaSource روی گوشی محدود است؛ پشت سر پخش را خالی کن
+           و اگر باز جا نبود، صبر کن تا پخش جلو برود، نه اینکه کل
+           پخش داخلی با خطا بیفتد. */
+        await removeBufferedBehind(sb, attempt < 2 ? 20 : 5);
+        await sbUpdateDone(sb);
+        if (stale() || TX.sb !== sb) return;
+        await new Promise(r => setTimeout(r, 700));
+        if (stale() || TX.sb !== sb) return;
+        await sbUpdateDone(sb);
+      }
     }
     await sbUpdateDone(sb);
   });
 }
-async function removeBufferedBehind(sb){
+async function removeBufferedBehind(sb, keepSec){
   try {
     if (!sb.buffered.length) return;
     const start = sb.buffered.start(0);
-    const upto = Math.max(start, (video.currentTime || 0) - 30);
+    const upto = Math.max(start, (video.currentTime || 0) - (keepSec || 20));
     if (upto > start + 1){
       sb.remove(start, upto);
       await sbUpdateDone(sb);
@@ -2184,7 +2734,7 @@ function cleanupBuffered(){
   const sb = TX.sb;
   if (!sb || sb.updating || !sb.buffered.length) return;
   const start = sb.buffered.start(0);
-  if (start < (video.currentTime || 0) - 90)
+  if (start < (video.currentTime || 0) - 45)
     queueOp(async () => { if (TX.sb === sb) await removeBufferedBehind(sb); });
 }
 function bufferedContains(t){
@@ -2216,7 +2766,7 @@ async function feedLoop(){
       const hasMore = TX.clusters.length
         ? TX.nextIdx < TX.clusters.length
         : TX.seqPos !== null && !TX.ended;
-      if (!hasMore || ahead > 50) break;
+      if (!hasMore || ahead > 28) break;
       const collectCues = [];
       let got = null;
       if (TX.clusters.length){
@@ -2248,11 +2798,13 @@ async function feedLoop(){
       if (aSamples.length)
         await appendSegment(buildTrackSegment(2, aSamples, TX.seqNo++), feedGen);
       if (feedGen !== TX.feedGen) return;
-      if (TX.pendingSeek !== null){
+      if (TX.pendingSeek !== null &&
+          (bufferedContains(TX.pendingSeek) ||
+           TX.pendingSeek * 1000 < TX.fedUntilMs)){
         const t = TX.pendingSeek; TX.pendingSeek = null;
         TX.alignedStart = true;
         try { video.currentTime = t; } catch(e){}
-      } else if (!TX.alignedStart){
+      } else if (!TX.alignedStart && TX.pendingSeek === null){
         TX.alignedStart = true;
         try {
           const sb = TX.sb;
@@ -2279,16 +2831,14 @@ async function feedLoop(){
   } catch(err){
     if (feedGen !== TX.feedGen || !TX.active) return;
     const at = video.currentTime || 0;
-    if (!TX.fellBack && at < 3){
+    if (!TX.fellBack && (at < 3 || !PB.pictureOk)){
       const netErr = /^(http-|range-|Failed to fetch|Load failed|NetworkError)/i
         .test((err && err.message) || '');
       if (netErr)
         fallbackFromTransmux(TX.url,
-          'خواندن تکه‌ای فیلم برای پخش داخلی نشد (شاید سرور فیلم اجازه خوندن از مرورگر یا Range نمی‌ده).');
+          'خواندن تکه‌ای فیلم برای پخش داخلی نشد (سرور فیلم اجازه خوندن از مرورگر یا Range نمی‌ده).');
       else
-        retryNextCandidate(TX.url, TX.vKind === 'hevc'
-          ? hevcUnsupportedHtml()
-          : 'مرورگر تکه‌های تبدیل‌شده MKV رو قبول نکرد.');
+        retryNextCandidate(TX.url, transmuxFailReason('رو مرورگر قبول نکرد'));
     } else {
       setPlayerStatus('بافر کردن فیلم گیر کرد؛ اینترنت یا سرور فیلم رو چک کن و یه بار پلی/استپ کن.');
       setTimeout(() => { if (TX.active) feedLoop(); }, 4000);
@@ -2321,7 +2871,6 @@ function onTransmuxSeeking(t){
   if (!isFinite(t)) return;
   if (TX.starting){ TX.pendingSeek = t; return; }
   if (bufferedContains(t)) return;
-  if (t * 1000 >= TX.fedUntilMs - 2000 && TX.feeding) return;
   restartFeedAt(t);
 }
 function restartFeedAt(tSec){
@@ -2329,7 +2878,8 @@ function restartFeedAt(tSec){
   TX.alignedStart = false;
   const feedGen = TX.feedGen;
   TX.audioNextDts = null;
-  TX.pendingSeek = null;
+  TX.nextVideoDts = null;
+  TX.pendingSeek = tSec;
   if (TX.clusters.length){
     TX.nextIdx = clusterIndexForTime(tSec * 1000);
     TX.fedUntilMs = TX.clusters[TX.nextIdx].timeMs;
@@ -2395,11 +2945,15 @@ async function seekSeqCluster(targetMs, feedGen){
 
 /* ---- شروع پخش داخلی MKV ---- */
 async function startTransmux(url, startAtSec, candidateIdx){
+  PB.mode = 'transmux';
+  PB.pictureOk = false; PB.framePresented = false;
+  PB.attemptStartedAt = Date.now();
   const gen = ++TX.gen;
   TX.feedGen++;
   TX.starting = true; TX.active = false; TX.url = url;
   TX.sb = null; TX.ms = null; TX.seqNo = 1;
   TX.reorderMs = null; TX.avShiftMs = 0; TX.audioNextDts = null;
+  TX.nextVideoDts = null;
   TX.ended = false; TX.audioWarned = false; TX.alignedStart = false;
   TX.pendingSeek = startAtSec && startAtSec > 0 ? startAtSec : TX.pendingSeek;
   setPlayerStatus('در حال آماده‌سازی پخش MKV داخل مرورگر…');
@@ -2447,16 +3001,16 @@ async function startTransmux(url, startAtSec, candidateIdx){
   if (!TX.vTrack || !TX.vKind || !cpOk){
     TX.starting = false;
     fallbackFromTransmux(url,
-      'کدک تصویر این MKV ‏(' + escapeHtml(TX.vTrack ? TX.vTrack.codec : 'نامشخص') +
+      'کدک تصویر این MKV ‏(' + (TX.vTrack ? TX.vTrack.codec : 'نامشخص') +
       ') برای تبدیل داخلی مرورگر پشتیبانی نمی‌شه؛ این روش برای تصویر H.264 و H.265 ‏(HEVC) هست.');
     return;
   }
   TX.lengthSize = codecPrivateLengthSize(TX.vKind, cp);
   const MSCtor = mediaSourceCtor();
-  /* نامزدهای پخش به ترتیب اولویت؛ برای HEVC هر دو قالب hev1 (پارامتر
-     داخل فریم مجاز) و hvc1 امتحان می‌شوند، چون دستگاه‌ها و WebViewها
+  /* نامزدهای پخش به ترتیب اولویت؛ برای HEVC اول hvc1 و بعد hev1
+     (پارامتر داخل فریم مجاز) امتحان می‌شوند، چون دستگاه‌ها و WebViewها
      در قبول‌کردنشان یکدست نیستند. صدای AAC همراهشان می‌آید. */
-  const entryTypes = TX.vKind === 'hevc' ? ['hev1', 'hvc1'] : ['avc1'];
+  const entryTypes = TX.vKind === 'hevc' ? ['hvc1', 'hev1'] : ['avc1'];
   const audioCodecs = [];
   if (TX.aTrack){
     if (TX.aTrack.codec === 'A_MPEG/L3') audioCodecs.push('mp4a.6b');
@@ -2486,9 +3040,7 @@ async function startTransmux(url, startAtSec, candidateIdx){
     : [];
   if (!TX.candidates.length){
     TX.starting = false;
-    fallbackFromTransmux(url, TX.vKind === 'hevc'
-      ? hevcUnsupportedHtml()
-      : 'این مرورگر پخش داخلی MKV ‏(MediaSource با H.264) رو پشتیبانی نمی‌کنه.');
+    fallbackFromTransmux(url, 'هیچ قالب MediaSource برای کدک این فایل روی این مرورگر پشتیبانی نمی‌شه.');
     return;
   }
   TX.candidateIdx = Math.min(candidateIdx || 0, TX.candidates.length - 1);
@@ -2520,19 +3072,15 @@ async function startTransmux(url, startAtSec, candidateIdx){
       sb = ms.addSourceBuffer(mime);
     } catch(e){
       TX.starting = false;
-      retryNextCandidate(url, TX.vKind === 'hevc'
-        ? hevcUnsupportedHtml()
-        : 'ساختن پلیر داخلی روی این مرورگر نشد.');
+      retryNextCandidate(url, transmuxFailReason('برای ساختن پلیر داخلی جواب نداد'));
       return;
     }
     TX.sb = sb;
     TX.active = true; TX.starting = false;
     sb.addEventListener('error', () => {
       if (gen !== TX.gen || TX.fellBack) return;
-      if ((video.currentTime || 0) < 3)
-        retryNextCandidate(url, TX.vKind === 'hevc'
-          ? hevcUnsupportedHtml()
-          : 'مرورگر تکه‌های تبدیل‌شده MKV رو قبول نکرد.');
+      if (!PB.pictureOk)
+        retryNextCandidate(url, transmuxFailReason('رو مرورگر قبول نکرد'));
     });
     const feedGen = TX.feedGen;
     appendSegment(buildInitSegment(TX.vTrack, TX.aTrack, TX.durationMs, TX.entryType), feedGen, gen)
@@ -2549,18 +3097,20 @@ async function startTransmux(url, startAtSec, candidateIdx){
       })
       .catch(() => {
         if (gen === TX.gen && !TX.fellBack)
-          retryNextCandidate(url, TX.vKind === 'hevc'
-            ? hevcUnsupportedHtml()
-            : 'مرورگر سربرگ MP4 تبدیل‌شده رو قبول نکرد.');
+          retryNextCandidate(url, transmuxFailReason('با سربرگ MP4 قبول نشد'));
       });
     const audioNote = TX.aTrack
       ? 'صدای ' + (TX.aTrack.codec === 'A_MPEG/L3' ? 'MP3' : 'AAC')
       : 'بدون صدا (کدک صدای این فایل برای مرورگر پشتیبانی نمی‌شه)';
     setPlayerStatus('<b>پخش MKV داخل مرورگر فعاله:</b> تصویر ' +
-      (TX.vKind === 'hevc' ? 'H.265 ‏(HEVC)' : 'H.264') + ' و ' +
-      audioNote + ' مستقیم از همون لینک، تکه‌تکه و بدون دانلود کل فیلم پخش می‌شن. برای شروع پخش بزن.');
+      (TX.vKind === 'hevc' ? 'H.265 ‏(HEVC)' : 'H.264') + ' با قالب ' +
+      TX.entryType + ' و ' + audioNote +
+      ' مستقیم از همون لینک، تکه‌تکه و بدون دانلود کل فیلم پخش می‌شن.' +
+      (PB.wantPlay ? '' : ' برای شروع پخش بزن.'));
     $('bigPlayText').textContent = 'برای شروع پخش بزن';
-    $('bigPlay').classList.remove('hidden');
+    if (PB.wantPlay) resumeIfWanted();
+    else $('bigPlay').classList.remove('hidden');
+    schedulePictureCheck(6000);
     if (TX.timer) clearInterval(TX.timer);
     TX.timer = setInterval(() => {
       if (!TX.active) return;
@@ -2568,6 +3118,269 @@ async function startTransmux(url, startAtSec, candidateIdx){
       feedLoop();
     }, 1500);
   }, { once: true });
+}
+
+/* ============================================================
+   WebCodecs: آخرین راه تصویر وقتی پخش بومی و MediaSource فقط صدا
+   می‌دهند ولی خود دستگاه توان decode کدک را دارد. فریم‌های تصویر
+   از همان تکه‌های MKV خوانده و مستقیم decode می‌شوند و روی بوم
+   روی پلیر کشیده می‌شوند؛ ساعت پخش، صدا و همگام‌سازی با همان
+   عنصر ویدیو (پخش مستقیم) است و زیرنویس SoftSub هم از همان
+   تکه‌ها استخراج می‌شود.
+   ============================================================ */
+const WC = {
+  active: false, starting: false, gen: 0, decoder: null,
+  queue: [], raf: null, drawnFrame: false, anchorTime: 0,
+  nextIdx: 0, seqPos: null, fedUntilMs: 0, feeding: false,
+  ended: false, config: null, annexB: false,
+};
+function wcSleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+function stopWebCodecs(){
+  WC.gen++;
+  WC.active = false; WC.starting = false; WC.feeding = false;
+  WC.drawnFrame = false;
+  if (WC.raf){ cancelAnimationFrame(WC.raf); WC.raf = null; }
+  for (const item of WC.queue){ try { item.frame.close(); } catch(e){} }
+  WC.queue = [];
+  if (WC.decoder){
+    try { WC.decoder.close(); } catch(e){}
+    WC.decoder = null;
+  }
+  const canvas = $('wcCanvas');
+  if (canvas) canvas.classList.add('hidden');
+}
+function wcFrameData(data){
+  if (!WC.annexB) return data;
+  /* تبدیل طول چهاربایتی به Annex B برای config بدون description */
+  const parts = [];
+  let pos = 0;
+  while (pos + 4 <= data.length){
+    const len = data[pos] * 16777216 + data[pos+1] * 65536 +
+                data[pos+2] * 256 + data[pos+3];
+    pos += 4;
+    if (len <= 0 || pos + len > data.length) return data;
+    parts.push(new Uint8Array([0, 0, 0, 1]), data.subarray(pos, pos + len));
+    pos += len;
+  }
+  return pos === data.length && parts.length ? concatU8(parts) : data;
+}
+function wcRenderLoop(gen){
+  if (gen !== WC.gen || !WC.active) return;
+  WC.raf = requestAnimationFrame(() => wcRenderLoop(gen));
+  const targetMs = (video.currentTime || 0) * 1000;
+  let due = null;
+  while (WC.queue.length && WC.queue[0].tsMs <= targetMs + 40){
+    if (due){ try { due.frame.close(); } catch(e){} }
+    due = WC.queue.shift();
+  }
+  if (!due) return;
+  const canvas = $('wcCanvas');
+  const frame = due.frame;
+  try {
+    const w = frame.displayWidth || frame.codedWidth;
+    const h = frame.displayHeight || frame.codedHeight;
+    if (w && h && (canvas.width !== w || canvas.height !== h)){
+      canvas.width = w; canvas.height = h;
+    }
+    canvas.getContext('2d').drawImage(frame, 0, 0, canvas.width, canvas.height);
+    if (!WC.drawnFrame){
+      WC.drawnFrame = true;
+      PB.pictureOk = true;
+      setPlayerStatus('<b>تصویر با WebCodecs اومد:</b> فریم‌ها مستقیم روی همین دستگاه decode می‌شن، صدا از پخش مستقیمه و زیرنویس فارسی SoftSub هم فعاله.');
+      setTimeout(() => {
+        if (WC.active && WC.drawnFrame) setPlayerStatus('');
+      }, 6000);
+    }
+  } catch(e){ /* فریم بعدی */ }
+  try { frame.close(); } catch(e){}
+}
+async function wcFeed(gen){
+  if (WC.feeding) return;
+  WC.feeding = true;
+  try {
+    while (gen === WC.gen && WC.active && !WC.ended){
+      const aheadMs = WC.fedUntilMs - (video.currentTime || 0) * 1000;
+      const queueSize = WC.decoder ? WC.decoder.decodeQueueSize : 0;
+      if (aheadMs > 14000 || queueSize > 40 || WC.queue.length > 140){
+        await wcSleep(300);
+        continue;
+      }
+      const collectCues = [];
+      let got = null;
+      if (TX.clusters.length){
+        if (WC.nextIdx >= TX.clusters.length){ WC.ended = true; break; }
+        const cl = TX.clusters[WC.nextIdx];
+        got = await collectCluster(TX.url, cl.pos, cl.end, TX.feedGen, collectCues);
+        if (gen !== WC.gen) return;
+        WC.nextIdx++;
+        const next = TX.clusters[WC.nextIdx];
+        WC.fedUntilMs = next ? next.timeMs
+          : Math.max(WC.fedUntilMs, TX.durationMs || cl.timeMs + 10000);
+      } else {
+        if (WC.seqPos === null){ WC.ended = true; break; }
+        TX.seqPos = WC.seqPos;
+        got = await collectSeqCluster(TX.feedGen, collectCues);
+        if (gen !== WC.gen) return;
+        WC.seqPos = TX.seqPos;
+        if (!got){ WC.ended = true; break; }
+        WC.fedUntilMs = Math.max(WC.fedUntilMs, got.clusterTsMs + 5000);
+      }
+      if (collectCues.length && S.mode === 'host')
+        send({ type:'cues',
+               track: SUB.selectedTrack ? SUB.selectedTrack.number : null,
+               cues: collectCues });
+      if (collectCues.length){ updateInternalStatus(); renderSubtitle(); }
+      if (!got || !WC.decoder) continue;
+      const frameDurMs = TX.vTrack && TX.vTrack.defaultDuration
+        ? TX.vTrack.defaultDuration / 1e6 : 42;
+      for (const f of got.vFrames){
+        if (gen !== WC.gen || !WC.decoder) return;
+        try {
+          WC.decoder.decode(new EncodedVideoChunk({
+            type: f.key ? 'key' : 'delta',
+            timestamp: Math.round(f.ptsMs * 1000),
+            duration: Math.round(frameDurMs * 1000),
+            data: wcFrameData(f.data),
+          }));
+        } catch(e){
+          advancePlayback('WebCodecs فریم‌های این فایل رو قبول نکرد (' +
+            ((e && e.message) || 'خطای decode') + ').');
+          return;
+        }
+        if (WC.decoder.decodeQueueSize > 60) await wcSleep(120);
+      }
+      const lastV = got.vFrames[got.vFrames.length - 1];
+      if (lastV) WC.fedUntilMs = Math.max(WC.fedUntilMs, lastV.ptsMs + 1000);
+    }
+  } catch(err){
+    if (gen !== WC.gen || !WC.active) return;
+    if (!WC.drawnFrame)
+      advancePlayback('خواندن تکه‌ای فیلم برای WebCodecs نشد (' +
+        ((err && err.message) || 'خطای شبکه') + ').');
+  } finally {
+    if (gen === WC.gen) WC.feeding = false;
+  }
+}
+function wcSetupDecoder(gen){
+  const decoder = new VideoDecoder({
+    output: frame => {
+      if (gen !== WC.gen){ try { frame.close(); } catch(e){} return; }
+      WC.queue.push({ tsMs: frame.timestamp / 1000, frame });
+      WC.queue.sort((a, b) => a.tsMs - b.tsMs);
+    },
+    error: err => {
+      if (gen !== WC.gen || !WC.active) return;
+      if (!WC.drawnFrame)
+        advancePlayback('WebCodecs روی این دستگاه decode رو شروع نکرد (' +
+          ((err && err.message) || 'خطای decoder') + ').');
+    },
+  });
+  decoder.configure(WC.config);
+  return decoder;
+}
+async function startWebCodecs(at, wasPlaying, reason){
+  const probe = PB.probe;
+  if (!probe || probe.error || !probe.wcConfig){
+    finalFallback(reason, at, wasPlaying);
+    return;
+  }
+  PB.mode = 'webcodecs';
+  PB.pictureOk = false; PB.framePresented = false;
+  PB.attemptStartedAt = Date.now();
+  stopTransmux();
+  const gen = ++WC.gen;
+  WC.active = true; WC.starting = true; WC.drawnFrame = false;
+  WC.queue = []; WC.ended = false; WC.feeding = false;
+  WC.config = probe.wcConfig;
+  WC.annexB = !!probe.wcAnnexB;
+  WC.anchorTime = at || 0;
+  /* همان ترک و کلاسترهای transmux، ولی فقط تصویر؛ صدا با پخش مستقیم */
+  TX.url = PB.url;
+  TX.vTrack = probe.vTrack;
+  TX.aTrack = null;
+  TX.vKind = probe.kind;
+  TX.entryType = probe.kind === 'hevc' ? 'hev1' : 'avc1';
+  TX.lengthSize = codecPrivateLengthSize(probe.kind, probe.vTrack.codecPrivate);
+  TX.clusters = probe.mkv.clusters || [];
+  TX.durationMs = probe.mkv.durationMs ||
+    (TX.clusters.length
+      ? TX.clusters[TX.clusters.length - 1].timeMs + 10000 : 0);
+  if (TX.clusters.length){
+    WC.nextIdx = clusterIndexForTime(WC.anchorTime * 1000);
+    WC.fedUntilMs = TX.clusters[WC.nextIdx].timeMs;
+    WC.seqPos = null;
+  } else {
+    WC.seqPos = probe.mkv.firstCluster !== null ? probe.mkv.firstCluster
+      : (probe.mkv.seekMap[ID.Cluster] || probe.mkv.segmentStart);
+    WC.fedUntilMs = WC.anchorTime * 1000;
+    if (WC.anchorTime > 5){
+      TX.seqPos = WC.seqPos;
+      WC.seqPos = await seekSeqCluster(WC.anchorTime * 1000, TX.feedGen)
+        .catch(() => WC.seqPos);
+      if (gen !== WC.gen) return;
+    }
+  }
+  try {
+    WC.decoder = wcSetupDecoder(gen);
+  } catch(e){
+    WC.active = false; WC.starting = false;
+    advancePlayback('ساختن decoder ‏WebCodecs روی این دستگاه نشد.');
+    return;
+  }
+  $('wcCanvas').classList.remove('hidden');
+  /* صدا و ساعت پخش از پخش مستقیم؛ اگر منبع فعلی blob داخلی است،
+     به لینک مستقیم برگرد و جای فیلم را حفظ کن. */
+  const needDirect = !video.src || video.src.indexOf('blob:') === 0 ||
+                     !!video.error;
+  if (needDirect){
+    loadDirect(PB.url);
+    const restore = () => {
+      video.removeEventListener('loadedmetadata', restore);
+      if (WC.anchorTime > 1){
+        try { video.currentTime = WC.anchorTime; } catch(e){}
+      }
+      if (wasPlaying || PB.wantPlay) resumeIfWanted();
+    };
+    video.addEventListener('loadedmetadata', restore);
+  } else if (wasPlaying || PB.wantPlay){
+    resumeIfWanted();
+  }
+  WC.starting = false;
+  setPlayerStatus(escapeHtml(reason) +
+    ' تست دستگاه می‌گه <b>WebCodecs</b> این کدک رو decode می‌کنه؛ دارم تصویر رو مستقیم decode می‌کنم و صدا و زیرنویس همراهشه…');
+  wcRenderLoop(gen);
+  wcFeed(gen);
+  schedulePictureCheck(9000);
+}
+function restartWebCodecsAt(tSec){
+  if (!WC.active) return;
+  const gen = ++WC.gen;
+  WC.anchorTime = tSec;
+  /* تصویر قبلی روی بوم می‌ماند تا فریم جدید برسد */
+  WC.ended = false; WC.feeding = false;
+  for (const item of WC.queue){ try { item.frame.close(); } catch(e){} }
+  WC.queue = [];
+  if (WC.decoder){ try { WC.decoder.close(); } catch(e){} }
+  try {
+    WC.decoder = wcSetupDecoder(gen);
+  } catch(e){
+    advancePlayback('WebCodecs بعد از جلو/عقب بردن فیلم دوباره شروع نشد.');
+    return;
+  }
+  if (TX.clusters.length){
+    WC.nextIdx = clusterIndexForTime(tSec * 1000);
+    WC.fedUntilMs = TX.clusters[WC.nextIdx].timeMs;
+    wcFeed(gen);
+  } else {
+    WC.fedUntilMs = tSec * 1000;
+    TX.seqPos = WC.seqPos;
+    seekSeqCluster(tSec * 1000, TX.feedGen).then(pos => {
+      if (gen !== WC.gen) return;
+      WC.seqPos = pos;
+      wcFeed(gen);
+    }).catch(() => { if (gen === WC.gen) wcFeed(gen); });
+  }
+  wcRenderLoop(gen);
 }
 
 /* ---- External SRT / VTT / ASS ---- */
