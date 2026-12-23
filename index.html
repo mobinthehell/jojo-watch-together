@@ -12,7 +12,7 @@
     --bg:#0c0c10; --panel:#15151b; --panel2:#1d1d26; --line:#26262f;
     --text:#f0eadf; --muted:#a49c8f; --amber:#e8b44a; --amber2:#f2cd7e;
     --red:#e0655f; --green:#6fbf8a; --radius:20px;
-    --sub-size:18px;
+    --sub-size:18px; --sub-color:#ffffff;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
@@ -42,6 +42,7 @@
   .field{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--text);
     border-radius:14px;padding:13px 14px;font-size:15px;outline:none;min-height:52px}
   .field:focus{border-color:var(--amber)}
+  .field.invalid{border-color:var(--red)}
   .field::placeholder{color:#6f6a60}
   .field.ltr{direction:ltr;text-align:left;font-size:13.5px}
   .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
@@ -155,27 +156,10 @@
     background:#000;object-fit:contain;z-index:4;pointer-events:none}
   .sub-overlay{position:absolute;left:0;right:0;bottom:9%;text-align:center;pointer-events:none;
     padding:0 4%;z-index:5;transition:bottom .25s ease}
-  .sub-overlay span{display:inline-block;background:rgba(0,0,0,.62);color:#fff;
+  .sub-overlay span{display:inline-block;background:rgba(0,0,0,.62);color:var(--sub-color);
     font-size:var(--sub-size);line-height:1.65;font-weight:600;padding:2px 14px;border-radius:8px;
     text-shadow:0 1px 3px #000;white-space:pre-line;max-width:100%}
   @media(max-width:640px){:root{--sub-size:15px}}
-  .big-play{position:absolute;inset:0;display:flex;flex-direction:column;gap:11px;align-items:center;
-    justify-content:center;background:rgba(0,0,0,.42);z-index:6;border:0;color:#fff;width:100%;
-    padding:0 16px 92px}
-  .big-play .disc{width:76px;height:76px;flex:none;aspect-ratio:1;border-radius:50%;
-    background:linear-gradient(180deg,#f0be55,var(--amber));
-    display:flex;align-items:center;justify-content:center;
-    box-shadow:0 10px 30px rgba(232,180,74,.38),0 0 0 9px rgba(232,180,74,.14)}
-  .big-play .disc svg{width:33px;height:33px;fill:#241a05;margin-right:-4px}
-  .big-play small{font-size:13.5px;font-weight:700;color:#f4eee3;
-    background:rgba(10,9,14,.55);border-radius:999px;padding:5px 14px;line-height:1.7;
-    max-width:100%;text-align:center}
-  @media(max-width:640px){
-    .big-play{padding-bottom:84px;gap:9px}
-    .big-play .disc{width:62px;height:62px;box-shadow:0 8px 24px rgba(232,180,74,.38),0 0 0 7px rgba(232,180,74,.14)}
-    .big-play .disc svg{width:27px;height:27px}
-    .big-play small{font-size:12.5px;padding:4px 12px;max-width:calc(100% - 118px)}
-  }
   .reactions-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7}
   .float-emoji{position:absolute;bottom:12%;font-size:38px;animation:rise 2.6s ease-out forwards;
     filter:drop-shadow(0 4px 10px rgba(0,0,0,.6));text-align:center;line-height:1.1}
@@ -305,6 +289,20 @@
   .seg .seg-val{display:flex;align-items:center;justify-content:center;min-width:66px;
     padding:0 8px;font-size:12.5px;color:var(--amber2);font-weight:700;
     border-left:1px solid var(--line);white-space:nowrap}
+  .sub-colors{display:flex;align-items:center;gap:7px}
+  .sub-swatch{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);
+    padding:0;flex:none;transition:transform .1s}
+  .sub-swatch:active{transform:scale(.92)}
+  .sub-swatch.active{border-color:#fff;box-shadow:0 0 0 2px var(--amber)}
+  input.sub-color-input{width:34px;height:34px;border-radius:50%;flex:none;
+    border:2px dashed var(--muted);background:transparent;padding:0;cursor:pointer}
+  input.sub-color-input::-webkit-color-swatch-wrapper{padding:2px}
+  input.sub-color-input::-webkit-color-swatch{border:0;border-radius:50%}
+  input.sub-color-input::-moz-color-swatch{border:0;border-radius:50%}
+  .sub-preview{display:inline-block;background:rgba(0,0,0,.72);color:var(--sub-color);
+    font-size:min(var(--sub-size),22px);line-height:1.6;font-weight:600;
+    padding:1px 12px;border-radius:8px;text-shadow:0 1px 3px #000;white-space:nowrap}
+  .sub-personal-note{margin:11px 0 0;font-size:12.5px;color:var(--muted);line-height:1.9}
   @media(max-width:640px){
     .sub-bar{padding:14px}
     .sub-adjust{gap:10px 14px;justify-content:space-between}
@@ -329,12 +327,9 @@
   .person .badge{flex:none;font-size:11px;font-weight:800;color:var(--amber2);
     border:1px solid #57451c;border-radius:999px;padding:3px 10px;background:#241c0c}
   .people-count{color:var(--muted);font-size:12.5px;font-weight:400}
-  .ptt{width:100%;border:1px solid var(--line);background:var(--panel2);color:var(--text);
-    border-radius:16px;padding:14px;font-size:15px;font-weight:800;min-height:58px;margin-top:13px;
-    display:flex;align-items:center;justify-content:center;gap:10px;user-select:none;
-    -webkit-user-select:none;touch-action:none}
-  .ptt svg{width:23px;height:23px;fill:currentColor}
-  .ptt.holding{background:var(--red);border-color:var(--red);color:#fff}
+  .chat-mic{user-select:none;-webkit-user-select:none;touch-action:none}
+  .chat-mic svg{width:22px;height:22px;fill:currentColor}
+  .chat-mic.holding{background:var(--red);border-color:var(--red);color:#fff}
   .chat-log{display:flex;flex-direction:column;gap:7px;height:300px;overflow-y:auto;
     padding:2px 1px;scroll-behavior:smooth;overscroll-behavior:contain}
   @media(max-width:900px){.chat-log{height:225px}}
@@ -353,7 +348,9 @@
   .chat-input-row .field{flex:1;min-height:48px;border-radius:14px;min-width:0}
   .chat-input-row .icon-btn{height:48px;min-width:48px;border-radius:14px;flex:none}
   .chat-input-row .btn{flex:none;min-height:48px;border-radius:14px;padding:9px 18px}
-  @media(max-width:640px){.panel{padding:14px}}
+  @media(max-width:640px){.panel{padding:14px}
+    .chat-input-row{gap:6px}
+    .chat-input-row .btn{padding:9px 14px}}
 
   /* ---------- Toast ---------- */
   #toasts{position:fixed;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -393,7 +390,8 @@
 
   <div class="name-row">
     <label class="f-label" for="myName">اسمت چیه؟</label>
-    <input class="field" id="myName" type="text" placeholder="مثلاً مبین" autocomplete="name" maxlength="24">
+    <input class="field" id="myName" type="text" placeholder="اسمت رو بنویس" autocomplete="name" maxlength="24" aria-required="true">
+    <div class="err" id="nameErr" role="alert"></div>
   </div>
 
   <div class="cards">
@@ -441,10 +439,6 @@
           <canvas id="wcCanvas" class="hidden" aria-hidden="true"></canvas>
           <div class="sub-overlay hidden" id="subOverlay"><span id="subText"></span></div>
           <div class="reactions-layer" id="reactionsLayer"></div>
-          <button class="big-play hidden" id="bigPlay" aria-label="پخش فیلم">
-            <span class="disc"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
-            <small id="bigPlayText">برای شروع پخش بزن</small>
-          </button>
           <div class="emoji-tray" id="emojiTray" aria-label="انتخاب ایموجی"></div>
           <button class="mic-btn" id="micBtn" aria-label="نگه دار و حرف بزن" title="نگه دار و حرف بزن">
           <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
@@ -492,6 +486,9 @@
         <div class="chat-input-row">
           <button class="icon-btn" id="emojiBtn" aria-label="ایموجی" style="font-size:20px">😊</button>
           <input class="field" id="chatInput" type="text" placeholder="یه چیزی بنویس…" maxlength="500" autocomplete="off">
+          <button class="icon-btn chat-mic" id="pttBtn" aria-label="نگه دار و حرف بزن" aria-pressed="false" title="نگه دار و حرف بزن">
+            <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+          </button>
           <button class="btn small" id="chatSend">بفرست</button>
         </div>
       </section>
@@ -499,10 +496,6 @@
       <section class="panel">
         <h3>توی اتاق <span class="people-count" id="peopleCount"></span></h3>
         <div class="people" id="peopleList"></div>
-        <button class="ptt" id="pttBtn">
-          <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
-          <span id="pttLbl">نگه دار و حرف بزن</span>
-        </button>
       </section>
     </aside>
 
@@ -529,6 +522,21 @@
             </div>
           </div>
           <div class="adj-group">
+            <span>رنگ متن</span>
+            <div class="sub-colors" role="group" aria-label="رنگ زیرنویس">
+              <button class="sub-swatch active" data-color="#ffffff" style="background:#ffffff" aria-label="سفید"></button>
+              <button class="sub-swatch" data-color="#ffe14d" style="background:#ffe14d" aria-label="زرد"></button>
+              <button class="sub-swatch" data-color="#6fe3ff" style="background:#6fe3ff" aria-label="آبی روشن"></button>
+              <button class="sub-swatch" data-color="#8dff9a" style="background:#8dff9a" aria-label="سبز روشن"></button>
+              <button class="sub-swatch" data-color="#ff9ad5" style="background:#ff9ad5" aria-label="صورتی"></button>
+              <button class="sub-swatch" data-color="#ffa94d" style="background:#ffa94d" aria-label="نارنجی"></button>
+              <input type="color" class="sub-color-input" id="subColorInput" value="#ffffff" aria-label="رنگ دلخواه زیرنویس" title="رنگ دلخواه">
+            </div>
+          </div>
+          <div class="adj-group">
+            <span class="sub-preview" id="subPreview">نمونهٔ زیرنویس</span>
+          </div>
+          <div class="adj-group">
             <span>همگام‌سازی</span>
             <div class="seg">
               <button id="subEarlier" aria-label="زیرنویس زودتر">۰٫۵−</button>
@@ -537,6 +545,7 @@
             </div>
           </div>
         </div>
+        <p class="sub-personal-note">رنگ و اندازهٔ زیرنویس فقط برای خودت عوض می‌شه، نه برای بقیه.</p>
       </section>
   </div>
 </main>
@@ -553,7 +562,7 @@
     <div class="info-body hidden" id="infoHelp">
       <h3>شروع تماشای گروهی</h3>
       <ol>
-        <li>اسمت رو بنویس.</li>
+        <li>اسمت رو بنویس؛ بدون اسم نمی‌تونی وارد اتاق بشی.</li>
         <li>اگه تو فیلم رو داری، <b>لینک مستقیم فیلم</b> رو توی «ساختن اتاق» بذار و «بساز و وارد شو» رو بزن. لینک باید لینک خودِ فایل فیلم باشه، نه لینک صفحه‌ای که فیلم توشه.</li>
         <li>کد اتاق یا لینک دعوت رو از بالای صفحه کپی کن و بده به بقیه.</li>
         <li>بقیه با همون کد، یا با باز کردن لینک دعوت، میان توی اتاق. لازم نیست اونا لینک فیلم رو داشته باشن.</li>
@@ -566,7 +575,7 @@
         <li>اگه از بقیه <b>۷ ثانیه یا بیشتر عقب بیفتی</b>، یه پیام کوچیک روی پلیر میاد و می‌پرسه فیلم رو ببره جلو یا نه.</li>
         <li>با زدن روی فیلم، دکمه‌های پلیر میان: پخش و مکث، ۱۰ ثانیه جلو و عقب، زیرنویس (CC)، ایموجی، ویس و تمام‌صفحه.</li>
         <li><b>چت و ایموجی</b> کنار پلیره؛ ایموجی‌ها روی فیلم هم شناور می‌شن.</li>
-        <li>برای حرف زدن، دکمه <b>ویس</b> رو نگه دار و حرف بزن؛ ولش کنی صدات قطع می‌شه. بار اول مرورگر اجازه میکروفون می‌خواد، اجازه بده.</li>
+        <li>برای حرف زدن، دکمه <b>میکروفون</b> کنار کادر چت (یا دکمه ویس روی پلیر) رو نگه دار و حرف بزن؛ ولش کنی صدات قطع می‌شه. بار اول مرورگر اجازه میکروفون می‌خواد، اجازه بده.</li>
         <li>اگه وسط فیلم از صفحه بری و برگردی، خودت برمی‌گردی توی همون اتاق و همون جای فیلم.</li>
       </ul>
 
@@ -574,7 +583,7 @@
       <ul>
         <li>اگه فیلم زیرنویس داخلی (SoftSub) داشته باشه، خودش پیداش می‌کنه و روی فیلم نشونش می‌ده. از بخش «زیرنویس» زیر پلیر می‌تونی ترک موردنظرت رو انتخاب کنی.</li>
         <li>زیرنویس جدا هم می‌شه داد: فایل <b>SRT، VTT یا ASS</b> از گوشی‌ت، یا لینک مستقیم فایل زیرنویس.</li>
-        <li>اندازه متن زیرنویس و جلو و عقب کردنش (اگه با صدا هماهنگ نبود) از همون بخش «زیرنویس» تنظیم می‌شه.</li>
+        <li>رنگ و اندازه متن زیرنویس رو از همون بخش «زیرنویس» برای خودت تنظیم کن؛ فقط روی دستگاه خودت عوض می‌شه و زیرنویس بقیه همونیه که خودشون انتخاب کردن. جلو و عقب کردنش (اگه با صدا هماهنگ نبود) هم از همون‌جاست.</li>
         <li>دکمه <b>CC</b> روی پلیر زیرنویس رو روشن و خاموش می‌کنه.</li>
       </ul>
 
@@ -582,7 +591,7 @@
       <ul>
         <li><b>فیلم لود نمی‌شه:</b> لینک باید مستقیم و بدون رمز باشه و سرورش اجازه پخش بده. لینک رو توی یه تب دیگه باز کن؛ اگه اونجا هم پخش نشد، مشکل از خود لینکه.</li>
         <li><b>تصویر یا صدا نمیاد:</b> بعضی فرمت‌ها (مثل بعضی MKVهای HEVC) روی همه گوشی‌ها پخش نمی‌شن. با مرورگر کروم امتحان کن یا یه نسخه دیگه از فیلم رو بذار.</li>
-        <li><b>صدای ویس نمی‌رسه:</b> اجازه میکروفون رو به مرورگر بده و دکمه ویس رو نگه دار؛ با یه ضربه کوتاه صدا فرستاده نمی‌شه.</li>
+        <li><b>صدای ویس نمی‌رسه:</b> اجازه میکروفون رو به مرورگر بده و دکمه میکروفون رو نگه دار؛ با یه ضربه کوتاه صدا فرستاده نمی‌شه.</li>
         <li><b>از بقیه عقب می‌فتی:</b> اینترنت ضعیف باعث بافر می‌شه؛ وقتی پیام عقب‌افتادن اومد «آره، ببر جلو» رو بزن تا برسی به بقیه.</li>
         <li><b>کد اتاق کار نمی‌کنه:</b> مطمئن شو سازنده اتاق هنوز توی اتاقه و کد رو درست زدی؛ یا ازش بخواه لینک دعوت رو بفرسته.</li>
       </ul>
@@ -640,7 +649,7 @@ const video = $('video');
 const MAX_MEMBERS = 12;
 const S = {
   mode: null,            // 'host' | 'guest' | 'solo'
-  myName: 'مهمان',
+  myName: 'مهمان', nameConfirmed: false, // تا اسم نزده، ورود ممنوع
   myId: null,            // شناسه ثابت من توی اتاق (برای برگشتن به همون اتاق)
   hostName: null, hostId: null, // شناسه عمومی سازنده (از سرور)
   myPubId: null,         // شناسه عمومی من؛ توکن راز (myId) به بقیه نمی‌رسد
@@ -699,32 +708,93 @@ function escapeHtml(x){
 }
 
 /* ---------------- Lobby ---------------- */
-function readName(){
-  const n = $('myName').value.trim();
-  S.myName = n || 'مهمان';
-  return S.myName;
+/* هیچ‌کس بدون اسم وارد نمی‌شود: نه سازنده، نه مهمانِ لینک دعوت،
+   نه برگشتی به اتاق قبلی و نه تماشای تنهایی. «مهمان» هم اسم حساب
+   نمی‌شود. */
+function isValidName(n){
+  n = String(n || '').trim();
+  return !!n && n !== 'مهمان';
 }
+function showNamePrompt(msg, focus){
+  $('nameErr').textContent = msg;
+  $('myName').classList.add('invalid');
+  if (focus){
+    $('myName').scrollIntoView({ block:'center', behavior:'smooth' });
+    $('myName').focus();
+  }
+}
+function requireName(){
+  const n = $('myName').value.trim();
+  if (!isValidName(n)){
+    S.nameConfirmed = false;
+    showNamePrompt('اول اسمت رو بنویس؛ بدون اسم نمی‌تونی بیای تو.', true);
+    return false;
+  }
+  $('nameErr').textContent = '';
+  $('myName').classList.remove('invalid');
+  S.myName = n;
+  S.nameConfirmed = true;
+  return true;
+}
+$('myName').addEventListener('input', () => {
+  if (isValidName($('myName').value)){
+    $('nameErr').textContent = '';
+    $('myName').classList.remove('invalid');
+  }
+});
+/* ورودی که فقط منتظر اسم است: لینک دعوت یا برگشت به اتاق قبلی.
+   بعد از نوشتن اسم، همان دکمه ورود کارش را تمام می‌کند. */
+let pendingEntry = null; // {kind:'invite',code} | {kind:'saved',saved}
+$('myName').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (pendingEntry && pendingEntry.kind === 'invite') $('joinBtn').click();
+  else if (pendingEntry && pendingEntry.saved.mode === 'guest') $('joinBtn').click();
+  else if (pendingEntry && pendingEntry.saved.mode === 'solo') $('soloBtn').click();
+  else if (pendingEntry) $('createBtn').click();
+  else if ($('roomCode').value.trim()) $('joinBtn').click();
+  else $('createBtn').click();
+});
 function validUrl(u){
   try { const x = new URL(u); return x.protocol === 'http:' || x.protocol === 'https:'; }
   catch(e){ return false; }
 }
 $('createBtn').addEventListener('click', () => {
-  readName();
+  if (!requireName()) return;
   const url = $('videoUrl').value.trim();
+  if (pendingEntry && pendingEntry.kind === 'saved' &&
+      pendingEntry.saved.mode === 'host' && pendingEntry.saved.url === url){
+    const saved = pendingEntry.saved;
+    pendingEntry = null;
+    stripInviteParam();
+    enterSavedRoom(saved);
+    return;
+  }
+  pendingEntry = null;
   if (!validUrl(url)){ $('createErr').textContent = 'یه لینک مستقیم معتبر از فیلم بذار عزیزم.'; return; }
   if (!requireServer($('createErr'))) return;
   $('createErr').textContent = '';
+  stripInviteParam();
   S.myId = makeToken();
   startHost(url);
 });
 $('joinBtn').addEventListener('click', () => {
   if (S.joining){ cancelJoin(); return; }
-  readName();
+  if (!requireName()) return;
   const code = normalizeCode($('roomCode').value);
   $('roomCode').value = code;
+  if (pendingEntry && pendingEntry.kind === 'saved' &&
+      pendingEntry.saved.mode === 'guest' && pendingEntry.saved.code === code){
+    const saved = pendingEntry.saved;
+    pendingEntry = null;
+    stripInviteParam();
+    enterSavedRoom(saved);
+    return;
+  }
+  pendingEntry = null;
   if (code.length < 4){ $('joinErr').textContent = 'کد اتاق رو کامل بزن.'; return; }
   if (!requireServer($('joinErr'))) return;
   $('joinErr').textContent = ''; $('joinErr').style.color = '';
+  stripInviteParam();
   S.myId = makeToken();
   startGuest(code);
 });
@@ -732,13 +802,24 @@ $('roomCode').addEventListener('keydown', e => {
   if (e.key === 'Enter') $('joinBtn').click();
 });
 $('soloBtn').addEventListener('click', () => {
-  readName();
+  if (!requireName()) return;
   const url = $('videoUrl').value.trim();
+  if (pendingEntry && pendingEntry.kind === 'saved' &&
+      pendingEntry.saved.mode === 'solo' && pendingEntry.saved.url === url){
+    const saved = pendingEntry.saved;
+    pendingEntry = null;
+    stripInviteParam();
+    enterSavedRoom(saved);
+    return;
+  }
+  pendingEntry = null;
   if (!validUrl(url)){ $('createErr').textContent = 'اول لینک فیلم رو توی کادر ساختن اتاق بذار.'; $('videoUrl').focus(); return; }
+  stripInviteParam();
   S.myId = makeToken();
   startSolo(url);
 });
 function startSolo(url, restore){
+  if (!S.nameConfirmed){ showNamePrompt('اول اسمت رو بنویس؛ بدون اسم نمی‌تونی بیای تو.', true); return; }
   S.mode = 'solo'; S.videoUrl = url;
   enterRoom();
   setStatus('', 'حالت تنهایی — بدون اتاق');
@@ -883,6 +964,7 @@ function saveRoomState(){
     p.set('at', String(Math.round(Date.now() / 1000)));
     try {
       p.set('ss', String(SUB.sizePx));
+      p.set('sc', SUB.color);
       p.set('so', String(SUB.offset));
       p.set('cc', SUB.enabled ? '1' : '0');
     } catch(e){}
@@ -956,55 +1038,34 @@ function readSavedRoom(){
       ? p.get('k') : makeToken();
     return {
       mode, code, url: validUrl(url) ? url : null,
-      name: (p.get('n') || 'مهمان').slice(0, 24) || 'مهمان',
+      name: (p.get('n') || '').trim().slice(0, 24),
       token, time:t, playing,
       subSize: parseFloat(p.get('ss')), subOffset: parseFloat(p.get('so')),
+      subColor: /^#[0-9a-fA-F]{6}$/.test(p.get('sc') || '')
+        ? p.get('sc').toLowerCase() : null,
       cc: p.get('cc') !== '0',
     };
   } catch(e){ return null; }
 }
-function restoreSavedRoom(){
-  const saved = readSavedRoom();
-  const invite = inviteCodeFromUrl();
-  if (!serverConfigured() && (invite || (saved && saved.mode !== 'solo'))){
-    /* سرور هنوز تنظیم نشده؛ اطلاعات اتاق را نگه می‌داریم تا بعد از
-       راه‌اندازی سرور و تازه‌کردن صفحه، مستقیم برگردی توی همان اتاق. */
-    if (saved){
-      $('myName').value = saved.name;
-      if (saved.url) $('videoUrl').value = saved.url;
-      if (saved.code) $('roomCode').value = saved.code;
-    }
-    if (invite) $('roomCode').value = invite;
-    toast('سرور اتاق در دسترس نیست.', 7000);
-    return;
-  }
-  if (invite && (!saved || (saved.mode === 'guest' && saved.code !== invite))){
-    stripInviteParam();
-    if (saved && saved.name){
-      S.myName = saved.name;
-      $('myName').value = saved.name;
-    } else readName();
-    $('roomCode').value = invite;
-    S.myId = makeToken();
-    startGuest(invite);
-    return;
-  }
-  if (invite) stripInviteParam();
-  if (!saved) return;
-  S.myName = saved.name;
-  S.myId = saved.token;
-  $('myName').value = saved.name;
-  if (saved.url) $('videoUrl').value = saved.url;
-  if (saved.code) $('roomCode').value = saved.code;
+function applySavedSubPrefs(saved){
+  /* رنگ، اندازه و همگام‌سازی زیرنویس شخصی‌اند: فقط از وضعیت ذخیره‌شده
+     خودِ همین کاربر برمی‌گردند و هیچ‌وقت برای بقیه فرستاده نمی‌شوند. */
   try {
     if (isFinite(saved.subSize))
       SUB.sizePx = Math.min(42, Math.max(12, saved.subSize));
+    if (saved.subColor) SUB.color = saved.subColor;
     if (isFinite(saved.subOffset))
       SUB.offset = Math.min(15, Math.max(-15, saved.subOffset));
     SUB.enabled = saved.cc;
     $('ccBtn').classList.toggle('active', SUB.enabled);
-    applySubSize(); applyOffset();
+    applySubSize(); applySubColor(); applyOffset();
   } catch(e){}
+}
+function enterSavedRoom(saved){
+  S.myId = saved.token;
+  if (saved.url) $('videoUrl').value = saved.url;
+  if (saved.code) $('roomCode').value = saved.code;
+  applySavedSubPrefs(saved);
   S.pendingRestore = { time:saved.time, playing:saved.playing, applied:false };
   if (saved.mode === 'host'){
     startHost(saved.url, { code:saved.code, restore:true });
@@ -1014,7 +1075,54 @@ function restoreSavedRoom(){
     startSolo(saved.url, true);
   }
 }
-
+function restoreSavedRoom(){
+  const saved = readSavedRoom();
+  const invite = inviteCodeFromUrl();
+  const savedName = saved && isValidName(saved.name) ? saved.name.trim() : '';
+  if (!serverConfigured() && (invite || (saved && saved.mode !== 'solo'))){
+    /* سرور هنوز تنظیم نشده؛ اطلاعات اتاق را نگه می‌داریم تا بعد از
+       راه‌اندازی سرور و تازه‌کردن صفحه، مستقیم برگردی توی همان اتاق. */
+    if (saved){
+      if (savedName) $('myName').value = savedName;
+      if (saved.url) $('videoUrl').value = saved.url;
+      if (saved.code) $('roomCode').value = saved.code;
+    }
+    if (invite) $('roomCode').value = invite;
+    toast('سرور اتاق در دسترس نیست.', 7000);
+    return;
+  }
+  if (invite && (!saved || (saved.mode === 'guest' && saved.code !== invite))){
+    $('roomCode').value = invite;
+    if (!savedName){
+      /* لینک دعوت هم بدون اسم راه نمی‌دهد؛ کد سر جایش می‌ماند و
+         بعد از نوشتن اسم، دکمه «بیا تو اتاق» واردش می‌کند. */
+      pendingEntry = { kind:'invite', code:invite };
+      showNamePrompt('اول اسمت رو بنویس تا بیای تو اتاق.');
+      return;
+    }
+    stripInviteParam();
+    S.myName = savedName;
+    $('myName').value = savedName;
+    S.nameConfirmed = true;
+    if (saved) applySavedSubPrefs(saved);
+    S.myId = makeToken();
+    startGuest(invite);
+    return;
+  }
+  if (invite) stripInviteParam();
+  if (!saved) return;
+  if (saved.url) $('videoUrl').value = saved.url;
+  if (saved.code) $('roomCode').value = saved.code;
+  if (!savedName){
+    pendingEntry = { kind:'saved', saved };
+    showNamePrompt('اسمت رو بنویس تا برگردی تو اتاق.');
+    return;
+  }
+  S.myName = savedName;
+  $('myName').value = savedName;
+  S.nameConfirmed = true;
+  enterSavedRoom(saved);
+}
 /* ---------------- سرور مرکزی اتاق (Cloudflare) ----------------
    معماری مثل سایت‌های تماشای گروهی مرجع است: یک سرور مرکزی سبک
    (Cloudflare Workers + Durable Objects) اتاق را می‌سازد، اعضا را
@@ -1181,6 +1289,7 @@ function failJoin(message){
 }
 
 function startHost(url, opts){
+  if (!S.nameConfirmed){ showNamePrompt('اول اسمت رو بنویس؛ بدون اسم نمی‌تونی بیای تو.', true); return; }
   opts = opts || {};
   if (!S.myId) S.myId = makeToken();
   S.mode = 'host'; S.videoUrl = url;
@@ -1203,6 +1312,7 @@ function startHost(url, opts){
   connectToServer();
 }
 function startGuest(code, opts){
+  if (!S.nameConfirmed){ showNamePrompt('اول اسمت رو بنویس؛ بدون اسم نمی‌تونی بیای تو.', true); return; }
   opts = opts || {};
   if (!S.myId) S.myId = makeToken();
   S.mode = 'guest'; S.roomCode = code;
@@ -1654,10 +1764,7 @@ function applyRemoteState(msg, isHeartbeat){
   if (msg.playing) PB.wantPlay = true;
   else if (!msg.heartbeat) PB.wantPlay = false;
   if (msg.playing && video.paused){
-    video.play().then(() => $('bigPlay').classList.add('hidden')).catch(() => {
-      $('bigPlayText').textContent = (msg.name || 'یکی از بچه‌ها') + ' فیلم رو پلی کرد؛ برای همگام شدن بزن';
-      $('bigPlay').classList.remove('hidden');
-    });
+    video.play().catch(() => showControls(false));
   } else if (!msg.playing && !video.paused){
     video.pause();
   }
@@ -1793,7 +1900,7 @@ $('lagJumpBtn').addEventListener('click', () => {
   try { video.currentTime = t; } catch(e){}
   ensureSubsAround(t);
   if ((ref ? ref.playing : LAG.refPlaying) && video.paused)
-    video.play().then(() => $('bigPlay').classList.add('hidden')).catch(() => {});
+    video.play().catch(() => {});
   sysMsg('فیلم رو بردی جلو و به بقیه رسیدی.');
 });
 $('lagDismissBtn').addEventListener('click', () => {
@@ -1836,10 +1943,7 @@ function resumeAfterReturn(){
   }
   S.resumeWantedUntil = Date.now() + 900;
   PB.wantPlay = true;
-  video.play().then(() => $('bigPlay').classList.add('hidden')).catch(() => {
-    $('bigPlayText').textContent = 'برگشتی به همون اتاق؛ برای ادامه پخش بزن';
-    $('bigPlay').classList.remove('hidden');
-  });
+  video.play().catch(() => showControls(false));
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden){
@@ -1939,18 +2043,13 @@ function loadDirect(url){
   video.src = url;
   video.load();
   setTimeout(() => { PB.switching = false; }, 0);
-  $('bigPlayText').textContent = 'برای شروع پخش بزن';
-  if (PB.wantPlay) $('bigPlay').classList.add('hidden');
-  else $('bigPlay').classList.remove('hidden');
+  if (!PB.wantPlay) showControls(false);
   if (!isMkvUrl(url)) setPlayerStatus('');
   else ensureSubsAround(video.currentTime || 0, false);
 }
 function resumeIfWanted(){
   if (!PB.wantPlay) return;
-  video.play().then(() => $('bigPlay').classList.add('hidden')).catch(() => {
-    $('bigPlayText').textContent = 'برای ادامه پخش بزن';
-    $('bigPlay').classList.remove('hidden');
-  });
+  video.play().catch(() => showControls(false));
 }
 /* ---- تست واقعی پشتیبانی کدک روی همین دستگاه ---- */
 function pickTracks(mkv){
@@ -2216,12 +2315,7 @@ function finalFallback(reason, at, wasPlaying){
   toast(PB.nativeErrored
     ? 'تصویر این کدک روی دستگاهت decode نمی‌شه.'
     : 'تصویر این کدک روی دستگاهت decode نمی‌شه؛ صدا و زیرنویس ادامه داره.', 7000);
-  if (!wasPlaying && video.paused){
-    $('bigPlayText').textContent = PB.nativeErrored
-      ? 'این فیلم روی این مرورگر پخش نمی‌شه'
-      : 'برای پخش صدا و زیرنویس بزن';
-    $('bigPlay').classList.remove('hidden');
-  }
+  if (!wasPlaying && video.paused) showControls(false);
 }
 /* ---- تشخیص «فقط صدا آمد، تصویر نیامد» ---- */
 function markPictureOk(){
@@ -2305,12 +2399,7 @@ video.addEventListener('loadedmetadata', () => {
     }
     if (r.playing){
       PB.wantPlay = true;
-      video.play().then(() => $('bigPlay').classList.add('hidden'))
-        .catch(() => {
-          $('bigPlayText').textContent =
-            'برگشتی به همون اتاق؛ برای ادامه پخش بزن';
-          $('bigPlay').classList.remove('hidden');
-        });
+      video.play().catch(() => showControls(false));
     }
   }
   if (PB.mode === 'native' || PB.mode === 'transmux'){
@@ -2367,8 +2456,7 @@ video.addEventListener('error', () => {
     : 'یا لینک مستقیم نیست، یا سرور فیلم اجازه پخش نمی‌ده.';
   toast('فیلم پخش نشد. ' + why, 8000);
   setPlayerStatus('<b>فیلم پخش نشد.</b> ' + why);
-  $('bigPlayText').textContent = 'فیلم لود نشد؛ لینک یا کدک رو چک کن';
-  $('bigPlay').classList.remove('hidden');
+  showControls(false);
 });
 let wcSeekTimer = null;
 video.addEventListener('seeking', () => {
@@ -2393,7 +2481,6 @@ video.addEventListener('play', () => {
   showControls();
   $('playIcon').classList.add('hidden');
   $('pauseIcon').classList.remove('hidden');
-  $('bigPlay').classList.add('hidden');
   setMyState('داری فیلم رو می‌بینی');
   renderPeople();
   broadcastState('play');
@@ -2434,7 +2521,6 @@ function updateSeekUI(){
   }
 }
 $('playBtn').addEventListener('click', togglePlay);
-$('bigPlay').addEventListener('click', togglePlay);
 /* ضربه روی خود فیلم فقط تنظیمات رو میاره بالا / پنهان می‌کنه؛
    فیلم استپ نمی‌شه. استپ فقط با دکمه پلی/مکث توی تنظیماته.
    نکته مهم موبایل: لمس، رویداد مصنوعی mousemove هم می‌سازه؛ اگه با
@@ -2823,10 +2909,10 @@ function closeVoicePeer(token){
 }
 function setPttVisual(on){
   $('pttBtn').classList.toggle('holding', on);
+  $('pttBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
   $('micBtn').classList.toggle('holding', on);
   $('micBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
   $('micBtnLbl').textContent = on ? 'داره می‌ره…' : 'ویس';
-  $('pttLbl').textContent = on ? 'داره می‌ره…' : 'نگه دار و حرف بزن';
 }
 let activePttPointerId = null;
 async function pttDown(e){
@@ -2898,6 +2984,7 @@ window.addEventListener('blur', () => pttUp());
    ============================================================ */
 const SUB = {
   enabled: true, offset: 0, sizePx: (window.innerWidth < 640 ? 15 : 18),
+  color: '#ffffff', // رنگ زیرنویس شخصی است؛ برای بقیه فرستاده نمی‌شود
   cues: [], cueKeys: new Set(), dirty: false, source: 'none', // internal|external|host
   tracks: [], selectedTrack: null, clusters: [], fetched: new Set(), fetching: new Set(),
   fileSize: null, segmentStart: 0, timestampScale: 1000000,
@@ -4597,11 +4684,9 @@ async function startTransmux(url, startAtSec, candidateIdx){
     setPlayerStatus('<b>پخش MKV داخل مرورگر فعاله:</b> تصویر ' +
       (TX.vKind === 'hevc' ? 'H.265 ‏(HEVC)' : 'H.264') + ' با قالب ' +
       TX.entryType + ' و ' + audioNote +
-      ' مستقیم از همون لینک، تکه‌تکه و بدون دانلود کل فیلم پخش می‌شن.' +
-      (PB.wantPlay ? '' : ' برای شروع پخش بزن.'));
-    $('bigPlayText').textContent = 'برای شروع پخش بزن';
+      ' مستقیم از همون لینک، تکه‌تکه و بدون دانلود کل فیلم پخش می‌شن.');
     if (PB.wantPlay) resumeIfWanted();
-    else $('bigPlay').classList.remove('hidden');
+    else showControls(false);
     schedulePictureCheck(6000);
     if (TX.timer) clearInterval(TX.timer);
     TX.timer = setInterval(() => {
@@ -4954,6 +5039,25 @@ function applySubSize(){
   document.documentElement.style.setProperty('--sub-size', SUB.sizePx + 'px');
 }
 applySubSize();
+function applySubColor(){
+  document.documentElement.style.setProperty('--sub-color', SUB.color);
+  document.querySelectorAll('.sub-swatch').forEach(b =>
+    b.classList.toggle('active',
+      b.dataset.color.toLowerCase() === SUB.color.toLowerCase()));
+  const inp = $('subColorInput');
+  if (inp && inp.value.toLowerCase() !== SUB.color.toLowerCase())
+    inp.value = SUB.color;
+}
+applySubColor();
+document.querySelectorAll('.sub-swatch').forEach(b =>
+  b.addEventListener('click', () => {
+    SUB.color = b.dataset.color;
+    applySubColor(); saveRoomState();
+  }));
+$('subColorInput').addEventListener('input', e => {
+  SUB.color = e.target.value;
+  applySubColor(); saveRoomState();
+});
 $('subBigger').addEventListener('click', () => { SUB.sizePx = Math.min(42, SUB.sizePx + 2); applySubSize(); saveRoomState(); });
 $('subSmaller').addEventListener('click', () => { SUB.sizePx = Math.max(12, SUB.sizePx - 2); applySubSize(); saveRoomState(); });
 function applyOffset(){
