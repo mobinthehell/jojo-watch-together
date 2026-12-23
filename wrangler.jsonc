@@ -1,0 +1,1 @@
+{"compatibility_date":"2026-12-23","durable_objects":{"bindings":[{"class_name":"Room","name":"ROOMS"}]},"main":"worker.js","migrations":[{"new_sqlite_classes":["Room"],"tag":"v1"}],"name":"jojo-cinema","workers_dev":true}
