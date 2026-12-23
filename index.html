@@ -1,0 +1,2661 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>سینمای دونفره</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root{
+    --bg:#101014; --panel:#17171d; --panel2:#1e1e26; --line:#2a2a34;
+    --text:#ece7dd; --muted:#9d968c; --amber:#dfa83e; --amber2:#ecc27a;
+    --red:#e0655f; --green:#6fbf8a; --radius:16px;
+    --sub-size:22px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:Vazirmatn,Tahoma,system-ui,sans-serif; min-height:100%}
+  body{background:
+    radial-gradient(900px 420px at 50% -120px, rgba(245,181,68,.13), transparent 65%),
+    var(--bg);
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  button{font-family:inherit;cursor:pointer}
+  input{font-family:inherit}
+  .hidden{display:none!important}
+
+  /* ---------- Lobby ---------- */
+  #lobby{max-width:880px;margin:0 auto;padding:34px 18px 60px}
+  .brand{text-align:center;margin:18px 0 8px}
+  .brand .marquee{display:inline-flex;gap:7px;margin-bottom:14px}
+  .brand .marquee i{width:9px;height:9px;border-radius:50%;background:var(--amber);
+    box-shadow:0 0 6px rgba(223,168,62,.55);animation:blink 1.6s infinite}
+  .brand .marquee i:nth-child(2n){animation-delay:.8s}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+  .brand h1{margin:0;font-size:clamp(30px,6vw,44px);font-weight:900;letter-spacing:-.5px}
+  .brand h1 span{color:var(--amber)}
+  .brand p{color:var(--muted);margin:10px auto 0;max-width:520px;line-height:1.9;font-size:15px}
+  .name-row{max-width:420px;margin:26px auto 0}
+  label.f-label{display:block;font-size:13px;color:var(--muted);margin:0 4px 7px}
+  .field{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--text);
+    border-radius:12px;padding:13px 14px;font-size:15px;outline:none;min-height:48px}
+  .field:focus{border-color:var(--amber)}
+  .field.ltr{direction:ltr;text-align:left;font-size:13.5px}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+  @media(max-width:640px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .card h2{margin:0 0 6px;font-size:18px}
+  .card p{margin:0 0 16px;color:var(--muted);font-size:13.5px;line-height:1.9}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;
+    border-radius:12px;padding:13px 20px;font-size:15px;font-weight:700;min-height:48px;
+    background:var(--amber);color:#241a05;transition:filter .15s,transform .1s}
+  .btn:hover{filter:brightness(1.07)} .btn:active{transform:scale(.98)}
+  .btn.block{width:100%;margin-top:14px}
+  .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn.small{min-height:38px;padding:8px 14px;font-size:13.5px;border-radius:10px}
+  .btn:disabled{opacity:.5;cursor:wait}
+  .solo-row{text-align:center;margin-top:20px;color:var(--muted);font-size:14px}
+  .link-btn{background:none;border:0;color:var(--amber2);font-size:14px;font-weight:700;
+    padding:8px 6px;min-height:36px;text-decoration:underline;text-underline-offset:4px}
+  .lobby-foot{text-align:center;margin-top:34px;color:var(--muted);font-size:13px;line-height:2}
+  .err{color:var(--red);font-size:13.5px;margin-top:10px;min-height:20px;line-height:1.8}
+
+  /* ---------- Room layout ---------- */
+  #room{max-width:1280px;margin:0 auto;padding:14px 14px 40px}
+  .room-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+  .room-head .title{font-weight:900;font-size:19px}
+  .room-head .title span{color:var(--amber)}
+  .chip{display:inline-flex;align-items:center;gap:8px;background:var(--panel);
+    border:1px solid var(--line);border-radius:999px;padding:7px 8px 7px 14px;font-size:13.5px;min-height:38px}
+  .chip code{direction:ltr;font-family:ui-monospace,Menlo,monospace;font-weight:800;
+    letter-spacing:2px;color:var(--amber2);font-size:15px}
+  .chip .copy{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    border-radius:999px;padding:6px 12px;font-size:12.5px;min-height:32px}
+  .status{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:38px}
+  .status .dot{width:9px;height:9px;border-radius:50%;background:#8a7f99;flex:none}
+  .status.on .dot{background:var(--green);box-shadow:0 0 8px rgba(74,222,128,.8)}
+  .status.wait .dot{background:var(--amber);animation:blink 1.2s infinite}
+  .head-spacer{flex:1}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+
+  /* ---------- Player ---------- */
+  .stage{background:#000;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .video-wrap{position:relative;background:#000;aspect-ratio:16/9}
+  video{width:100%;height:100%;display:block;background:#000}
+  .sub-overlay{position:absolute;left:0;right:0;bottom:9%;text-align:center;pointer-events:none;
+    padding:0 4%;z-index:5}
+  .sub-overlay span{display:inline-block;background:rgba(0,0,0,.62);color:#fff;
+    font-size:var(--sub-size);line-height:1.65;font-weight:600;padding:2px 14px;border-radius:8px;
+    text-shadow:0 1px 3px #000;white-space:pre-line;max-width:100%}
+  @media(max-width:640px){:root{--sub-size:17px}}
+  .big-play{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;
+    justify-content:center;background:rgba(0,0,0,.45);z-index:6;border:0;color:#fff;width:100%}
+  .big-play .disc{width:84px;height:84px;border-radius:50%;background:var(--amber);
+    display:flex;align-items:center;justify-content:center;box-shadow:0 10px 34px rgba(245,181,68,.4)}
+  .big-play .disc svg{width:36px;height:36px;fill:#241a05;margin-right:-4px}
+  .big-play small{font-size:14px;color:#f4eee3}
+  .reactions-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:7}
+  .float-emoji{position:absolute;bottom:12%;font-size:38px;animation:rise 2.6s ease-out forwards;
+    filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+  @keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}
+    12%{opacity:1;transform:translateY(-30px) scale(1.15)}
+    100%{transform:translateY(-46vh) scale(1) rotate(8deg);opacity:0}}
+  .controls{padding:10px 14px 12px;background:#100c16}
+  .seek-row{display:flex;align-items:center;gap:10px;direction:ltr}
+  .time{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range].seek{flex:1;appearance:none;-webkit-appearance:none;height:26px;background:transparent;cursor:pointer}
+  input[type=range].seek::-webkit-slider-runnable-track{height:6px;border-radius:3px;
+    background:linear-gradient(to right,var(--amber) var(--fill,0%),#3a3049 var(--fill,0%))}
+  input[type=range].seek::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+    background:#fff;margin-top:-6px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+  input[type=range].seek::-moz-range-track{height:6px;border-radius:3px;background:#3a3049}
+  input[type=range].seek::-moz-range-progress{height:6px;border-radius:3px;background:var(--amber)}
+  input[type=range].seek::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff}
+  .ctrl-row{display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap}
+  .icon-btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    border-radius:10px;min-width:42px;height:42px;padding:0 10px;display:inline-flex;align-items:center;
+    justify-content:center;gap:6px;font-size:13px;font-weight:700}
+  .icon-btn:hover{border-color:var(--amber)}
+  .icon-btn.active{background:var(--amber);color:#241a05;border-color:var(--amber)}
+  .icon-btn svg{width:19px;height:19px;fill:currentColor;flex:none}
+  .ctrl-spacer{flex:1}
+  select.field{width:auto;min-height:42px;padding:8px 10px;font-size:13.5px}
+  @media(max-width:640px){
+    .ctrl-row{gap:5px;flex-wrap:nowrap}
+    .icon-btn{min-width:38px;height:40px;padding:0 7px;font-size:12.5px}
+    select.field{min-height:40px;padding:6px 4px;font-size:12.5px}
+    .controls{padding:8px 10px 10px}
+  }
+
+  .player-status{margin-top:12px;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:10px 14px;font-size:13.5px;line-height:1.9;color:var(--muted)}
+  .player-status b{color:var(--amber2)}
+  .sub-bar{margin-top:12px;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:14px 16px}
+  .sub-bar h3{margin:0 0 4px;font-size:15px}
+  .sub-status{color:var(--muted);font-size:13.5px;line-height:1.9}
+  .sub-status b{color:var(--amber2)}
+  .sub-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+  .sub-url-row{display:flex;gap:8px;margin-top:10px}
+  .sub-url-row .field{flex:1}
+  .reaction-row{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;align-items:center}
+  .reaction-row .lbl{font-size:13px;color:var(--muted);margin-left:4px}
+  .react-btn{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    width:46px;height:46px;font-size:23px;display:inline-flex;align-items:center;justify-content:center}
+  .react-btn:active{transform:scale(1.18)}
+
+  /* ---------- Sidebar / chat ---------- */
+  .side{display:flex;flex-direction:column;gap:16px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .panel h3{margin:0 0 12px;font-size:15px}
+  .people{display:flex;flex-direction:column;gap:10px}
+  .person{display:flex;align-items:center;gap:10px;font-size:14px}
+  .avatar{width:38px;height:38px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--amber2);flex:none}
+  .person .who{flex:1;min-width:0}
+  .person .who small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+  .person.speaking .avatar{border-color:var(--green);box-shadow:0 0 0 3px rgba(74,222,128,.35)}
+  .ptt{width:100%;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    border-radius:14px;padding:16px;font-size:15px;font-weight:800;min-height:64px;
+    display:flex;align-items:center;justify-content:center;gap:10px;user-select:none;
+    -webkit-user-select:none;touch-action:none}
+  .ptt svg{width:24px;height:24px;fill:currentColor}
+  .ptt.holding{background:var(--red);border-color:var(--red);color:#fff}
+  .ptt small{display:block;font-weight:400;font-size:12px;opacity:.85;margin-top:2px}
+  .chat-log{display:flex;flex-direction:column;gap:8px;height:300px;overflow-y:auto;
+    padding:4px 2px;scroll-behavior:smooth}
+  @media(max-width:900px){.chat-log{height:240px}}
+  .msg{max-width:85%;padding:9px 13px;border-radius:14px;font-size:14px;line-height:1.8;
+    background:var(--panel2);align-self:flex-start;border-bottom-right-radius:4px;word-break:break-word}
+  .msg.mine{align-self:flex-end;background:#3d2c10;border:1px solid #5c4517;border-bottom-right-radius:14px;border-bottom-left-radius:4px}
+  .msg .from{display:block;font-size:11.5px;color:var(--amber2);margin-bottom:2px;font-weight:700}
+  .msg.sys{align-self:center;background:none;color:var(--muted);font-size:12.5px;text-align:center;padding:2px 8px}
+  .emoji-picker{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+  .emoji-picker button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    width:42px;height:42px;font-size:21px}
+  .chat-input-row{display:flex;gap:8px;margin-top:12px}
+  .chat-input-row .field{flex:1;min-height:46px}
+  .chat-input-row .icon-btn{height:46px;min-width:46px}
+
+  /* ---------- Modal / toast ---------- */
+  .modal-back{position:fixed;inset:0;background:rgba(5,3,8,.78);z-index:50;
+    display:flex;align-items:center;justify-content:center;padding:18px}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    max-width:560px;width:100%;max-height:86vh;overflow-y:auto;padding:24px}
+  .modal h2{margin:0 0 14px;font-size:19px}
+  .modal ol{line-height:2.1;font-size:14.5px;padding-right:20px;margin:0 0 14px}
+  .modal p{line-height:2;font-size:14px;color:var(--muted)}
+  .modal code{direction:ltr;display:inline-block;background:var(--panel2);border:1px solid var(--line);
+    border-radius:6px;padding:1px 7px;font-size:12.5px;color:var(--amber2)}
+  #toasts{position:fixed;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;
+    align-items:center;width:min(92vw,480px);pointer-events:none}
+  .toast{background:#241c31;border:1px solid var(--line);color:var(--text);border-radius:12px;
+    padding:11px 18px;font-size:14px;box-shadow:0 12px 32px rgba(0,0,0,.5);text-align:center;line-height:1.8;
+    animation:toast-in .25s ease-out}
+  @keyframes toast-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){
+    .brand .marquee i,.status.wait .dot{animation:none}
+    .float-emoji{animation-duration:.01s}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= LOBBY ================= -->
+<main id="lobby">
+  <div class="brand">
+    <div class="marquee" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <h1>سینمای <span>دونفره</span></h1>
+    <p>لینک مستقیم فیلم رو بده، یه اتاق دونفره بساز و با هم فیلم ببینید؛ پلی و استپ هر دو نفر همگامه، چت و ایموجی و صدای نگه‌داشتی هم دارید. زیرنویس فارسیِ داخل فایل MKV هم خودکار درمیاد.</p>
+  </div>
+
+  <div class="name-row">
+    <label class="f-label" for="myName">اسمت چیه؟</label>
+    <input class="field" id="myName" type="text" placeholder="مثلاً مبین" autocomplete="name" maxlength="24">
+  </div>
+
+  <div class="cards">
+    <section class="card">
+      <h2>ساختن اتاق</h2>
+      <p>لینک مستقیم فیلم رو بذار (MP4 یا MKV با زیرنویس SoftSub). یه کد اتاق می‌گیری، بده به نفر دوم تا بیاد پیشت.</p>
+      <label class="f-label" for="videoUrl">لینک مستقیم فیلم</label>
+      <input class="field ltr" id="videoUrl" type="url" dir="ltr" placeholder="https://…/movie.mkv" autocomplete="off">
+      <button class="btn block" id="createBtn">بساز و وارد شو</button>
+      <div class="err" id="createErr"></div>
+    </section>
+
+    <section class="card">
+      <h2>پیوستن به اتاق</h2>
+      <p>کد اتاقی که دوستت فرستاده رو اینجا بزن. فیلم و زیرنویسش خودکار برات لود می‌شه.</p>
+      <label class="f-label" for="roomCode">کد اتاق</label>
+      <input class="field ltr" id="roomCode" type="text" dir="ltr" placeholder="مثلاً K7X2P9" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:3px;font-weight:800">
+      <button class="btn block ghost" id="joinBtn">بیا تو اتاق</button>
+      <div class="err" id="joinErr"></div>
+    </section>
+  </div>
+
+  <div class="solo-row">
+    فقط می‌خوای پلیر و زیرنویس رو تست کنی؟
+    <button class="link-btn" id="soloBtn">تماشای تنهایی با همون لینک</button>
+  </div>
+
+  <div class="lobby-foot">
+    بدون سرور اختصاصی کار می‌کنه؛ فیلم مستقیم از لینک خودت پخش می‌شه و اتصال دو نفر مستقیم بین مرورگرهاست.<br>
+    <button class="link-btn" id="ghHelpBtn">راهنمای انتشار روی GitHub Pages</button>
+  </div>
+</main>
+
+<!-- ================= ROOM ================= -->
+<main id="room" class="hidden">
+  <div class="room-head">
+    <div class="title">سینمای <span>دونفره</span></div>
+    <div class="chip hidden" id="codeChip">کد اتاق: <code id="codeText"></code>
+      <button class="copy" id="copyCodeBtn">کپی کد</button></div>
+    <div class="status wait" id="connStatus"><span class="dot"></span><span id="connText">در حال آماده‌سازی…</span></div>
+    <div class="head-spacer"></div>
+    <button class="btn ghost small" id="ghHelpBtn2">انتشار روی گیت‌هاب</button>
+    <button class="btn ghost small" id="leaveBtn">خروج از اتاق</button>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="stage">
+        <div class="video-wrap" id="videoWrap">
+          <video id="video" playsinline preload="auto"></video>
+          <div class="sub-overlay hidden" id="subOverlay"><span id="subText"></span></div>
+          <div class="reactions-layer" id="reactionsLayer"></div>
+          <button class="big-play hidden" id="bigPlay" aria-label="پخش فیلم">
+            <span class="disc"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+            <small id="bigPlayText">برای شروع پخش بزن</small>
+          </button>
+        </div>
+        <div class="controls">
+          <div class="seek-row">
+            <span class="time" id="timeNow">0:00</span>
+            <input type="range" class="seek" id="seek" min="0" max="1000" value="0" aria-label="نوار زمان فیلم">
+            <span class="time" id="timeDur">0:00</span>
+          </div>
+          <div class="ctrl-row">
+            <button class="icon-btn" id="playBtn" aria-label="پخش یا مکث">
+              <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="pauseIcon" viewBox="0 0 24 24" class="hidden"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+            </button>
+            <button class="icon-btn" id="backBtn" aria-label="ده ثانیه عقب">۱۰−</button>
+            <button class="icon-btn" id="fwdBtn" aria-label="ده ثانیه جلو">۱۰+</button>
+            <button class="icon-btn" id="muteBtn" aria-label="بی‌صدا">
+              <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+            </button>
+            <div class="ctrl-spacer"></div>
+            <select class="field" id="rateSel" aria-label="سرعت پخش">
+              <option value="0.75">۰٫۷۵×</option>
+              <option value="1" selected>۱×</option>
+              <option value="1.25">۱٫۲۵×</option>
+              <option value="1.5">۱٫۵×</option>
+              <option value="2">۲×</option>
+            </select>
+            <button class="icon-btn active" id="ccBtn" aria-label="زیرنویس">CC</button>
+            <button class="icon-btn" id="fsBtn" aria-label="تمام‌صفحه">
+              <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="player-status hidden" id="playerStatus" role="status"></div>
+
+      <div class="reaction-row" id="reactionRow">
+        <span class="lbl">واکنش بفرست:</span>
+      </div>
+
+      <section class="sub-bar">
+        <h3>زیرنویس</h3>
+        <div class="sub-status" id="subStatus">هنوز فیلمی لود نشده.</div>
+        <div class="sub-tools">
+          <select class="field hidden" id="trackSel" aria-label="انتخاب ترک زیرنویس داخلی"></select>
+          <button class="btn ghost small" id="extractBtn">استخراج زیرنویس داخلی فیلم</button>
+          <button class="btn ghost small" id="srtFileBtn">فایل زیرنویس SRT/VTT</button>
+          <button class="btn ghost small" id="srtUrlBtn">لینک زیرنویس</button>
+          <input type="file" id="srtFile" accept=".srt,.vtt,.ass,.ssa,text/plain" class="hidden">
+        </div>
+        <div class="sub-url-row hidden" id="subUrlRow">
+          <input class="field ltr" id="subUrl" type="url" dir="ltr" placeholder="https://…/subtitle.srt">
+          <button class="btn small" id="subUrlLoad">لود کن</button>
+        </div>
+        <div class="sub-tools">
+          <span style="font-size:13px;color:var(--muted)">اندازه متن:</span>
+          <button class="icon-btn" id="subSmaller" aria-label="کوچک‌تر">A−</button>
+          <button class="icon-btn" id="subBigger" aria-label="بزرگ‌تر">A+</button>
+          <span style="font-size:13px;color:var(--muted);margin-right:10px">همگام‌سازی زیرنویس:</span>
+          <button class="icon-btn" id="subEarlier" aria-label="زیرنویس زودتر">۰٫۵−</button>
+          <span id="subOffsetLbl" style="font-size:13px;min-width:44px;text-align:center">۰ ثانیه</span>
+          <button class="icon-btn" id="subLater" aria-label="زیرنویس دیرتر">۰٫۵+</button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side">
+      <section class="panel">
+        <h3>توی اتاق</h3>
+        <div class="people">
+          <div class="person" id="mePerson">
+            <div class="avatar" id="meAvatar">؟</div>
+            <div class="who"><span id="meNameLbl">تو</span><small id="meState">—</small></div>
+          </div>
+          <div class="person hidden" id="partnerPerson">
+            <div class="avatar" id="partnerAvatar">؟</div>
+            <div class="who"><span id="partnerNameLbl">نفر دوم</span><small id="partnerState">—</small></div>
+          </div>
+        </div>
+        <div style="height:14px"></div>
+        <button class="ptt" id="pttBtn">
+          <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+          <span>نگه دار و حرف بزن<small id="pttHint">دکمه رو نگه داری صدات می‌ره برای نفر دوم</small></span>
+        </button>
+      </section>
+
+      <section class="panel">
+        <h3>چت</h3>
+        <div class="chat-log" id="chatLog"></div>
+        <div class="emoji-picker hidden" id="emojiPicker"></div>
+        <div class="chat-input-row">
+          <button class="icon-btn" id="emojiBtn" aria-label="ایموجی" style="font-size:20px">😊</button>
+          <input class="field" id="chatInput" type="text" placeholder="یه چیزی بنویس…" maxlength="500" autocomplete="off">
+          <button class="btn small" id="chatSend" style="min-height:46px">بفرست</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<!-- ================= GitHub help ================= -->
+<div class="modal-back hidden" id="ghModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ghTitle">
+    <h2 id="ghTitle">انتشار روی GitHub Pages</h2>
+    <p>این سایت فقط یک فایل <code>index.html</code> است و هیچ سروری لازم ندارد؛ فیلم مستقیم از لینک خودش پخش می‌شود و پلی/استپ، چت، ایموجی و صدا مستقیم بین مرورگر دو نفر رد و بدل می‌شود.</p>
+    <ol>
+      <li>در گیت‌هاب یک ریپوی جدید بساز (مثلاً <code>cinema-duo</code>).</li>
+      <li>فایل <code>index.html</code> همین پروژه را در ریپو آپلود کن (Add file ← Upload files).</li>
+      <li>برو به <code>Settings ← Pages</code> و در بخش Branch گزینه <code>main</code> و پوشه <code>/ (root)</code> را انتخاب و Save کن.</li>
+      <li>بعد از یک دو دقیقه، لینک عمومی سایتت آماده است؛ همان را برای نفر دوم بفرست و با کد اتاق وارد شوید.</li>
+    </ol>
+    <p>نکته MKV: مرورگر موبایل MKV را مستقیم پخش نمی‌کند، پس پلیر فیلم MKV با تصویر H.264 یا H.265 ‏(HEVC) و صدای AAC را داخل خود مرورگر تکه‌تکه به MP4 تبدیل و پخش می‌کند و زیرنویس فارسی SoftSub را هم از همان تکه‌ها درمی‌آورد؛ به شرطی که سرور فیلم اجازه خواندن از مرورگر (CORS) و دانلود تکه‌ای (Range) بدهد. اگر نداد، پخش مستقیم امتحان می‌شود و برای زیرنویس هم فایل یا لینک SRT/VTT جدا می‌توانی بدهی.</p>
+    <button class="btn block" id="ghClose">فهمیدم</button>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<audio id="remoteAudio" autoplay></audio>
+
+<script>
+'use strict';
+/* ============================================================
+   سینمای دونفره — بدون سرور اختصاصی
+   فیلم مستقیم از لینک خودش پخش می‌شود؛ همگام‌سازی، چت، ایموجی
+   و صدا با WebRTC مستقیم بین دو مرورگر است (PeerJS فقط برای
+   پیدا کردن همدیگر در شروع اتصال استفاده می‌شود).
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const video = $('video');
+
+const S = {
+  mode: null,            // 'host' | 'guest' | 'solo'
+  myName: 'مهمان',
+  partnerName: null,
+  roomCode: null,
+  videoUrl: null,
+  peer: null, conn: null, partnerId: null,
+  suppressUntil: 0,      // جلوگیری از اکوی همگام‌سازی
+  heartbeat: null,
+  localStream: null, micReady: false, pttHolding: false, callOut: null,
+  partnerPlaying: null,
+};
+
+function toast(text, ms){
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = text;
+  $('toasts').appendChild(t);
+  setTimeout(() => t.remove(), ms || 4200);
+}
+function fmtTime(sec){
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  sec = Math.floor(sec);
+  const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  const mm = h ? String(m).padStart(2,'0') : String(m);
+  return (h ? h+':' : '') + mm + ':' + String(s).padStart(2,'0');
+}
+function faNum(n){ return String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]); }
+function escapeHtml(x){
+  return String(x == null ? '' : x).replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ---------------- Lobby ---------------- */
+function readName(){
+  const n = $('myName').value.trim();
+  S.myName = n || 'مهمان';
+  return S.myName;
+}
+function validUrl(u){
+  try { const x = new URL(u); return x.protocol === 'http:' || x.protocol === 'https:'; }
+  catch(e){ return false; }
+}
+$('createBtn').addEventListener('click', () => {
+  readName();
+  const url = $('videoUrl').value.trim();
+  if (!validUrl(url)){ $('createErr').textContent = 'یه لینک مستقیم معتبر از فیلم بذار عزیزم.'; return; }
+  $('createErr').textContent = '';
+  startHost(url);
+});
+$('joinBtn').addEventListener('click', () => {
+  readName();
+  const code = $('roomCode').value.trim().toUpperCase();
+  if (code.length < 4){ $('joinErr').textContent = 'کد اتاق رو کامل بزن.'; return; }
+  $('joinErr').textContent = '';
+  startGuest(code);
+});
+$('soloBtn').addEventListener('click', () => {
+  readName();
+  const url = $('videoUrl').value.trim();
+  if (!validUrl(url)){ $('createErr').textContent = 'اول لینک فیلم رو توی کادر ساختن اتاق بذار.'; $('videoUrl').focus(); return; }
+  S.mode = 'solo'; S.videoUrl = url;
+  enterRoom();
+  setStatus('', 'حالت تنهایی — بدون اتاق');
+  loadVideo(url);
+  sysMsg('حالت تنهایی فعاله؛ برای دونفره شدن از اول یه اتاق بساز.');
+});
+$('ghHelpBtn').addEventListener('click', () => $('ghModal').classList.remove('hidden'));
+$('ghHelpBtn2').addEventListener('click', () => $('ghModal').classList.remove('hidden'));
+$('ghClose').addEventListener('click', () => $('ghModal').classList.add('hidden'));
+$('ghModal').addEventListener('click', e => { if (e.target === $('ghModal')) $('ghModal').classList.add('hidden'); });
+$('leaveBtn').addEventListener('click', () => location.reload());
+
+function enterRoom(){
+  $('lobby').classList.add('hidden');
+  $('room').classList.remove('hidden');
+  $('meNameLbl').textContent = S.myName + ' (تو)';
+  $('meAvatar').textContent = (S.myName || '؟').trim().charAt(0);
+  $('meState').textContent = S.mode === 'host' ? 'سازنده اتاق' : (S.mode === 'guest' ? 'مهمان اتاق' : 'تنهایی');
+  window.scrollTo(0,0);
+}
+function setStatus(kind, text){
+  const el = $('connStatus');
+  el.className = 'status' + (kind ? ' ' + kind : '');
+  $('connText').textContent = text;
+}
+
+/* ---------------- Peer / room ---------------- */
+const PEER_PREFIX = 'mobin-cinema-duo-v1-';
+function makeCode(){
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let c = '';
+  for (let i = 0; i < 6; i++) c += chars[Math.floor(Math.random()*chars.length)];
+  return c;
+}
+function peerUnavailable(){
+  return typeof Peer === 'undefined';
+}
+function startHost(url){
+  if (peerUnavailable()){ $('createErr').textContent = 'کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و دوباره تلاش کن.'; return; }
+  S.mode = 'host'; S.videoUrl = url;
+  S.roomCode = makeCode();
+  enterRoom();
+  $('codeChip').classList.remove('hidden');
+  $('codeText').textContent = S.roomCode;
+  setStatus('wait', 'در حال ساختن اتاق…');
+  loadVideo(url);
+  sysMsg('اتاق ساخته شد. کد اتاق رو بده به نفر دوم تا بیاد پیشت.');
+
+  S.peer = new Peer(PEER_PREFIX + S.roomCode);
+  S.peer.on('open', () => setStatus('wait', 'منتظر نفر دوم… کد اتاق: ' + S.roomCode));
+  S.peer.on('connection', conn => {
+    if (S.conn && S.conn.open){
+      conn.on('open', () => { conn.send({type:'full'}); setTimeout(() => conn.close(), 400); });
+      return;
+    }
+    bindConn(conn);
+  });
+  S.peer.on('call', handleIncomingCall);
+  S.peer.on('error', err => {
+    if (err.type === 'unavailable-id'){ /* کد تکراری: یکی دیگه بساز */
+      S.roomCode = makeCode();
+      $('codeText').textContent = S.roomCode;
+      S.peer.destroy();
+      S.peer = new Peer(PEER_PREFIX + S.roomCode);
+      S.peer.on('open', () => setStatus('wait', 'منتظر نفر دوم… کد اتاق: ' + S.roomCode));
+      S.peer.on('connection', c => { if (!(S.conn && S.conn.open)) bindConn(c); });
+      S.peer.on('call', handleIncomingCall);
+    } else if (err.type === 'network' || err.type === 'disconnected'){
+      toast('اتصال به سرویس پیدا کردن همدیگه قطع شد؛ خودکار دوباره وصل می‌شم…');
+      setTimeout(() => { try { S.peer.reconnect(); } catch(e){} }, 2000);
+    }
+  });
+  startHeartbeat();
+}
+function startGuest(code){
+  if (peerUnavailable()){ $('joinErr').textContent = 'کتابخانه اتصال لود نشد؛ اینترنت رو چک کن و دوباره تلاش کن.'; return; }
+  S.mode = 'guest'; S.roomCode = code;
+  $('joinBtn').disabled = true;
+  S.peer = new Peer();
+  S.peer.on('open', () => {
+    const conn = S.peer.connect(PEER_PREFIX + code, { metadata:{ name:S.myName }, reliable:true });
+    bindConn(conn);
+    /* اگر اتاق وجود نداشته باشد PeerJS خطای peer-unavailable می‌دهد */
+    setTimeout(() => {
+      if (!S.conn || !S.conn.open){
+        $('joinBtn').disabled = false;
+        if ($('room').classList.contains('hidden'))
+          $('joinErr').textContent = 'اتاقی با این کد پیدا نشد. کد رو چک کن؛ سازنده اتاق باید صفحه‌اش باز باشه.';
+      }
+    }, 9000);
+  });
+  S.peer.on('call', handleIncomingCall);
+  S.peer.on('error', err => {
+    if (err.type === 'peer-unavailable'){
+      $('joinBtn').disabled = false;
+      $('joinErr').textContent = 'اتاقی با این کد پیدا نشد. کد رو چک کن؛ سازنده اتاق باید صفحه‌اش باز باشه.';
+    } else if (err.type === 'network' || err.type === 'disconnected'){
+      setTimeout(() => { try { S.peer.reconnect(); } catch(e){} }, 2000);
+    }
+  });
+}
+function bindConn(conn){
+  S.conn = conn;
+  S.partnerId = conn.peer;
+  conn.on('open', () => {
+    if (S.mode === 'guest'){
+      enterRoom();
+      $('codeChip').classList.remove('hidden');
+      $('codeText').textContent = S.roomCode;
+      setStatus('wait', 'وصل شدی؛ در حال گرفتن فیلم…');
+      conn.send({ type:'hello', name:S.myName });
+    } else {
+      conn.send({ type:'init', name:S.myName, videoUrl:S.videoUrl,
+                  state: currentState() });
+      sendAllCues();
+    }
+  });
+  conn.on('data', onData);
+  conn.on('close', () => {
+    setStatus('wait', S.mode === 'host' ? 'نفر دوم رفت؛ منتظر برگشتنش…' : 'اتصال قطع شد');
+    sysMsg((S.partnerName || 'نفر دوم') + ' از اتاق رفت.');
+    $('partnerPerson').classList.add('hidden');
+    S.partnerName = null; S.partnerPlaying = null;
+    if (S.conn === conn) S.conn = null;
+  });
+  conn.on('error', () => toast('یه خطا توی اتصال پیش اومد.'));
+}
+function send(msg){
+  if (S.conn && S.conn.open) S.conn.send(msg);
+}
+function onData(msg){
+  if (!msg || !msg.type) return;
+  switch (msg.type){
+    case 'hello':
+      S.partnerName = msg.name || 'نفر دوم';
+      showPartner();
+      setStatus('on', S.partnerName + ' اومد تو اتاق');
+      sysMsg(S.partnerName + ' به اتاق پیوست. فیلم رو با هم ببینید!');
+      toast(S.partnerName + ' اومد تو اتاق');
+      break;
+    case 'init':
+      S.partnerName = msg.name || 'نفر دوم';
+      S.videoUrl = msg.videoUrl;
+      showPartner();
+      setStatus('on', 'به اتاق ' + S.partnerName + ' وصل شدی');
+      sysMsg('به اتاق پیوستی. پلی و استپ هر دو نفر همگامه.');
+      loadVideo(msg.videoUrl);
+      if (msg.state) setTimeout(() => applyRemoteState(msg.state, false), 600);
+      break;
+    case 'full':
+      toast('این اتاق پره؛ دونفره‌ست و نفر دومش اومده.');
+      setStatus('', 'اتاق پر بود');
+      break;
+    case 'state':
+      applyRemoteState(msg, !!msg.heartbeat);
+      break;
+    case 'chat':
+      addMsg(msg.text, false, msg.name || S.partnerName);
+      break;
+    case 'emoji':
+      floatEmoji(msg.emoji);
+      break;
+    case 'mic':
+      $('partnerPerson').classList.toggle('speaking', !!msg.on);
+      if (msg.on) $('partnerState').textContent = 'داره حرف می‌زنه…';
+      else updatePartnerState();
+      break;
+    case 'cues':
+      mergeCues(msg.cues || [], true);
+      break;
+  }
+}
+function showPartner(){
+  $('partnerPerson').classList.remove('hidden');
+  $('partnerNameLbl').textContent = S.partnerName || 'نفر دوم';
+  $('partnerAvatar').textContent = (S.partnerName || '؟').trim().charAt(0);
+  updatePartnerState();
+}
+function updatePartnerState(){
+  if (!S.partnerName) return;
+  $('partnerState').textContent =
+    S.partnerPlaying === null ? 'متصل' :
+    S.partnerPlaying ? 'داره فیلم رو می‌بینه' : 'فیلم رو نگه داشته';
+}
+$('copyCodeBtn').addEventListener('click', async () => {
+  const code = S.roomCode || '';
+  try { await navigator.clipboard.writeText(code); toast('کد اتاق کپی شد: ' + code); }
+  catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = code; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); ta.remove();
+    toast('کد اتاق کپی شد: ' + code);
+  }
+});
+
+/* ---------------- Sync ---------------- */
+function currentState(){
+  return { playing: !video.paused && !video.ended,
+           time: video.currentTime || 0,
+           rate: video.playbackRate || 1,
+           ts: Date.now() };
+}
+function broadcastState(action){
+  if (S.mode === 'solo' || !S.conn || !S.conn.open) return;
+  if (Date.now() < S.suppressUntil) return;
+  const st = currentState();
+  send(Object.assign({ type:'state', action:action || '' }, st));
+}
+function applyRemoteState(msg, isHeartbeat){
+  S.partnerPlaying = !!msg.playing;
+  updatePartnerState();
+  const drift = msg.playing ? Math.max(0, (Date.now() - (msg.ts || Date.now()))/1000) : 0;
+  const target = (msg.time || 0) + drift * (msg.rate || 1);
+  const threshold = isHeartbeat ? 1.6 : 0.7;
+  S.suppressUntil = Date.now() + 900;
+  if (msg.rate && Math.abs(video.playbackRate - msg.rate) > 0.01){
+    video.playbackRate = msg.rate;
+    $('rateSel').value = String(msg.rate);
+  }
+  if (isFinite(target) && Math.abs(video.currentTime - target) > threshold && video.readyState >= 1){
+    video.currentTime = target;
+  }
+  if (msg.playing && video.paused){
+    video.play().then(() => $('bigPlay').classList.add('hidden')).catch(() => {
+      $('bigPlayText').textContent = (S.partnerName || 'نفر دوم') + ' فیلم رو پلی کرد؛ برای همگام شدن بزن';
+      $('bigPlay').classList.remove('hidden');
+    });
+  } else if (!msg.playing && !video.paused){
+    video.pause();
+  }
+  if (!isHeartbeat && msg.action){
+    const who = S.partnerName || 'نفر دوم';
+    if (msg.action === 'play') sysMsg(who + ' فیلم رو پلی کرد.');
+    else if (msg.action === 'pause') sysMsg(who + ' فیلم رو نگه داشت.');
+    else if (msg.action === 'seek') sysMsg(who + ' فیلم رو برد به ' + fmtTime(target) + '.');
+  }
+}
+function startHeartbeat(){
+  if (S.heartbeat) return;
+  S.heartbeat = setInterval(() => {
+    if (S.mode === 'host' && S.conn && S.conn.open)
+      send(Object.assign({ type:'state', heartbeat:true }, currentState()));
+  }, 3000);
+}
+
+/* ---------------- Player ---------------- */
+function isMkvUrl(url){ return /\.mkv(\?|#|$)/i.test(url || ''); }
+function mediaSourceCtor(){
+  return window.MediaSource || window.ManagedMediaSource || null;
+}
+function loadVideo(url){
+  TX.fellBack = false;
+  TX.pendingSeek = null;
+  TX.candidates = []; TX.candidateIdx = 0;
+  lastVideoCodec = null;
+  stopTransmux();
+  clearMkvHeadCache();
+  resetSubtitlesForNewVideo(url);
+  if (isMkvUrl(url) && mediaSourceCtor()){
+    /* مرورگر موبایل MKV را مستقیم decode نمی‌کند (تصویر سیاه و بی‌صدا)؛
+       داخل خود مرورگر به MP4 تبدیلش می‌کنیم و با MediaSource پخش می‌کنیم. */
+    $('bigPlayText').textContent = 'در حال آماده‌سازی پلیر MKV…';
+    $('bigPlay').classList.remove('hidden');
+    startTransmux(url);
+  } else {
+    loadDirect(url);
+  }
+}
+function loadDirect(url){
+  video.removeAttribute('src');
+  video.src = url;
+  video.load();
+  $('bigPlayText').textContent = 'برای شروع پخش بزن';
+  $('bigPlay').classList.remove('hidden');
+  if (!isMkvUrl(url)) setPlayerStatus('');
+  else ensureSubsAround(video.currentTime || 0, true);
+}
+video.addEventListener('loadedmetadata', () => {
+  $('timeDur').textContent = fmtTime(video.duration);
+  updateSeekUI();
+});
+video.addEventListener('error', () => {
+  if (!video.src) return;
+  const err = video.error;
+  if ((TX.active || TX.starting) && S.videoUrl && !TX.fellBack){
+    retryNextCandidate(S.videoUrl, TX.vKind === 'hevc'
+      ? hevcUnsupportedHtml()
+      : 'پخش داخلی MKV روی این مرورگر جواب نداد (خطای مدیا ' +
+        faNum(err ? err.code : '?') + ').');
+    return;
+  }
+  if (lastVideoCodec === 'V_MPEGH/ISO/HEVC'){
+    toast('تصویر H.265 این فایل روی این مرورگر decode نمی‌شه.', 8000);
+    setPlayerStatus(hevcUnsupportedHtml());
+    $('bigPlayText').textContent = 'این مرورگر H.265 رو پخش نمی‌کنه؛ توی کروم بازش کن';
+    $('bigPlay').classList.remove('hidden');
+    return;
+  }
+  const why = err && err.code === 4
+    ? 'مرورگرت این فرمت/کدک رو پشتیبانی نمی‌کنه. برای MKV بهترین حالت تصویر H.264 یا H.265 و صدای AAC هست.'
+    : 'یا لینک مستقیم نیست، یا سرور فیلم اجازه پخش نمی‌ده.';
+  toast('فیلم پخش نشد. ' + why, 8000);
+  setPlayerStatus('<b>فیلم پخش نشد.</b> ' + why);
+  $('bigPlayText').textContent = 'فیلم لود نشد؛ لینک یا کدک رو چک کن';
+  $('bigPlay').classList.remove('hidden');
+});
+video.addEventListener('seeking', () => { onTransmuxSeeking(video.currentTime); });
+/* اگر پخش مستقیم سیاه/بی‌صدا ماند، روشن بگو و برای MKV راه داخلی را امتحان کن */
+let blackCheckTimer = null;
+video.addEventListener('playing', () => {
+  if (TX.fellBack && video.videoWidth) setPlayerStatus('');
+  clearTimeout(blackCheckTimer);
+  blackCheckTimer = setTimeout(() => {
+    if (video.paused || TX.active) return;
+    if (!video.videoWidth){
+      if (isMkvUrl(S.videoUrl) && mediaSourceCtor() && !TX.fellBack){
+        setPlayerStatus('پخش مستقیم MKV تصویر نداد؛ دارم با تبدیل داخلی مرورگر پخشش می‌کنم…');
+        const at = video.currentTime || 0;
+        startTransmux(S.videoUrl, at);
+      } else if (lastVideoCodec === 'V_MPEGH/ISO/HEVC') {
+        setPlayerStatus(hevcUnsupportedHtml());
+        toast('تصویر H.265 این فایل روی این مرورگر decode نمی‌شه.', 7000);
+      } else {
+        setPlayerStatus('<b>تصویر نمیاد:</b> مرورگرت کدک تصویر این فایل رو decode نمی‌کنه. نسخه H.264 + AAC (MP4 یا MKV) روی گوشی مطمئن‌تر پخش می‌شه.');
+        toast('تصویر این فایل روی مرورگرت decode نمی‌شه.', 7000);
+      }
+    }
+  }, 3500);
+});
+video.addEventListener('play', () => {
+  $('playIcon').classList.add('hidden');
+  $('pauseIcon').classList.remove('hidden');
+  $('bigPlay').classList.add('hidden');
+  $('meState').textContent = 'داری فیلم رو می‌بینی';
+  broadcastState('play');
+});
+video.addEventListener('pause', () => {
+  $('playIcon').classList.remove('hidden');
+  $('pauseIcon').classList.add('hidden');
+  $('meState').textContent = 'فیلم رو نگه داشتی';
+  if (!video.ended) broadcastState('pause');
+});
+video.addEventListener('seeked', () => { broadcastState('seek'); ensureSubsAround(video.currentTime); });
+video.addEventListener('ratechange', () => broadcastState(''));
+video.addEventListener('timeupdate', () => {
+  updateSeekUI();
+  renderSubtitle();
+  ensureSubsAround(video.currentTime);
+});
+function updateSeekUI(){
+  $('timeNow').textContent = fmtTime(video.currentTime);
+  if (video.duration && isFinite(video.duration)){
+    const p = video.currentTime / video.duration;
+    const seek = $('seek');
+    if (document.activeElement !== seek) seek.value = Math.round(p * 1000);
+    seek.style.setProperty('--fill', (p*100) + '%');
+  }
+}
+$('playBtn').addEventListener('click', togglePlay);
+$('bigPlay').addEventListener('click', togglePlay);
+video.addEventListener('click', togglePlay);
+function togglePlay(){
+  if (video.paused) video.play().catch(() => toast('پخش شروع نشد؛ یه بار دیگه بزن.'));
+  else video.pause();
+}
+$('backBtn').addEventListener('click', () => { video.currentTime = Math.max(0, video.currentTime - 10); });
+$('fwdBtn').addEventListener('click', () => { video.currentTime = Math.min(video.duration || 1e9, video.currentTime + 10); });
+$('muteBtn').addEventListener('click', () => {
+  video.muted = !video.muted;
+  $('muteBtn').classList.toggle('active', video.muted);
+});
+$('rateSel').addEventListener('change', e => { video.playbackRate = parseFloat(e.target.value); });
+$('fsBtn').addEventListener('click', () => {
+  const wrap = $('videoWrap');
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (wrap.requestFullscreen) wrap.requestFullscreen();
+  else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+});
+let seekWasPlaying = false;
+$('seek').addEventListener('input', e => {
+  if (!video.duration) return;
+  const t = (e.target.value / 1000) * video.duration;
+  $('timeNow').textContent = fmtTime(t);
+  e.target.style.setProperty('--fill', (e.target.value/10) + '%');
+});
+$('seek').addEventListener('change', e => {
+  if (!video.duration) return;
+  video.currentTime = (e.target.value / 1000) * video.duration;
+});
+document.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+  if ($('room').classList.contains('hidden')) return;
+  if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+  else if (e.code === 'ArrowRight') video.currentTime += 10;
+  else if (e.code === 'ArrowLeft') video.currentTime -= 10;
+});
+
+/* ---------------- Chat & emoji ---------------- */
+function addMsg(text, mine, from){
+  const log = $('chatLog');
+  const d = document.createElement('div');
+  d.className = 'msg' + (mine ? ' mine' : '');
+  if (!mine && from){
+    const f = document.createElement('span');
+    f.className = 'from'; f.textContent = from;
+    d.appendChild(f);
+  }
+  d.appendChild(document.createTextNode(text));
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+function sysMsg(text){
+  const log = $('chatLog');
+  const d = document.createElement('div');
+  d.className = 'msg sys'; d.textContent = text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+function sendChat(){
+  const input = $('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  addMsg(text, true);
+  if (S.mode !== 'solo') send({ type:'chat', text:text, name:S.myName });
+  else sysMsg('حالت تنهایی؛ کسی نیست پیامت رو ببینه.');
+}
+$('chatSend').addEventListener('click', sendChat);
+$('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+
+const REACTIONS = ['😂','❤️','😱','😢','🔥','👏','🍿','😍'];
+REACTIONS.forEach(e => {
+  const b = document.createElement('button');
+  b.className = 'react-btn'; b.textContent = e;
+  b.setAttribute('aria-label', 'واکنش ' + e);
+  b.addEventListener('click', () => {
+    floatEmoji(e);
+    if (S.mode !== 'solo') send({ type:'emoji', emoji:e });
+  });
+  $('reactionRow').appendChild(b);
+});
+function floatEmoji(e){
+  const layer = $('reactionsLayer');
+  const s = document.createElement('span');
+  s.className = 'float-emoji';
+  s.textContent = e;
+  s.style.right = (6 + Math.random()*70) + '%';
+  layer.appendChild(s);
+  setTimeout(() => s.remove(), 2700);
+}
+const PICKER = ['😀','😂','🥰','😍','😘','😎','🤔','😴','😱','😢','😭','😡','🥺','🙈','👍','👏','🙏','🔥','❤️','💔','🍿','🎬','⭐','💯'];
+PICKER.forEach(e => {
+  const b = document.createElement('button');
+  b.textContent = e;
+  b.addEventListener('click', () => { $('chatInput').value += e; $('chatInput').focus(); });
+  $('emojiPicker').appendChild(b);
+});
+$('emojiBtn').addEventListener('click', () => $('emojiPicker').classList.toggle('hidden'));
+
+/* ---------------- Push-to-talk voice ---------------- */
+async function ensureMic(){
+  if (S.localStream) return true;
+  try {
+    S.localStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation:true, noiseSuppression:true }, video:false });
+    S.localStream.getAudioTracks().forEach(t => t.enabled = false);
+    S.micReady = true;
+    startVoiceCall();
+    return true;
+  } catch(e){
+    toast('دسترسی به میکروفون داده نشد؛ از تنظیمات مرورگر اجازه‌اش رو بده.', 6000);
+    return false;
+  }
+}
+function startVoiceCall(){
+  if (!S.peer || !S.partnerId || !S.localStream || S.callOut) return;
+  if (!S.conn || !S.conn.open) return;
+  const call = S.peer.call(S.partnerId, S.localStream);
+  if (!call) return;
+  S.callOut = call;
+  call.on('stream', stream => { $('remoteAudio').srcObject = stream; });
+  call.on('close', () => { if (S.callOut === call) S.callOut = null; });
+  call.on('error', () => { if (S.callOut === call) S.callOut = null; });
+}
+function handleIncomingCall(call){
+  S.partnerId = call.peer;
+  call.answer(S.localStream || undefined);
+  call.on('stream', stream => { $('remoteAudio').srcObject = stream; });
+}
+async function pttDown(e){
+  e.preventDefault();
+  if (S.pttHolding) return;
+  if (S.mode === 'solo'){ toast('حالت تنهایی صدا جایی نمی‌ره؛ اول یه اتاق بساز.'); return; }
+  if (!S.conn || !S.conn.open){ toast('هنوز نفر دوم نیومده تو اتاق.'); return; }
+  const ok = await ensureMic();
+  if (!ok) return;
+  S.pttHolding = true;
+  S.localStream.getAudioTracks().forEach(t => t.enabled = true);
+  $('pttBtn').classList.add('holding');
+  $('pttHint').textContent = 'صدات داره می‌ره… رها کنی قطع می‌شه';
+  $('mePerson').classList.add('speaking');
+  send({ type:'mic', on:true });
+}
+function pttUp(){
+  if (!S.pttHolding) return;
+  S.pttHolding = false;
+  if (S.localStream) S.localStream.getAudioTracks().forEach(t => t.enabled = false);
+  $('pttBtn').classList.remove('holding');
+  $('pttHint').textContent = 'دکمه رو نگه داری صدات می‌ره برای نفر دوم';
+  $('mePerson').classList.remove('speaking');
+  send({ type:'mic', on:false });
+}
+const ptt = $('pttBtn');
+ptt.addEventListener('pointerdown', pttDown);
+ptt.addEventListener('pointerup', pttUp);
+ptt.addEventListener('pointerleave', pttUp);
+ptt.addEventListener('pointercancel', pttUp);
+ptt.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ============================================================
+   زیرنویس: استخراج SoftSub از داخل MKV با دانلود تکه‌ای (Range)
+   فقط تکه‌های لازم فایل خوانده می‌شود، نه کل فیلم.
+   ============================================================ */
+const SUB = {
+  enabled: true, offset: 0, sizePx: (window.innerWidth < 640 ? 17 : 22),
+  cues: [], cueKeys: new Set(), dirty: false, source: 'none', // internal|external|partner
+  tracks: [], selectedTrack: null, clusters: [], fetched: new Set(), fetching: new Set(),
+  fileSize: null, segmentStart: 0, timestampScale: 1000000,
+  seqPos: null, seqLastTimeMs: -1, seqScanning: false, seqDone: false,
+  extracting: false, gen: 0, rangeOk: true, lastShown: '', extractSeparate: false,
+};
+const TEXT_CODECS = ['S_TEXT/UTF8','S_TEXT/ASS','S_TEXT/SSA','S_ASS','S_SSA'];
+const ID = { EBML:0x1A45DFA3, Segment:0x18538067, SeekHead:0x114D9B74, Seek:0x4DBB,
+  SeekID:0x53AB, SeekPosition:0x53AC, Info:0x1549A966, TimestampScale:0x2AD7B1,
+  Duration:0x4489,
+  Tracks:0x1654AE6B, TrackEntry:0xAE, TrackNumber:0xD7, TrackType:0x83, CodecID:0x86,
+  CodecPrivate:0x63A2, CodecDelay:0x56AA,
+  Video:0xE0, PixelWidth:0xB0, PixelHeight:0xBA,
+  DisplayWidth:0x54B0, DisplayHeight:0x54BA,
+  Audio:0xE1, SamplingFrequency:0xB5, OutputSamplingFrequency:0x78B5,
+  Channels:0x9F, BitDepth:0x6264,
+  Language:0x22B59C, LanguageIETF:0x22B59D, Name:0x536E, DefaultDuration:0x23E383,
+  FlagDefault:0x88, Cluster:0x1F43B675, Timestamp:0xE7, SimpleBlock:0xA3,
+  BlockGroup:0xA0, Block:0xA1, BlockDuration:0x9B, ReferenceBlock:0xFA,
+  Cues:0x1C53BB6B,
+  CuePoint:0xBB, CueTime:0xB3, CueTrackPositions:0xB7, CueClusterPosition:0xF1,
+  Void:0xEC, CRC:0xBF };
+const TOP_LEVEL = new Set([ID.Cluster, ID.Cues, ID.Tracks, ID.Info, ID.SeekHead,
+  0x1941A469, 0x1254C367, 0x1043A770]); // Attachments, Tags, Chapters
+
+function subStatus(html){ $('subStatus').innerHTML = html; }
+function resetSubtitlesForNewVideo(url){
+  SUB.gen++;
+  SUB.cues = []; SUB.cueKeys.clear(); SUB.source = 'none';
+  SUB.tracks = []; SUB.selectedTrack = null; SUB.clusters = [];
+  SUB.fetched.clear(); SUB.fetching.clear();
+  SUB.fileSize = null; SUB.seqPos = null; SUB.seqLastTimeMs = -1;
+  SUB.seqDone = false; SUB.extracting = false; SUB.rangeOk = true;
+  SUB.extractSeparate = false;
+  $('trackSel').classList.add('hidden');
+  $('subOverlay').classList.add('hidden');
+  if (/\.mkv(\?|#|$)/i.test(url)){
+    subStatus('در حال بررسی زیرنویس داخلی فیلم…');
+    startExtraction(url);
+  } else {
+    subStatus('این فیلم MKV نیست؛ اگه زیرنویس جدا داری، فایل یا لینک <b>SRT/VTT</b> رو بده. برای فیلم MKV با SoftSub، زیرنویس داخلی خودکار استخراج می‌شه.');
+  }
+}
+
+/* ---- EBML primitives ---- */
+function vintLen(b){
+  if (b === 0) return 0;
+  let n = 1, mask = 0x80;
+  while (!(b & mask)){ n++; mask >>= 1; }
+  return n;
+}
+function readId(buf, pos){
+  if (pos >= buf.length) return null;
+  const len = vintLen(buf[pos]);
+  if (!len || len > 4 || pos + len > buf.length) return null;
+  let id = 0;
+  for (let i = 0; i < len; i++) id = id * 256 + buf[pos+i];
+  return { id, len };
+}
+function readSize(buf, pos){
+  if (pos >= buf.length) return null;
+  const len = vintLen(buf[pos]);
+  if (!len || len > 8 || pos + len > buf.length) return null;
+  let val = buf[pos] & (0xFF >> len);
+  let unknown = (val === (0xFF >> len));
+  for (let i = 1; i < len; i++){
+    val = val * 256 + buf[pos+i];
+    if (buf[pos+i] !== 0xFF) unknown = false;
+  }
+  return { size: unknown ? -1 : val, len };
+}
+function readHeader(buf, pos){
+  const a = readId(buf, pos); if (!a) return null;
+  const b = readSize(buf, pos + a.len); if (!b) return null;
+  return { id: a.id, size: b.size, headerLen: a.len + b.len,
+           dataStart: pos + a.len + b.len,
+           dataEnd: b.size < 0 ? -1 : pos + a.len + b.len + b.size };
+}
+function readUint(buf, pos, len){
+  let v = 0;
+  for (let i = 0; i < len; i++) v = v * 256 + buf[pos+i];
+  return v;
+}
+const utf8 = new TextDecoder('utf-8');
+function readStr(buf, pos, len){
+  return utf8.decode(buf.subarray(pos, pos + len)).replace(/\0+$/,'');
+}
+
+/* ---- Range fetching ---- */
+async function fetchRange(url, start, end){
+  const res = await fetch(url, { headers: { Range: 'bytes=' + start + '-' + end } });
+  if (res.status === 206){
+    const cr = res.headers.get('Content-Range') || '';
+    const m = cr.match(/\/(\d+)\s*$/);
+    if (m) SUB.fileSize = parseInt(m[1], 10);
+    return new Uint8Array(await res.arrayBuffer());
+  }
+  if (res.status === 200){
+    /* سرور Range را نادیده گرفت؛ فقط تکه لازم را می‌خوانیم و قطع می‌کنیم */
+    SUB.rangeOk = false;
+    const total = parseInt(res.headers.get('Content-Length') || '0', 10);
+    if (total) SUB.fileSize = total;
+    const want = end - start + 1;
+    if (start > 0) throw new Error('range-unsupported');
+    const reader = res.body.getReader();
+    const chunks = []; let got = 0;
+    while (got < want){
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value); got += value.length;
+    }
+    try { await reader.cancel(); } catch(e){}
+    const out = new Uint8Array(Math.min(got, want));
+    let off = 0;
+    for (const c of chunks){
+      const take = Math.min(c.length, out.length - off);
+      out.set(c.subarray(0, take), off); off += take;
+      if (off >= out.length) break;
+    }
+    return out;
+  }
+  throw new Error('http-' + res.status);
+}
+async function fetchElement(url, absPos, cap){
+  cap = cap || 67108864;
+  let buf = await fetchRange(url, absPos, absPos + 131071);
+  const h = readHeader(buf, 0);
+  if (!h) throw new Error('bad-element');
+  if (h.size < 0) return { buf, header: h, absPos };
+  const total = h.headerLen + h.size;
+  if (total > cap) throw new Error('element-too-big');
+  if (total > buf.length) buf = await fetchRange(url, absPos, absPos + total - 1);
+  return { buf: buf.subarray(0, total), header: h, absPos };
+}
+
+/* ---- Parsing head / tracks / cues ---- */
+function parseSeekHead(buf, start, end, segmentStart){
+  const out = {};
+  let pos = start;
+  while (pos < end){
+    const h = readHeader(buf, pos); if (!h || h.dataEnd > end) break;
+    if (h.id === ID.Seek){
+      let sid = null, spos = null, p = h.dataStart;
+      while (p < h.dataEnd){
+        const c = readHeader(buf, p); if (!c || c.dataEnd > h.dataEnd) break;
+        if (c.id === ID.SeekID){
+          let v = 0;
+          for (let i = 0; i < c.size; i++) v = v * 256 + buf[c.dataStart+i];
+          sid = v;
+        } else if (c.id === ID.SeekPosition){
+          spos = readUint(buf, c.dataStart, c.size);
+        }
+        p = c.dataEnd;
+      }
+      if (sid !== null && spos !== null) out[sid] = segmentStart + spos;
+    }
+    pos = h.dataEnd;
+  }
+  return out;
+}
+function readFloat(buf, pos, len){
+  const dv = new DataView(buf.buffer, buf.byteOffset + pos, len);
+  if (len === 4) return dv.getFloat32(0);
+  if (len === 8) return dv.getFloat64(0);
+  return 0;
+}
+function parseInfo(buf, start, end){
+  const info = { timestampScale: null, durationMs: null };
+  let pos = start;
+  while (pos < end){
+    const h = readHeader(buf, pos); if (!h || h.dataEnd > end) break;
+    if (h.id === ID.TimestampScale){
+      info.timestampScale = readUint(buf, h.dataStart, h.size) || 1000000;
+      SUB.timestampScale = info.timestampScale;
+    } else if (h.id === ID.Duration){
+      info.durationTicks = readFloat(buf, h.dataStart, h.size);
+    }
+    pos = h.dataEnd;
+  }
+  if (info.durationTicks)
+    info.durationMs = info.durationTicks * (info.timestampScale || SUB.timestampScale || 1000000) / 1e6;
+  return info;
+}
+function parseTracks(buf, start, end){
+  const tracks = [];
+  let pos = start;
+  while (pos < end){
+    const h = readHeader(buf, pos); if (!h || h.dataEnd > end) break;
+    if (h.id === ID.TrackEntry){
+      const t = { number:null, type:null, codec:'', language:'', name:'',
+                  defaultDuration:null, flagDefault:false, codecPrivate:null,
+                  codecDelay:0, width:0, height:0, displayWidth:0, displayHeight:0,
+                  sampleRate:0, channels:0, bitDepth:16 };
+      let p = h.dataStart;
+      while (p < h.dataEnd){
+        const c = readHeader(buf, p); if (!c || c.dataEnd > h.dataEnd) break;
+        if (c.id === ID.TrackNumber) t.number = readUint(buf, c.dataStart, c.size);
+        else if (c.id === ID.TrackType) t.type = readUint(buf, c.dataStart, c.size);
+        else if (c.id === ID.CodecID) t.codec = readStr(buf, c.dataStart, c.size).trim().toUpperCase();
+        else if (c.id === ID.CodecPrivate) t.codecPrivate = buf.slice(c.dataStart, c.dataEnd);
+        else if (c.id === ID.CodecDelay) t.codecDelay = readUint(buf, c.dataStart, c.size);
+        else if (c.id === ID.Language) t.language = readStr(buf, c.dataStart, c.size);
+        else if (c.id === ID.LanguageIETF && !t.language) t.language = readStr(buf, c.dataStart, c.size);
+        else if (c.id === ID.Name) t.name = readStr(buf, c.dataStart, c.size);
+        else if (c.id === ID.DefaultDuration) t.defaultDuration = readUint(buf, c.dataStart, c.size);
+        else if (c.id === ID.FlagDefault) t.flagDefault = readUint(buf, c.dataStart, c.size) === 1;
+        else if (c.id === ID.Video){
+          let q = c.dataStart;
+          while (q < c.dataEnd){
+            const d = readHeader(buf, q); if (!d || d.dataEnd > c.dataEnd) break;
+            if (d.id === ID.PixelWidth) t.width = readUint(buf, d.dataStart, d.size);
+            else if (d.id === ID.PixelHeight) t.height = readUint(buf, d.dataStart, d.size);
+            else if (d.id === ID.DisplayWidth) t.displayWidth = readUint(buf, d.dataStart, d.size);
+            else if (d.id === ID.DisplayHeight) t.displayHeight = readUint(buf, d.dataStart, d.size);
+            q = d.dataEnd;
+          }
+        } else if (c.id === ID.Audio){
+          let q = c.dataStart;
+          while (q < c.dataEnd){
+            const d = readHeader(buf, q); if (!d || d.dataEnd > c.dataEnd) break;
+            if (d.id === ID.SamplingFrequency) t.sampleRate = readFloat(buf, d.dataStart, d.size);
+            else if (d.id === ID.OutputSamplingFrequency && !t.sampleRate)
+              t.sampleRate = readFloat(buf, d.dataStart, d.size);
+            else if (d.id === ID.Channels) t.channels = readUint(buf, d.dataStart, d.size);
+            else if (d.id === ID.BitDepth) t.bitDepth = readUint(buf, d.dataStart, d.size);
+            q = d.dataEnd;
+          }
+        }
+        p = c.dataEnd;
+      }
+      /* بعضی فایل‌ها TrackType را نمی‌نویسند یا اشتباه می‌نویسند؛
+         پیشوند CodecID (‏V_/A_/S_) مرجع مطمئن‌تری برای نوع ترک است. */
+      if (/^V_/.test(t.codec)) t.type = 1;
+      else if (/^A_/.test(t.codec)) t.type = 2;
+      else if (/^S_/.test(t.codec)) t.type = 17;
+      tracks.push(t);
+    }
+    pos = h.dataEnd;
+  }
+  return tracks;
+}
+function parseCues(buf, start, end, segmentStart){
+  const byPos = new Map();
+  let pos = start;
+  while (pos < end){
+    const h = readHeader(buf, pos); if (!h || h.dataEnd > end) break;
+    if (h.id === ID.CuePoint){
+      let cueTime = null; const positions = [];
+      let p = h.dataStart;
+      while (p < h.dataEnd){
+        const c = readHeader(buf, p); if (!c || c.dataEnd > h.dataEnd) break;
+        if (c.id === ID.CueTime) cueTime = readUint(buf, c.dataStart, c.size);
+        else if (c.id === ID.CueTrackPositions){
+          let q = c.dataStart;
+          while (q < c.dataEnd){
+            const d = readHeader(buf, q); if (!d || d.dataEnd > c.dataEnd) break;
+            if (d.id === ID.CueClusterPosition)
+              positions.push(segmentStart + readUint(buf, d.dataStart, d.size));
+            q = d.dataEnd;
+          }
+        }
+        p = c.dataEnd;
+      }
+      if (cueTime !== null)
+        for (const cp of positions)
+          if (!byPos.has(cp) || cueTime < byPos.get(cp)) byPos.set(cp, cueTime);
+    }
+    pos = h.dataEnd;
+  }
+  const scale = SUB.timestampScale;
+  const list = [...byPos.entries()]
+    .map(([p, t]) => ({ pos:p, timeMs: t * scale / 1e6 }))
+    .sort((a,b) => a.pos - b.pos);
+  for (let i = 0; i < list.length; i++)
+    list[i].end = (i + 1 < list.length) ? list[i+1].pos : (SUB.fileSize || list[i].pos + 33554432);
+  return list;
+}
+
+/* ---- Cue store ---- */
+function cleanSubText(raw, codec){
+  let text = raw;
+  if (/ASS|SSA/.test(codec || '')){
+    const parts = text.split(',');
+    if (parts.length >= 9) text = parts.slice(8).join(',');
+    text = text.replace(/\{[^}]*\}/g, '')
+               .replace(/\\N/g, '\n').replace(/\\n/g, '\n').replace(/\\h/g, ' ');
+  } else {
+    text = text.replace(/<[^>]+>/g, '');
+  }
+  return text.replace(/\r/g,'').trim();
+}
+function addCue(startMs, endMs, text, collect){
+  text = (text || '').trim();
+  if (!text || !isFinite(startMs)) return;
+  if (!isFinite(endMs) || endMs <= startMs) endMs = startMs + 3000;
+  const key = Math.round(startMs) + '|' + text;
+  if (SUB.cueKeys.has(key)) return;
+  SUB.cueKeys.add(key);
+  const cue = { start: startMs, end: endMs, text };
+  SUB.cues.push(cue);
+  SUB.dirty = true;
+  if (collect) collect.push(cue);
+}
+function mergeCues(list, fromPartner){
+  if (!list.length) return;
+  if (fromPartner && SUB.source === 'none'){
+    SUB.source = 'partner';
+    subStatus('زیرنویس داخلی فیلم از طرف مقابل رسید و فعاله؛ <b>' + faNum(SUB.cues.length + list.length) + ' جمله</b> تا اینجا.');
+  }
+  if (SUB.source === 'external') return;
+  for (const c of list) addCue(c.start, c.end, c.text);
+  renderSubtitle();
+}
+function sendAllCues(){
+  if (!S.conn || !S.conn.open || !SUB.cues.length) return;
+  for (let i = 0; i < SUB.cues.length; i += 300)
+    send({ type:'cues', track: SUB.selectedTrack ? SUB.selectedTrack.number : null,
+           cues: SUB.cues.slice(i, i + 300) });
+}
+function sortCuesIfNeeded(){
+  if (!SUB.dirty) return;
+  SUB.cues.sort((a,b) => a.start - b.start);
+  SUB.dirty = false;
+}
+function renderSubtitle(){
+  const overlay = $('subOverlay');
+  if (!SUB.enabled || !SUB.cues.length){ overlay.classList.add('hidden'); return; }
+  sortCuesIfNeeded();
+  const t = (video.currentTime + SUB.offset) * 1000;
+  let lo = 0, hi = SUB.cues.length - 1, found = null;
+  while (lo <= hi){
+    const mid = (lo + hi) >> 1;
+    if (SUB.cues[mid].start <= t){ found = SUB.cues[mid]; lo = mid + 1; }
+    else hi = mid - 1;
+  }
+  if (found && t <= found.end){
+    if (SUB.lastShown !== found.text){
+      $('subText').textContent = found.text;
+      SUB.lastShown = found.text;
+    }
+    overlay.classList.remove('hidden');
+  } else {
+    overlay.classList.add('hidden');
+    SUB.lastShown = '';
+  }
+}
+
+/* ---- Block parsing ---- */
+function parseBlockFrames(buf, start, end){
+  /* returns {track, timecode, frames:[[s,e],…]} or null */
+  const tv = readSize(buf, start);
+  if (!tv || start + tv.len + 3 > end) return null;
+  const track = tv.size;
+  let p = start + tv.len;
+  const timecode = (buf[p] << 8) | buf[p+1];
+  const signedTc = timecode > 32767 ? timecode - 65536 : timecode;
+  const flags = buf[p+2];
+  p += 3;
+  const lacing = (flags >> 1) & 3;
+  const frames = [];
+  if (lacing === 0){
+    frames.push([p, end]);
+  } else {
+    if (p >= end) return null;
+    const count = buf[p++] + 1;
+    const sizes = [];
+    if (lacing === 1){ /* Xiph */
+      for (let i = 0; i < count - 1; i++){
+        let s = 0;
+        while (p < end){ const b = buf[p++]; s += b; if (b < 255) break; }
+        sizes.push(s);
+      }
+    } else if (lacing === 2){ /* fixed */
+      const each = Math.floor((end - p) / count);
+      for (let i = 0; i < count - 1; i++) sizes.push(each);
+    } else { /* EBML lacing */
+      const first = readSize(buf, p);
+      if (!first) return null;
+      p += first.len;
+      sizes.push(first.size);
+      for (let i = 1; i < count - 1; i++){
+        const d = readSize(buf, p);
+        if (!d) return null;
+        p += d.len;
+        const bias = Math.pow(2, 7 * d.len - 1) - 1;
+        sizes.push(sizes[i - 1] + (d.size - bias));
+      }
+    }
+    let cur = p, used = 0;
+    for (const s of sizes){ frames.push([cur, cur + s]); cur += s; used += s; }
+    frames.push([cur, end]);
+  }
+  return { track, timecode: signedTc, frames, keyframe: !!(flags & 0x80) };
+}
+function blockTrackNumber(buf, start, end){
+  const tv = readSize(buf, start);
+  return tv ? tv.size : null;
+}
+function handleBlock(buf, start, end, clusterTs, durationTicks, collect, onBlock, referenced){
+  const blk = parseBlockFrames(buf, start, end);
+  if (!blk) return;
+  if (onBlock) onBlock(blk, buf, clusterTs, durationTicks, referenced);
+  if (!SUB.selectedTrack || blk.track !== SUB.selectedTrack.number) return;
+  const scale = SUB.timestampScale;
+  const startMs = (clusterTs + blk.timecode) * scale / 1e6;
+  let endMs;
+  if (durationTicks) endMs = startMs + durationTicks * scale / 1e6;
+  else if (SUB.selectedTrack.defaultDuration) endMs = startMs + SUB.selectedTrack.defaultDuration / 1e6;
+  else endMs = startMs + 3000;
+  for (const [s, e] of blk.frames){
+    if (e <= s) continue;
+    const raw = utf8.decode(buf.subarray(s, e));
+    addCue(startMs, endMs, cleanSubText(raw, SUB.selectedTrack.codec), collect);
+  }
+}
+
+/* ---- Cluster scanning with windowed range reads ---- */
+async function scanCluster(url, start, end, gen, collect, onBlock){
+  let pos = start, clusterTs = 0;
+  let win = null, winStart = -1;
+  async function windowAt(p){
+    const wEnd = Math.min(p + 1048575, end - 1);
+    win = await fetchRange(url, p, wEnd);
+    winStart = p;
+    return win;
+  }
+  while (pos < end){
+    if (gen !== SUB.gen) return { clusterTs, nextPos: pos };
+    if (!win || pos < winStart || pos - winStart > win.length - 24)
+      await windowAt(pos);
+    const off = pos - winStart;
+    const h = readHeader(win, off);
+    if (!h){ /* پنجره کوچک بود؛ دقیق‌تر بخوان */
+      if (end - pos < 24) break;
+      await windowAt(pos);
+      if (!readHeader(win, 0)) break;
+      continue;
+    }
+    const dataStart = pos + h.headerLen;
+    let dataEnd = h.size < 0 ? end : dataStart + h.size;
+    if (TOP_LEVEL.has(h.id) && pos !== start) break; /* کلاستر با اندازه نامعلوم تمام شد */
+    if (h.id === ID.Timestamp){
+      if (off + h.headerLen + h.size <= win.length)
+        clusterTs = readUint(win, off + h.headerLen, h.size);
+    } else if (h.id === ID.SimpleBlock){
+      const inWin = dataEnd - winStart <= win.length;
+      const track = blockTrackNumber(win, off + h.headerLen, win.length);
+      const wanted = !!onBlock ||
+        (SUB.selectedTrack && track === SUB.selectedTrack.number);
+      if (wanted){
+        if (inWin) handleBlock(win, off + h.headerLen, dataEnd - winStart, clusterTs, null, collect, onBlock);
+        else {
+          const exact = await fetchRange(url, dataStart, dataEnd - 1);
+          handleBlock(exact, 0, exact.length, clusterTs, null, collect, onBlock);
+        }
+      }
+    } else if (h.id === ID.BlockGroup){
+      const inWin = dataEnd - winStart <= win.length;
+      if (inWin){
+        parseBlockGroup(win, off + h.headerLen, dataEnd - winStart, clusterTs, collect, onBlock);
+      } else {
+        /* فقط اگر بلوک لازم است کل گروه را بگیر */
+        const peek = readHeader(win, off + h.headerLen);
+        let need = !!onBlock;
+        if (!need && peek && peek.id === ID.Block){
+          const track = blockTrackNumber(win, off + h.headerLen + peek.headerLen, win.length);
+          need = SUB.selectedTrack && track === SUB.selectedTrack.number;
+        }
+        if (need){
+          const exact = await fetchRange(url, dataStart, dataEnd - 1);
+          parseBlockGroup(exact, 0, exact.length, clusterTs, collect, onBlock);
+        }
+      }
+    }
+    if (h.size < 0) break;
+    pos = dataEnd;
+  }
+  return { clusterTs, nextPos: pos };
+}
+function parseBlockGroup(buf, start, end, clusterTs, collect, onBlock){
+  let blockRange = null, duration = null, referenced = false, pos = start;
+  while (pos < end){
+    const h = readHeader(buf, pos); if (!h || h.dataEnd > end) break;
+    if (h.id === ID.Block) blockRange = [h.dataStart, h.dataEnd];
+    else if (h.id === ID.BlockDuration) duration = readUint(buf, h.dataStart, h.size);
+    else if (h.id === ID.ReferenceBlock) referenced = true;
+    pos = h.dataEnd;
+  }
+  if (blockRange) handleBlock(buf, blockRange[0], blockRange[1], clusterTs, duration, collect, onBlock, referenced);
+}
+
+/* ---- Extraction orchestration ---- */
+function trackLabel(t){
+  const langMap = { per:'فارسی', fas:'فارسی', fa:'فارسی', eng:'انگلیسی', en:'انگلیسی',
+                    ara:'عربی', ar:'عربی', und:'نامشخص' };
+  const lang = langMap[(t.language || '').toLowerCase()] || t.language || 'نامشخص';
+  return 'زیرنویس داخلی: ' + lang + (t.name ? ' (' + t.name + ')' : '');
+}
+/* ---- خواندن مشترک سربرگ MKV (ترک‌ها، مدت، ایندکس کلاسترها) ---- */
+let mkvHeadCache = { url: null, promise: null };
+function clearMkvHeadCache(){ mkvHeadCache = { url: null, promise: null }; }
+function getMkvHead(url){
+  if (mkvHeadCache.url === url && mkvHeadCache.promise) return mkvHeadCache.promise;
+  const promise = (async () => {
+    const head = await fetchRange(url, 0, 1048575);
+    const ebml = readHeader(head, 0);
+    if (!ebml || ebml.id !== ID.EBML) throw new Error('not-mkv');
+    const seg = readHeader(head, ebml.dataEnd);
+    if (!seg || seg.id !== ID.Segment) throw new Error('not-mkv');
+    const segmentStart = seg.dataStart;
+    SUB.segmentStart = segmentStart;
+    let pos = segmentStart;
+    let seekMap = {}, tracks = null, firstCluster = null, cuesPos = null, info = {};
+    while (pos < head.length){
+      const h = readHeader(head, pos);
+      if (!h) break;
+      if (h.id === ID.Cluster){ firstCluster = pos; break; }
+      if (h.dataEnd < 0 || h.dataEnd > head.length){
+        if (h.id === ID.Cues) cuesPos = pos;
+        break;
+      }
+      if (h.id === ID.SeekHead) seekMap = parseSeekHead(head, h.dataStart, h.dataEnd, segmentStart);
+      else if (h.id === ID.Info) info = parseInfo(head, h.dataStart, h.dataEnd);
+      else if (h.id === ID.Tracks) tracks = parseTracks(head, h.dataStart, h.dataEnd);
+      else if (h.id === ID.Cues) cuesPos = pos;
+      pos = h.dataEnd;
+    }
+    if (!tracks && seekMap[ID.Tracks]){
+      const el = await fetchElement(url, seekMap[ID.Tracks]);
+      tracks = parseTracks(el.buf, el.header.dataStart, el.header.dataEnd);
+    }
+    if (seekMap[ID.Info] && !info.durationMs){
+      try {
+        const el = await fetchElement(url, seekMap[ID.Info]);
+        const more = parseInfo(el.buf, el.header.dataStart, el.header.dataEnd);
+        info = Object.assign({}, info, more);
+      } catch(e){}
+    }
+    if (!cuesPos && seekMap[ID.Cues]) cuesPos = seekMap[ID.Cues];
+    if (!tracks) throw new Error('no-tracks');
+    let clusters = [];
+    if (cuesPos){
+      try {
+        const el = await fetchElement(url, cuesPos);
+        clusters = parseCues(el.buf, el.header.dataStart, el.header.dataEnd, segmentStart);
+      } catch(e){ clusters = []; }
+    }
+    return { tracks, clusters, durationMs: info.durationMs || null,
+             segmentStart, firstCluster, seekMap,
+             timestampScale: SUB.timestampScale, fileSize: SUB.fileSize };
+  })();
+  mkvHeadCache = { url, promise };
+  promise.catch(() => { if (mkvHeadCache.promise === promise) clearMkvHeadCache(); });
+  return promise;
+}
+function selectSubtitleTrack(allTracks){
+  SUB.tracks = allTracks.filter(t => t.type === 17);
+  const textTracks = SUB.tracks.filter(t => TEXT_CODECS.includes(t.codec));
+  textTracks.sort((a,b) => {
+    const score = t => /^(per|fas|fa)/i.test(t.language || '') ? 0 : (t.flagDefault ? 1 : 2);
+    return score(a) - score(b);
+  });
+  return textTracks;
+}
+async function startExtraction(url){
+  if (SUB.extracting) return;
+  SUB.extracting = true;
+  const gen = SUB.gen;
+  try {
+    const mkv = await getMkvHead(url);
+    if (gen !== SUB.gen) return;
+    const textTracks = selectSubtitleTrack(mkv.tracks);
+    if (!SUB.tracks.length){
+      subStatus('این فیلم زیرنویس داخلی نداره. فایل یا لینک <b>SRT/VTT</b> جدا بده تا نشون بدم.');
+      return;
+    }
+    if (!textTracks.length){
+      subStatus('زیرنویس داخلی این فیلم تصویریه (مثل PGS) و مرورگر نمی‌تونه متنش رو دربیاره. فایل یا لینک <b>SRT/VTT</b> جدا بده.');
+      return;
+    }
+    if (!SUB.selectedTrack || SUB.source === 'none'){
+      SUB.selectedTrack = textTracks[0];
+      SUB.source = 'internal';
+    }
+    const sel = $('trackSel');
+    sel.innerHTML = '';
+    for (const t of textTracks){
+      const o = document.createElement('option');
+      o.value = t.number; o.textContent = trackLabel(t);
+      if (SUB.selectedTrack && t.number === SUB.selectedTrack.number) o.selected = true;
+      sel.appendChild(o);
+    }
+    sel.classList.remove('hidden');
+    subStatus('<b>' + escapeHtml(trackLabel(SUB.selectedTrack)) + '</b> پیدا شد؛ در حال استخراج جمله‌ها…');
+
+    SUB.clusters = mkv.clusters;
+    if (gen !== SUB.gen) return;
+    if (!SUB.clusters.length){
+      SUB.seqPos = mkv.firstCluster !== null ? mkv.firstCluster :
+        (mkv.seekMap[ID.Cluster] || mkv.segmentStart);
+      SUB.seqLastTimeMs = -1; SUB.seqDone = false;
+    }
+    ensureSubsAround(video.currentTime || 0, true);
+  } catch(err){
+    if (gen !== SUB.gen) return;
+    if (err.message === 'range-unsupported' || !SUB.rangeOk){
+      subStatus('سرور فیلم اجازه دانلود تکه‌ای نمی‌ده، پس زیرنویس داخلی قابل استخراج نیست. فایل یا لینک <b>SRT/VTT</b> جدا بده.');
+    } else if (err.message === 'not-mkv'){
+      subStatus('این فایل MKV نیست یا ساختارش خونده نشد. فایل یا لینک <b>SRT/VTT</b> جدا بده.');
+    } else {
+      subStatus('استخراج زیرنویس داخلی نشد (شاید سرور فیلم اجازه خوندن از مرورگر نمی‌ده). فایل یا لینک <b>SRT/VTT</b> جدا بده؛ یا دوباره تلاش کن.');
+    }
+  } finally {
+    if (gen === SUB.gen) SUB.extracting = false;
+  }
+}
+function updateInternalStatus(){
+  if (SUB.source !== 'internal' || !SUB.selectedTrack) return;
+  subStatus('<b>' + escapeHtml(trackLabel(SUB.selectedTrack)) + '</b> فعاله — ' +
+    faNum(SUB.cues.length) + ' جمله تا اینجا استخراج شده و با جلو رفتن فیلم بقیه‌اش هم میاد.');
+}
+async function fetchCluster(idx, gen){
+  if (SUB.fetched.has(idx) || SUB.fetching.has(idx)) return;
+  SUB.fetching.add(idx);
+  const cl = SUB.clusters[idx];
+  const collect = [];
+  try {
+    const headBuf = await fetchRange(S.videoUrl, cl.pos, cl.pos + 15);
+    const h = readHeader(headBuf, 0);
+    if (h && h.id === ID.Cluster){
+      const dataStart = cl.pos + h.headerLen;
+      const dataEnd = h.size < 0 ? cl.end : Math.min(cl.pos + h.headerLen + h.size, cl.end);
+      await scanCluster(S.videoUrl, dataStart, dataEnd, gen, collect);
+    }
+    SUB.fetched.add(idx);
+  } catch(e){ /* دفعه بعد دوباره تلاش می‌شود */ }
+  SUB.fetching.delete(idx);
+  if (gen !== SUB.gen) return;
+  if (collect.length && S.mode === 'host') send({ type:'cues',
+    track: SUB.selectedTrack ? SUB.selectedTrack.number : null, cues: collect });
+  updateInternalStatus();
+  renderSubtitle();
+}
+async function seqScan(targetMs, gen){
+  if (SUB.seqScanning || SUB.seqDone || SUB.seqPos === null) return;
+  SUB.seqScanning = true;
+  try {
+    while (SUB.seqLastTimeMs < targetMs && !SUB.seqDone){
+      if (gen !== SUB.gen) return;
+      if (SUB.fileSize && SUB.seqPos >= SUB.fileSize){ SUB.seqDone = true; break; }
+      const headBuf = await fetchRange(S.videoUrl, SUB.seqPos, SUB.seqPos + 15);
+      const h = readHeader(headBuf, 0);
+      if (!h){ SUB.seqDone = true; break; }
+      const dataStart = SUB.seqPos + h.headerLen;
+      if (h.id === ID.Cluster){
+        const dataEnd = h.size < 0 ? (SUB.fileSize || dataStart + 67108864)
+                                   : dataStart + h.size;
+        const collect = [];
+        const r = await scanCluster(S.videoUrl, dataStart, dataEnd, gen, collect);
+        SUB.seqLastTimeMs = r.clusterTs * SUB.timestampScale / 1e6;
+        SUB.seqPos = h.size < 0 ? r.nextPos : dataEnd;
+        if (collect.length && S.mode === 'host') send({ type:'cues',
+          track: SUB.selectedTrack ? SUB.selectedTrack.number : null, cues: collect });
+        updateInternalStatus();
+        renderSubtitle();
+      } else if (h.size < 0){
+        SUB.seqDone = true; break;
+      } else {
+        SUB.seqPos = dataStart + h.size;
+      }
+    }
+  } catch(e){ /* تلاش بعدی با جلو رفتن فیلم */ }
+  SUB.seqScanning = false;
+}
+function ensureSubsAround(tSec, force){
+  if (SUB.source !== 'internal' || !S.videoUrl) return;
+  /* وقتی پخش MKV داخلی فعال است، جمله‌های زیرنویس همراه همان تکه‌های
+     تصویر و صدا می‌آیند؛ دانلود دوباره لازم نیست. */
+  if ((TX.active || TX.starting) && !SUB.extractSeparate) return;
+  const gen = SUB.gen;
+  if (SUB.clusters.length){
+    const tMs = (tSec || 0) * 1000;
+    let idx = 0;
+    for (let i = 0; i < SUB.clusters.length; i++){
+      if (SUB.clusters[i].timeMs <= tMs + 5000) idx = i; else break;
+    }
+    for (let i = Math.max(0, idx - 0); i <= Math.min(SUB.clusters.length - 1, idx + 2); i++)
+      fetchCluster(i, gen);
+  } else if (SUB.seqPos !== null){
+    seqScan(((tSec || 0) + 180) * 1000, gen);
+  }
+}
+$('extractBtn').addEventListener('click', () => {
+  if (!S.videoUrl){ toast('اول فیلم رو لود کن.'); return; }
+  if (SUB.source === 'internal'){ ensureSubsAround(video.currentTime, true); toast('استخراج زیرنویس داخلی در جریانه.'); return; }
+  SUB.gen++;
+  subStatus('در حال بررسی زیرنویس داخلی فیلم…');
+  startExtraction(S.videoUrl);
+});
+$('trackSel').addEventListener('change', e => {
+  const num = parseInt(e.target.value, 10);
+  const t = SUB.tracks.find(x => x.number === num);
+  if (!t) return;
+  SUB.selectedTrack = t;
+  SUB.cues = []; SUB.cueKeys.clear();
+  SUB.fetched.clear(); SUB.fetching.clear();
+  SUB.seqPos = SUB.clusters.length ? null : SUB.seqPos;
+  SUB.seqLastTimeMs = -1; SUB.seqDone = false;
+  if (!SUB.clusters.length && SUB.seqPos === null) SUB.seqPos = SUB.segmentStart;
+  SUB.source = 'internal';
+  SUB.extractSeparate = true; /* ترک عوض شد؛ بخش‌های قبلی را جدا بخوان */
+  subStatus('<b>' + escapeHtml(trackLabel(t)) + '</b> انتخاب شد؛ در حال استخراج…');
+  ensureSubsAround(video.currentTime || 0, true);
+  renderSubtitle();
+});
+
+/* ============================================================
+   پخش MKV داخل مرورگر (بدون سرور):
+   مرورگر موبایل کانتینر MKV را مستقیم decode نمی‌کند و نتیجه‌اش
+   تصویر سیاه و بی‌صداست. این بخش فایل MKV را تکه‌تکه با Range
+   می‌خواند، فریم‌های H.264/H.265 و AAC را بدون بازکدگذاری داخل MP4
+   تکه‌ای (fMP4) می‌چیند و با MediaSource به همان پلیر می‌دهد.
+   زیرنویس SoftSub هم از همان تکه‌ها استخراج می‌شود.
+   ============================================================ */
+const TX = {
+  active: false, starting: false, fellBack: false,
+  gen: 0, feedGen: 0, url: null,
+  ms: null, sb: null, objectUrl: null,
+  vTrack: null, aTrack: null, clusters: [], durationMs: 0,
+  nextIdx: 0, seqPos: null, fedUntilMs: 0, feeding: false, ended: false,
+  queue: Promise.resolve(), seqNo: 1, reorderMs: null, avShiftMs: 0,
+  audioNextDts: null, pendingSeek: null, timer: null, audioWarned: false,
+  alignedStart: false, feedRetry: false,
+  vKind: null, entryType: 'avc1', lengthSize: 4,
+  candidates: [], candidateIdx: 0, retrying: false,
+};
+/* آخرین کدک شناخته‌شده فیلم؛ بعد از برگشت به پخش مستقیم هم می‌ماند
+   تا پیام خطا دقیق بگوید مشکل از کدام کدک است. */
+let lastVideoCodec = null;
+function inAppWebView(){
+  return /;\s*wv\)/i.test(navigator.userAgent || '');
+}
+function hevcUnsupportedHtml(){
+  const webview = inAppWebView()
+    ? 'الان داخل <b>مرورگر داخلی Muse</b> هستی و این محیط HEVC رو decode نمی‌کنه؛ '
+    : 'اگه داخل مرورگر داخلی Muse هستی، ممکنه مشکل از همون محیط باشه؛ ';
+  return '<b>تصویر H.265 ‏(HEVC) این فایل روی این مرورگر decode نمی‌شه.</b> ' +
+    webview +
+    'همین صفحه رو توی <b>کروم گوشی</b> باز کن — نسخه منتشرشده روی GitHub Pages رو ' +
+    'توی کروم باز کن و با همون کد اتاق بیا — روی گوشی‌هایی که HEVC سخت‌افزاری دارن ' +
+    'کروم تصویر و صدا و زیرنویس رو پخش می‌کنه. راه جایگزین: نسخه H.264 + AAC همین فیلم.';
+}
+function setPlayerStatus(html){
+  const el = $('playerStatus');
+  if (!html){ el.classList.add('hidden'); el.innerHTML = ''; return; }
+  el.innerHTML = html;
+  el.classList.remove('hidden');
+}
+function stopTransmux(){
+  TX.gen++; TX.feedGen++;
+  TX.active = false; TX.starting = false; TX.feeding = false;
+  TX.sb = null; TX.ms = null; TX.pendingSeek = null;
+  if (TX.timer){ clearInterval(TX.timer); TX.timer = null; }
+  if (TX.objectUrl){
+    const u = TX.objectUrl; TX.objectUrl = null;
+    setTimeout(() => { try { URL.revokeObjectURL(u); } catch(e){} }, 500);
+  }
+}
+function fallbackFromTransmux(url, reasonHtml){
+  TX.fellBack = true;
+  const at = video.currentTime || 0;
+  stopTransmux();
+  setPlayerStatus(reasonHtml +
+    ' دارم پخش مستقیم خود فایل رو هم امتحان می‌کنم؛ اگه تصویر اومد همین‌جا می‌بینیش.');
+  loadDirect(url);
+  if (at > 1) video.addEventListener('loadedmetadata', function h(){
+    video.removeEventListener('loadedmetadata', h);
+    try { video.currentTime = at; } catch(e){}
+  });
+}
+/* اگر یک قالب (hev1) روی این دستگاه جواب نداد، قالب دیگر (hvc1) را
+   واقعاً امتحان کن؛ فقط وقتی هر دو نشدند برگرد به پخش مستقیم. */
+function retryNextCandidate(url, reasonHtml){
+  if (TX.retrying) return true;
+  const next = TX.candidateIdx + 1;
+  if (next < TX.candidates.length && (video.currentTime || 0) < 3){
+    TX.retrying = true;
+    const at = Math.max(video.currentTime || 0, TX.pendingSeek || 0);
+    setPlayerStatus('قالب اول پخش داخلی روی این مرورگر جواب نداد؛ دارم قالب جایگزین رو امتحان می‌کنم…');
+    setTimeout(() => {
+      TX.retrying = false;
+      TX.fellBack = false;
+      startTransmux(url, at, next);
+    }, 60);
+    return true;
+  }
+  fallbackFromTransmux(url, reasonHtml);
+  return false;
+}
+
+/* ---- MP4 box builders ---- */
+function concatU8(parts){
+  let n = 0;
+  for (const p of parts) n += p.length;
+  const out = new Uint8Array(n);
+  let o = 0;
+  for (const p of parts){ out.set(p, o); o += p.length; }
+  return out;
+}
+function u32be(v){
+  return new Uint8Array([(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255]);
+}
+function u16be(v){ return new Uint8Array([(v >> 8) & 255, v & 255]); }
+function u64be(v){
+  const hi = Math.floor(v / 4294967296), lo = v >>> 0;
+  return concatU8([u32be(hi), u32be(lo)]);
+}
+function ascii(s){
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i) & 255;
+  return out;
+}
+function mp4Box(type, payload){
+  return concatU8([u32be(payload.length + 8), ascii(type), payload]);
+}
+function fullBox(type, version, flags, payload){
+  return mp4Box(type, concatU8([
+    new Uint8Array([version, (flags >> 16) & 255, (flags >> 8) & 255, flags & 255]),
+    payload ]));
+}
+const MP4_MATRIX = concatU8([u32be(0x00010000), u32be(0), u32be(0),
+  u32be(0), u32be(0x00010000), u32be(0), u32be(0), u32be(0), u32be(0x40000000)]);
+function esdsBox(objectType, asc){
+  function desc(tag, payload){
+    const len = payload.length;
+    const lenBytes = len < 128 ? [len]
+      : [0x80 | ((len >> 21) & 0x7f), 0x80 | ((len >> 14) & 0x7f),
+         0x80 | ((len >> 7) & 0x7f), len & 0x7f];
+    return concatU8([new Uint8Array([tag].concat(lenBytes)), payload]);
+  }
+  const decConfig = desc(0x04, concatU8([
+    new Uint8Array([objectType, 0x15, 0, 0, 0]), u32be(0), u32be(0),
+    asc && asc.length ? desc(0x05, asc) : new Uint8Array(0) ]));
+  const esDesc = desc(0x03, concatU8([
+    u16be(2), new Uint8Array([0]), decConfig, desc(0x06, new Uint8Array([2])) ]));
+  return fullBox('esds', 0, 0, esDesc);
+}
+function aacObjectType(asc){
+  if (!asc || !asc.length) return 2;
+  let t = asc[0] >> 3;
+  if (t === 31 && asc.length > 1) t = 32 + (((asc[0] & 7) << 3) | (asc[1] >> 5));
+  return t || 2;
+}
+/* ---- کدک تصویر: H.264 (AVC) و H.265 (HEVC) ---- */
+function videoCodecKind(codec){
+  codec = (codec || '').toUpperCase();
+  if (codec === 'V_MPEG4/ISO/AVC') return 'avc';
+  if (codec === 'V_MPEGH/ISO/HEVC') return 'hevc';
+  return null;
+}
+function avcCodecString(cp){
+  return 'avc1.' + [cp[1], cp[2], cp[3]]
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+}
+/* ساخت codec string استاندارد HEVC از روی HEVCDecoderConfigurationRecord
+   (همان CodecPrivate فایل MKV که عیناً داخل باکس hvcC می‌نشیند):
+   hvc1.<فضا><پروفایل>.<سازگاری>.<Tier><Level>.<قیود> */
+function hevcCodecString(cp, prefix){
+  if (!cp || cp.length < 23) return null;
+  const profileSpace = ['', 'A', 'B', 'C'][(cp[1] >> 6) & 3];
+  const tier = (cp[1] >> 5) & 1;
+  const profileIdc = cp[1] & 31;
+  let compat = ((cp[2] << 24) | (cp[3] << 16) | (cp[4] << 8) | cp[5]) >>> 0;
+  let compatRev = 0;
+  for (let i = 0; i < 32; i++){
+    compatRev = ((compatRev << 1) | (compat & 1)) >>> 0;
+    compat >>>= 1;
+  }
+  let s = prefix + '.' + profileSpace + profileIdc + '.' +
+    compatRev.toString(16).toUpperCase() + '.' +
+    (tier ? 'H' : 'L') + cp[12];
+  const constraints = [];
+  for (let i = 6; i < 12; i++) constraints.push(cp[i]);
+  while (constraints.length && constraints[constraints.length - 1] === 0)
+    constraints.pop();
+  if (constraints.length)
+    s += '.' + constraints
+      .map(b => b.toString(16).toUpperCase().padStart(2, '0')).join('');
+  return s;
+}
+function codecPrivateLengthSize(kind, cp){
+  if (!cp) return 4;
+  if (kind === 'hevc' && cp.length > 21) return (cp[21] & 3) + 1;
+  if (kind === 'avc' && cp.length > 4) return (cp[4] & 3) + 1;
+  return 4;
+}
+/* کپی CodecPrivate با lengthSize چهاربایتی، چون فریم‌ها را هنگام
+   انتقال به MP4 به قالب طول چهاربایتی یکدست می‌کنیم. */
+function patchedCodecPrivate(kind, cp){
+  const out = cp.slice();
+  if (kind === 'hevc' && out.length > 21) out[21] = (out[21] & 0xfc) | 3;
+  if (kind === 'avc' && out.length > 4) out[4] = (out[4] & 0xfc) | 3;
+  return out;
+}
+/* یکدست‌کردن فریم تصویر برای MP4: تبدیل Annex B یا طول‌های
+   غیرچهاربایتی به طول چهاربایتی؛ برای hvc1 پارامترهای VPS/SPS/PPS
+   داخل فریم حذف می‌شوند (در hvc1 فقط داخل hvcC مجازند). */
+function normalizeVideoFrame(data, kind, lengthSize, entryType){
+  const nals = [];
+  const isAnnexB = data.length > 4 && data[0] === 0 && data[1] === 0 &&
+    (data[2] === 1 || (data[2] === 0 && data[3] === 1));
+  if (isAnnexB){
+    let i = 0;
+    while (i < data.length){
+      let sc = 0;
+      if (data[i] === 0 && data[i+1] === 0 && data[i+2] === 1) sc = 3;
+      else if (data[i] === 0 && data[i+1] === 0 &&
+               data[i+2] === 0 && data[i+3] === 1) sc = 4;
+      else { i++; continue; }
+      const start = i + sc;
+      let end = data.length;
+      for (let j = start; j + 2 < data.length; j++){
+        if (data[j] === 0 && data[j+1] === 0 &&
+            (data[j+2] === 1 ||
+             (data[j+2] === 0 && j + 3 < data.length && data[j+3] === 1))){
+          end = j; break;
+        }
+      }
+      let e = end;
+      while (e > start && data[e-1] === 0) e--;
+      if (e > start) nals.push(data.subarray(start, e));
+      i = end;
+    }
+  } else {
+    let p = 0;
+    while (p + lengthSize <= data.length){
+      let len = 0;
+      for (let i = 0; i < lengthSize; i++) len = len * 256 + data[p+i];
+      p += lengthSize;
+      if (len <= 0 || p + len > data.length) return data; /* قالب ناشناخته؛ دست نزن */
+      nals.push(data.subarray(p, p + len));
+      p += len;
+    }
+    if (p !== data.length || !nals.length) return data;
+    if (lengthSize === 4 && entryType !== 'hvc1') return data;
+  }
+  const kept = nals.filter(nal => {
+    if (entryType !== 'hvc1' || kind !== 'hevc' || !nal.length) return true;
+    const nalType = (nal[0] >> 1) & 63;
+    return nalType !== 32 && nalType !== 33 && nalType !== 34;
+  });
+  if (!kept.length) return data;
+  const parts = [];
+  for (const nal of kept){ parts.push(u32be(nal.length), nal); }
+  return concatU8(parts);
+}
+function buildInitSegment(vTrack, aTrack, durationMs, entryType){
+  const dur = Math.max(0, Math.round(durationMs || 0));
+  const kind = videoCodecKind(vTrack.codec);
+  entryType = entryType || (kind === 'hevc' ? 'hev1' : 'avc1');
+  const ftyp = mp4Box('ftyp', concatU8([
+    ascii('isom'), u32be(0x200), ascii('isom'), ascii('iso6'),
+    ascii(entryType), ascii('mp41') ]));
+  const mvhd = fullBox('mvhd', 0, 0, concatU8([
+    u32be(0), u32be(0), u32be(1000), u32be(dur),
+    u32be(0x00010000), u16be(0x0100), u16be(0),
+    u32be(0), u32be(0), MP4_MATRIX,
+    u32be(0), u32be(0), u32be(0), u32be(0), u32be(0), u32be(0),
+    u32be(aTrack ? 3 : 2) ]));
+  function tkhd(trackId, isAudio, w, h){
+    return fullBox('tkhd', 0, 3, concatU8([
+      u32be(0), u32be(0), u32be(trackId), u32be(0), u32be(dur),
+      u32be(0), u32be(0), u16be(0), u16be(isAudio ? 1 : 0),
+      u16be(isAudio ? 0x0100 : 0), u16be(0), MP4_MATRIX,
+      u32be((w || 0) << 16), u32be((h || 0) << 16) ]));
+  }
+  function mdhd(timescale, trackDur){
+    return fullBox('mdhd', 0, 0, concatU8([
+      u32be(0), u32be(0), u32be(timescale), u32be(Math.round(trackDur)),
+      u16be(0x55c4), u16be(0) ]));
+  }
+  function hdlr(type, name){
+    return fullBox('hdlr', 0, 0, concatU8([
+      u32be(0), ascii(type), u32be(0), u32be(0), u32be(0),
+      ascii(name + '\0') ]));
+  }
+  const dinf = mp4Box('dinf', fullBox('dref', 0, 0, concatU8([
+    u32be(1), fullBox('url ', 0, 1, new Uint8Array(0)) ])));
+  function emptyStbl(sampleEntry){
+    return mp4Box('stbl', concatU8([
+      fullBox('stsd', 0, 0, concatU8([u32be(1), sampleEntry])),
+      fullBox('stts', 0, 0, u32be(0)),
+      fullBox('stsc', 0, 0, u32be(0)),
+      fullBox('stsz', 0, 0, concatU8([u32be(0), u32be(0)])),
+      fullBox('stco', 0, 0, u32be(0)) ]));
+  }
+  const dispW = vTrack.displayWidth || vTrack.width;
+  const dispH = vTrack.displayHeight || vTrack.height;
+  const sampleEntry = mp4Box(entryType, concatU8([
+    new Uint8Array(6), u16be(1), u16be(0), u16be(0),
+    u32be(0), u32be(0), u32be(0),
+    u16be(vTrack.width || dispW), u16be(vTrack.height || dispH),
+    u32be(0x00480000), u32be(0x00480000), u32be(0), u16be(1),
+    new Uint8Array(32), u16be(0x0018), u16be(0xffff),
+    mp4Box(kind === 'hevc' ? 'hvcC' : 'avcC',
+           patchedCodecPrivate(kind, vTrack.codecPrivate)) ]));
+  const vTrak = mp4Box('trak', concatU8([
+    tkhd(1, false, dispW, dispH),
+    mp4Box('mdia', concatU8([
+      mdhd(1000, dur), hdlr('vide', 'VideoHandler'),
+      mp4Box('minf', concatU8([
+        fullBox('vmhd', 0, 1, concatU8([u16be(0), u16be(0), u16be(0), u16be(0)])),
+        dinf, emptyStbl(sampleEntry) ])) ])) ]));
+  let aTrak = new Uint8Array(0);
+  if (aTrack){
+    const sr = Math.round(aTrack.sampleRate || 48000);
+    const isMp3 = aTrack.codec === 'A_MPEG/L3';
+    const mp4a = mp4Box('mp4a', concatU8([
+      new Uint8Array(6), u16be(1), u32be(0), u32be(0),
+      u16be(aTrack.channels || 2), u16be(16), u16be(0), u16be(0),
+      u32be(sr << 16),
+      esdsBox(isMp3 ? 0x6b : 0x40, isMp3 ? null : aTrack.codecPrivate) ]));
+    aTrak = mp4Box('trak', concatU8([
+      tkhd(2, true, 0, 0),
+      mp4Box('mdia', concatU8([
+        mdhd(sr, dur * sr / 1000), hdlr('soun', 'SoundHandler'),
+        mp4Box('minf', concatU8([
+          fullBox('smhd', 0, 0, concatU8([u16be(0), u16be(0)])),
+          dinf, emptyStbl(mp4a) ])) ])) ]));
+  }
+  function trex(trackId){
+    return fullBox('trex', 0, 0, concatU8([
+      u32be(trackId), u32be(1), u32be(0), u32be(0), u32be(0) ]));
+  }
+  const mvex = mp4Box('mvex', concatU8([
+    fullBox('mehd', 0, 0, u32be(dur)), trex(1),
+    aTrack ? trex(2) : new Uint8Array(0) ]));
+  const moov = mp4Box('moov', concatU8([mvhd, vTrak, aTrak, mvex]));
+  return concatU8([ftyp, moov]);
+}
+function buildTrackSegment(trackId, samples, seqNo){
+  /* samples: [{dts, dur, cto, key, data}] در واحد زمانی همان ترک */
+  if (!samples.length) return new Uint8Array(0);
+  const mfhd = fullBox('mfhd', 0, 0, u32be(seqNo));
+  const tfhd = fullBox('tfhd', 0, 0x020000, u32be(trackId)); /* default-base-is-moof */
+  const tfdt = fullBox('tfdt', 1, 0, u64be(Math.max(0, Math.round(samples[0].dts))));
+  const trunPayloadLen = 4 + 4 + 4 + samples.length * 16;
+  const moofLen = 8 + mfhd.length + 8 + tfhd.length + tfdt.length + (8 + trunPayloadLen);
+  const dataOffset = moofLen + 8; /* هدر mdat */
+  const trunParts = [u32be(samples.length), u32be(dataOffset)];
+  for (const s of samples){
+    trunParts.push(u32be(Math.max(1, Math.round(s.dur))));
+    trunParts.push(u32be(s.data.length));
+    trunParts.push(u32be(s.key ? 0x02000000 : 0x01010000));
+    trunParts.push(u32be(Math.max(0, Math.round(s.cto || 0))));
+  }
+  const trun = fullBox('trun', 0, 0x000f01, concatU8(trunParts));
+  const traf = mp4Box('traf', concatU8([tfhd, tfdt, trun]));
+  const moof = mp4Box('moof', concatU8([mfhd, traf]));
+  const mdat = mp4Box('mdat', concatU8(samples.map(s => s.data)));
+  return concatU8([moof, mdat]);
+}
+function prepareVideoSamples(frames){
+  /* فریم‌ها به ترتیب decode آمده‌اند ولی pts به‌خاطر B-frame نامرتب است؛
+     dts را از ptsهای مرتب‌شده می‌سازیم تا composition offset منفی نشود. */
+  if (!frames.length) return [];
+  const sorted = frames.map(f => f.ptsMs).sort((a, b) => a - b);
+  if (TX.reorderMs === null){
+    let d = 0;
+    for (let i = 0; i < frames.length; i++)
+      d = Math.max(d, sorted[i] - frames[i].ptsMs);
+    TX.reorderMs = d;
+    TX.avShiftMs = Math.max(0, d - sorted[0]);
+  }
+  const fallbackDur = TX.vTrack && TX.vTrack.defaultDuration
+    ? TX.vTrack.defaultDuration / 1e6 : 42;
+  return frames.map((f, i) => {
+    const dur = i + 1 < sorted.length
+      ? Math.max(1, sorted[i + 1] - sorted[i]) : fallbackDur;
+    const dts = sorted[i] - TX.reorderMs + TX.avShiftMs;
+    return { dts, dur, cto: f.ptsMs + TX.avShiftMs - dts,
+             key: !!f.key, data: f.data };
+  });
+}
+function prepareAudioSamples(frames){
+  if (!frames.length || !TX.aTrack) return [];
+  const sr = Math.round(TX.aTrack.sampleRate || 48000);
+  const frameSamples = TX.aTrack.codec === 'A_MPEG/L3' ? 1152 : 1024;
+  const shift = Math.round(TX.avShiftMs * sr / 1000);
+  const out = [];
+  for (const f of frames){
+    let dts = Math.round(f.ptsMs * sr / 1000) + shift;
+    if (TX.audioNextDts !== null &&
+        Math.abs(dts - TX.audioNextDts) < frameSamples * 2)
+      dts = TX.audioNextDts;
+    if (out.length && dts <= out[out.length - 1].dts)
+      dts = out[out.length - 1].dts + frameSamples;
+    out.push({ dts, dur: frameSamples, cto: 0, key: true, data: f.data });
+    TX.audioNextDts = dts + frameSamples;
+  }
+  return out;
+}
+
+/* ---- خواندن یک کلاستر و جمع‌کردن فریم‌ها ---- */
+async function collectCluster(url, pos, endHint, feedGen, collectCues){
+  const headBuf = await fetchRange(url, pos, pos + 15);
+  const h = readHeader(headBuf, 0);
+  if (!h || h.id !== ID.Cluster) return null;
+  const dataStart = pos + h.headerLen;
+  const dataEnd = h.size < 0
+    ? (endHint || SUB.fileSize || dataStart + 67108864)
+    : dataStart + h.size;
+  const vFrames = [], aFrames = [];
+  const scale = SUB.timestampScale;
+  function onBlock(blk, buf, clusterTs, durationTicks, referenced){
+    if (feedGen !== TX.feedGen) return;
+    const isV = TX.vTrack && blk.track === TX.vTrack.number;
+    const isA = TX.aTrack && blk.track === TX.aTrack.number;
+    if (!isV && !isA) return;
+    const track = isV ? TX.vTrack : TX.aTrack;
+    const baseMs = (clusterTs + blk.timecode) * scale / 1e6;
+    let frameDurMs = 0;
+    if (isA) frameDurMs = 1000 * (track.codec === 'A_MPEG/L3' ? 1152 : 1024) /
+      (track.sampleRate || 48000);
+    else if (track.defaultDuration) frameDurMs = track.defaultDuration / 1e6;
+    blk.frames.forEach(([s, e], i) => {
+      if (e <= s) return;
+      let data = buf.slice(s, e);
+      if (isV) data = normalizeVideoFrame(data, TX.vKind,
+                                          TX.lengthSize, TX.entryType);
+      const frame = { ptsMs: baseMs + i * frameDurMs,
+                      key: blk.keyframe && !referenced,
+                      data };
+      (isV ? vFrames : aFrames).push(frame);
+    });
+  }
+  const r = await scanCluster(url, dataStart, dataEnd, SUB.gen, collectCues, onBlock);
+  return { vFrames, aFrames, clusterTsMs: r.clusterTs * scale / 1e6,
+           nextPos: h.size < 0 ? r.nextPos : dataEnd };
+}
+function clusterIndexForTime(timeMs){
+  let idx = 0;
+  for (let i = 0; i < TX.clusters.length; i++){
+    if (TX.clusters[i].timeMs <= timeMs) idx = i; else break;
+  }
+  return idx;
+}
+
+/* ---- صف append روی SourceBuffer ---- */
+function queueOp(fn){
+  const run = TX.queue.then(fn, fn);
+  TX.queue = run.catch(() => {});
+  return run;
+}
+function sbUpdateDone(sb){
+  return new Promise(resolve => {
+    if (!sb.updating){ resolve(); return; }
+    sb.addEventListener('updateend', function h(){
+      sb.removeEventListener('updateend', h); resolve();
+    });
+  });
+}
+function appendSegment(buf, feedGen, sessionGen){
+  return queueOp(async () => {
+    const sb = TX.sb;
+    const stale = () => sessionGen !== undefined
+      ? sessionGen !== TX.gen : feedGen !== TX.feedGen;
+    if (!sb || stale()) return;
+    await sbUpdateDone(sb);
+    if (stale() || TX.sb !== sb) return;
+    try {
+      sb.appendBuffer(buf);
+    } catch(e){
+      if (e && e.name === 'QuotaExceededError'){
+        await removeBufferedBehind(sb);
+        sb.appendBuffer(buf);
+      } else throw e;
+    }
+    await sbUpdateDone(sb);
+  });
+}
+async function removeBufferedBehind(sb){
+  try {
+    if (!sb.buffered.length) return;
+    const start = sb.buffered.start(0);
+    const upto = Math.max(start, (video.currentTime || 0) - 30);
+    if (upto > start + 1){
+      sb.remove(start, upto);
+      await sbUpdateDone(sb);
+    }
+  } catch(e){}
+}
+function cleanupBuffered(){
+  const sb = TX.sb;
+  if (!sb || sb.updating || !sb.buffered.length) return;
+  const start = sb.buffered.start(0);
+  if (start < (video.currentTime || 0) - 90)
+    queueOp(async () => { if (TX.sb === sb) await removeBufferedBehind(sb); });
+}
+function bufferedContains(t){
+  const sb = TX.sb;
+  if (!sb) return false;
+  try {
+    for (let i = 0; i < sb.buffered.length; i++)
+      if (t >= sb.buffered.start(i) - 0.25 && t <= sb.buffered.end(i) + 0.25)
+        return true;
+  } catch(e){}
+  return false;
+}
+
+/* ---- تغذیه پلیر جلوتر از نقطه پخش ---- */
+async function feedLoop(){
+  if (TX.feeding){
+    if (!TX.feedRetry){
+      TX.feedRetry = true;
+      setTimeout(() => { TX.feedRetry = false; feedLoop(); }, 350);
+    }
+    return;
+  }
+  if (!TX.active || !TX.sb) return;
+  TX.feeding = true;
+  const feedGen = TX.feedGen;
+  try {
+    while (feedGen === TX.feedGen && TX.active){
+      const ahead = TX.fedUntilMs / 1000 - (video.currentTime || 0);
+      const hasMore = TX.clusters.length
+        ? TX.nextIdx < TX.clusters.length
+        : TX.seqPos !== null && !TX.ended;
+      if (!hasMore || ahead > 50) break;
+      const collectCues = [];
+      let got = null;
+      if (TX.clusters.length){
+        const cl = TX.clusters[TX.nextIdx];
+        got = await collectCluster(TX.url, cl.pos, cl.end, feedGen, collectCues);
+        if (feedGen !== TX.feedGen) return;
+        TX.nextIdx++;
+        if (got){
+          const next = TX.clusters[TX.nextIdx];
+          TX.fedUntilMs = next ? next.timeMs
+            : Math.max(TX.fedUntilMs, TX.durationMs || cl.timeMs + 10000);
+        }
+      } else {
+        got = await collectSeqCluster(feedGen, collectCues);
+        if (feedGen !== TX.feedGen) return;
+        if (!got){ TX.ended = true; break; }
+        TX.fedUntilMs = Math.max(TX.fedUntilMs, got.clusterTsMs + 5000);
+      }
+      if (!got) continue;
+      if (collectCues.length && S.mode === 'host')
+        send({ type:'cues',
+               track: SUB.selectedTrack ? SUB.selectedTrack.number : null,
+               cues: collectCues });
+      if (collectCues.length){ updateInternalStatus(); renderSubtitle(); }
+      const vSamples = prepareVideoSamples(got.vFrames);
+      const aSamples = prepareAudioSamples(got.aFrames);
+      if (vSamples.length)
+        await appendSegment(buildTrackSegment(1, vSamples, TX.seqNo++), feedGen);
+      if (aSamples.length)
+        await appendSegment(buildTrackSegment(2, aSamples, TX.seqNo++), feedGen);
+      if (feedGen !== TX.feedGen) return;
+      if (TX.pendingSeek !== null){
+        const t = TX.pendingSeek; TX.pendingSeek = null;
+        TX.alignedStart = true;
+        try { video.currentTime = t; } catch(e){}
+      } else if (!TX.alignedStart){
+        TX.alignedStart = true;
+        try {
+          const sb = TX.sb;
+          if (sb && sb.buffered.length){
+            const start = sb.buffered.start(0);
+            const now = video.currentTime || 0;
+            if (now < start - 0.01 && start - now < 1)
+              video.currentTime = start + 0.01;
+          }
+        } catch(e){}
+      }
+      const lastV = got.vFrames[got.vFrames.length - 1];
+      if (lastV) TX.fedUntilMs = Math.max(TX.fedUntilMs, lastV.ptsMs + 1000);
+    }
+    const done = TX.clusters.length
+      ? TX.nextIdx >= TX.clusters.length : TX.ended;
+    if (done && feedGen === TX.feedGen && TX.ms &&
+        TX.ms.readyState === 'open'){
+      await TX.queue;
+      if (feedGen === TX.feedGen && TX.ms && TX.ms.readyState === 'open'){
+        try { TX.ms.endOfStream(); } catch(e){}
+      }
+    }
+  } catch(err){
+    if (feedGen !== TX.feedGen || !TX.active) return;
+    const at = video.currentTime || 0;
+    if (!TX.fellBack && at < 3){
+      const netErr = /^(http-|range-|Failed to fetch|Load failed|NetworkError)/i
+        .test((err && err.message) || '');
+      if (netErr)
+        fallbackFromTransmux(TX.url,
+          'خواندن تکه‌ای فیلم برای پخش داخلی نشد (شاید سرور فیلم اجازه خوندن از مرورگر یا Range نمی‌ده).');
+      else
+        retryNextCandidate(TX.url, TX.vKind === 'hevc'
+          ? hevcUnsupportedHtml()
+          : 'مرورگر تکه‌های تبدیل‌شده MKV رو قبول نکرد.');
+    } else {
+      setPlayerStatus('بافر کردن فیلم گیر کرد؛ اینترنت یا سرور فیلم رو چک کن و یه بار پلی/استپ کن.');
+      setTimeout(() => { if (TX.active) feedLoop(); }, 4000);
+    }
+  } finally {
+    TX.feeding = false;
+  }
+}
+async function collectSeqCluster(feedGen, collectCues){
+  /* بدون ایندکس Cues: از موقعیت فعلی به ترتیب جلو می‌رویم */
+  let guard = 0;
+  while (TX.seqPos !== null && guard++ < 40){
+    if (SUB.fileSize && TX.seqPos >= SUB.fileSize) return null;
+    const headBuf = await fetchRange(TX.url, TX.seqPos, TX.seqPos + 15);
+    const h = readHeader(headBuf, 0);
+    if (!h) return null;
+    if (h.id === ID.Cluster)
+      return collectCluster(TX.url, TX.seqPos, null, feedGen, collectCues)
+        .then(got => {
+          if (got) TX.seqPos = got.nextPos;
+          return got;
+        });
+    if (h.size < 0) return null;
+    TX.seqPos = TX.seqPos + h.headerLen + h.size;
+  }
+  return null;
+}
+function onTransmuxSeeking(t){
+  if (!TX.active && !TX.starting) return;
+  if (!isFinite(t)) return;
+  if (TX.starting){ TX.pendingSeek = t; return; }
+  if (bufferedContains(t)) return;
+  if (t * 1000 >= TX.fedUntilMs - 2000 && TX.feeding) return;
+  restartFeedAt(t);
+}
+function restartFeedAt(tSec){
+  TX.feedGen++;
+  TX.alignedStart = false;
+  const feedGen = TX.feedGen;
+  TX.audioNextDts = null;
+  TX.pendingSeek = null;
+  if (TX.clusters.length){
+    TX.nextIdx = clusterIndexForTime(tSec * 1000);
+    TX.fedUntilMs = TX.clusters[TX.nextIdx].timeMs;
+  } else {
+    TX.ended = false;
+    TX.fedUntilMs = tSec * 1000;
+    seekSeqCluster(tSec * 1000, feedGen).then(pos => {
+      if (feedGen !== TX.feedGen) return;
+      TX.seqPos = pos;
+      feedLoop();
+    }).catch(() => { if (feedGen === TX.feedGen) feedLoop(); });
+  }
+  const sb = TX.sb;
+  if (sb){
+    queueOp(async () => {
+      if (TX.sb !== sb) return;
+      await sbUpdateDone(sb);
+      try {
+        if (sb.buffered.length) sb.remove(0, Infinity);
+      } catch(e){}
+      await sbUpdateDone(sb);
+    }).then(() => { if (feedGen === TX.feedGen) feedLoop(); });
+  } else {
+    feedLoop();
+  }
+}
+async function seekSeqCluster(targetMs, feedGen){
+  /* بدون Cues، موقعیت تقریبی را از روی حجم حدس می‌زنیم و امضای
+     کلاستر را با زمانش راستی‌آزمایی می‌کنیم. */
+  if (!SUB.fileSize || !TX.durationMs) return TX.seqPos;
+  let estimate = Math.floor(SUB.fileSize * targetMs / TX.durationMs);
+  for (let attempt = 0; attempt < 4; attempt++){
+    if (feedGen !== TX.feedGen) return TX.seqPos;
+    const winStart = Math.max(0, estimate - 1048576);
+    const win = await fetchRange(TX.url, winStart,
+      Math.min(SUB.fileSize - 1, winStart + 2097151));
+    let best = null;
+    for (let i = 0; i + 16 < win.length; i++){
+      if (win[i] !== 0x1f || win[i+1] !== 0x43 ||
+          win[i+2] !== 0xb6 || win[i+3] !== 0x75) continue;
+      const h = readHeader(win, i);
+      if (!h || h.id !== ID.Cluster) continue;
+      const child = readHeader(win, h.dataStart);
+      if (!child || child.id !== ID.Timestamp ||
+          child.dataEnd > win.length) continue;
+      const tsMs = readUint(win, child.dataStart, child.size) *
+        SUB.timestampScale / 1e6;
+      if (tsMs <= targetMs + 5000 &&
+          (!best || tsMs > best.tsMs))
+        best = { pos: winStart + i, tsMs };
+      if (tsMs > targetMs + 60000 && best) break;
+    }
+    if (best && best.tsMs >= targetMs - 120000) return best.pos;
+    if (best)
+      estimate = Math.floor(estimate +
+        SUB.fileSize * (targetMs - best.tsMs) / TX.durationMs);
+    else
+      estimate = Math.floor(estimate + SUB.fileSize * 0.02);
+    if (estimate >= SUB.fileSize) break;
+  }
+  return TX.seqPos;
+}
+
+/* ---- شروع پخش داخلی MKV ---- */
+async function startTransmux(url, startAtSec, candidateIdx){
+  const gen = ++TX.gen;
+  TX.feedGen++;
+  TX.starting = true; TX.active = false; TX.url = url;
+  TX.sb = null; TX.ms = null; TX.seqNo = 1;
+  TX.reorderMs = null; TX.avShiftMs = 0; TX.audioNextDts = null;
+  TX.ended = false; TX.audioWarned = false; TX.alignedStart = false;
+  TX.pendingSeek = startAtSec && startAtSec > 0 ? startAtSec : TX.pendingSeek;
+  setPlayerStatus('در حال آماده‌سازی پخش MKV داخل مرورگر…');
+  let mkv;
+  try {
+    mkv = await getMkvHead(url);
+  } catch(err){
+    if (gen !== TX.gen) return;
+    TX.starting = false;
+    fallbackFromTransmux(url,
+      err.message === 'not-mkv'
+        ? 'این فایل MKV نیست یا ساختارش خونده نشد.'
+        : 'سرور فیلم اجازه خواندن تکه‌ای از مرورگر نمی‌ده، پس تبدیل داخلی MKV ممکن نیست.');
+    return;
+  }
+  if (gen !== TX.gen) return;
+  /* ترک ویدیوی اصلی: کدک پشتیبانی‌شده (H.264/H.265) و پیش‌فرض در اولویت‌اند؛
+     اسم فایل (مثل x264) ملاک نیست، CodecID داخل خود فایل ملاک است. */
+  const videoTracks = mkv.tracks.filter(t => t.type === 1);
+  videoTracks.sort((a, b) =>
+    ((videoCodecKind(b.codec) ? 2 : 0) + (b.flagDefault ? 1 : 0)) -
+    ((videoCodecKind(a.codec) ? 2 : 0) + (a.flagDefault ? 1 : 0)));
+  TX.vTrack = videoTracks[0] || null;
+  lastVideoCodec = TX.vTrack ? TX.vTrack.codec : null;
+  const audioTracks = mkv.tracks.filter(t => t.type === 2);
+  TX.aTrack = audioTracks.find(t => t.codec === 'A_AAC' && t.flagDefault) ||
+              audioTracks.find(t => t.codec === 'A_AAC') ||
+              audioTracks.find(t => t.codec === 'A_MPEG/L3') || null;
+  TX.clusters = mkv.clusters;
+  TX.durationMs = mkv.durationMs ||
+    (TX.clusters.length
+      ? TX.clusters[TX.clusters.length - 1].timeMs + 10000 : 0);
+  /* ترک زیرنویس را همین حالا انتخاب کن تا جمله‌ها همراه پخش بیایند */
+  if (SUB.source === 'none'){
+    const textTracks = selectSubtitleTrack(mkv.tracks);
+    if (textTracks.length){
+      SUB.selectedTrack = textTracks[0];
+      SUB.source = 'internal';
+    }
+  }
+  TX.vKind = TX.vTrack ? videoCodecKind(TX.vTrack.codec) : null;
+  const cp = TX.vTrack && TX.vTrack.codecPrivate;
+  const cpOk = !!cp && cp[0] === 1 &&
+    (TX.vKind === 'avc' ? cp.length >= 7 : cp.length >= 23);
+  if (!TX.vTrack || !TX.vKind || !cpOk){
+    TX.starting = false;
+    fallbackFromTransmux(url,
+      'کدک تصویر این MKV ‏(' + escapeHtml(TX.vTrack ? TX.vTrack.codec : 'نامشخص') +
+      ') برای تبدیل داخلی مرورگر پشتیبانی نمی‌شه؛ این روش برای تصویر H.264 و H.265 ‏(HEVC) هست.');
+    return;
+  }
+  TX.lengthSize = codecPrivateLengthSize(TX.vKind, cp);
+  const MSCtor = mediaSourceCtor();
+  /* نامزدهای پخش به ترتیب اولویت؛ برای HEVC هر دو قالب hev1 (پارامتر
+     داخل فریم مجاز) و hvc1 امتحان می‌شوند، چون دستگاه‌ها و WebViewها
+     در قبول‌کردنشان یکدست نیستند. صدای AAC همراهشان می‌آید. */
+  const entryTypes = TX.vKind === 'hevc' ? ['hev1', 'hvc1'] : ['avc1'];
+  const audioCodecs = [];
+  if (TX.aTrack){
+    if (TX.aTrack.codec === 'A_MPEG/L3') audioCodecs.push('mp4a.6b');
+    else {
+      audioCodecs.push('mp4a.40.' + aacObjectType(TX.aTrack.codecPrivate));
+      if (audioCodecs[0] !== 'mp4a.40.2') audioCodecs.push('mp4a.40.2');
+    }
+  }
+  const wanted = [];
+  for (const entryType of entryTypes){
+    const vCodec = TX.vKind === 'hevc'
+      ? hevcCodecString(cp, entryType) : avcCodecString(cp);
+    if (!vCodec) continue;
+    for (const aCodec of audioCodecs)
+      wanted.push({ entryType, withAudio: true,
+        mime: 'video/mp4; codecs="' + vCodec + ', ' + aCodec + '"' });
+  }
+  for (const entryType of entryTypes){
+    const vCodec = TX.vKind === 'hevc'
+      ? hevcCodecString(cp, entryType) : avcCodecString(cp);
+    if (vCodec) wanted.push({ entryType, withAudio: false,
+      mime: 'video/mp4; codecs="' + vCodec + '"' });
+  }
+  TX.candidates = MSCtor
+    ? wanted.filter(c => { try { return MSCtor.isTypeSupported(c.mime); }
+                           catch(e){ return false; } })
+    : [];
+  if (!TX.candidates.length){
+    TX.starting = false;
+    fallbackFromTransmux(url, TX.vKind === 'hevc'
+      ? hevcUnsupportedHtml()
+      : 'این مرورگر پخش داخلی MKV ‏(MediaSource با H.264) رو پشتیبانی نمی‌کنه.');
+    return;
+  }
+  TX.candidateIdx = Math.min(candidateIdx || 0, TX.candidates.length - 1);
+  const chosen = TX.candidates[TX.candidateIdx];
+  TX.entryType = chosen.entryType;
+  const mime = chosen.mime;
+  if (!chosen.withAudio) TX.aTrack = null;
+  const startAt = TX.pendingSeek || 0;
+  if (TX.clusters.length){
+    TX.nextIdx = clusterIndexForTime(startAt * 1000);
+    TX.fedUntilMs = TX.clusters[TX.nextIdx].timeMs;
+    TX.seqPos = null;
+  } else {
+    TX.seqPos = mkv.firstCluster !== null ? mkv.firstCluster
+      : (mkv.seekMap[ID.Cluster] || mkv.segmentStart);
+    TX.fedUntilMs = startAt * 1000;
+  }
+  const ms = new MSCtor();
+  try { video.disableRemotePlayback = true; } catch(e){}
+  TX.ms = ms;
+  TX.objectUrl = URL.createObjectURL(ms);
+  video.removeAttribute('src');
+  video.src = TX.objectUrl;
+  video.load();
+  ms.addEventListener('sourceopen', () => {
+    if (gen !== TX.gen || TX.ms !== ms) return;
+    let sb;
+    try {
+      sb = ms.addSourceBuffer(mime);
+    } catch(e){
+      TX.starting = false;
+      retryNextCandidate(url, TX.vKind === 'hevc'
+        ? hevcUnsupportedHtml()
+        : 'ساختن پلیر داخلی روی این مرورگر نشد.');
+      return;
+    }
+    TX.sb = sb;
+    TX.active = true; TX.starting = false;
+    sb.addEventListener('error', () => {
+      if (gen !== TX.gen || TX.fellBack) return;
+      if ((video.currentTime || 0) < 3)
+        retryNextCandidate(url, TX.vKind === 'hevc'
+          ? hevcUnsupportedHtml()
+          : 'مرورگر تکه‌های تبدیل‌شده MKV رو قبول نکرد.');
+    });
+    const feedGen = TX.feedGen;
+    appendSegment(buildInitSegment(TX.vTrack, TX.aTrack, TX.durationMs, TX.entryType), feedGen, gen)
+      .then(async () => {
+        if (gen !== TX.gen) return;
+        if (TX.durationMs){
+          try { ms.duration = TX.durationMs / 1000; } catch(e){}
+        }
+        if (!TX.clusters.length && startAt > 5){
+          TX.seqPos = await seekSeqCluster(startAt * 1000, feedGen)
+            .catch(() => TX.seqPos);
+        }
+        feedLoop();
+      })
+      .catch(() => {
+        if (gen === TX.gen && !TX.fellBack)
+          retryNextCandidate(url, TX.vKind === 'hevc'
+            ? hevcUnsupportedHtml()
+            : 'مرورگر سربرگ MP4 تبدیل‌شده رو قبول نکرد.');
+      });
+    const audioNote = TX.aTrack
+      ? 'صدای ' + (TX.aTrack.codec === 'A_MPEG/L3' ? 'MP3' : 'AAC')
+      : 'بدون صدا (کدک صدای این فایل برای مرورگر پشتیبانی نمی‌شه)';
+    setPlayerStatus('<b>پخش MKV داخل مرورگر فعاله:</b> تصویر ' +
+      (TX.vKind === 'hevc' ? 'H.265 ‏(HEVC)' : 'H.264') + ' و ' +
+      audioNote + ' مستقیم از همون لینک، تکه‌تکه و بدون دانلود کل فیلم پخش می‌شن. برای شروع پخش بزن.');
+    $('bigPlayText').textContent = 'برای شروع پخش بزن';
+    $('bigPlay').classList.remove('hidden');
+    if (TX.timer) clearInterval(TX.timer);
+    TX.timer = setInterval(() => {
+      if (!TX.active) return;
+      cleanupBuffered();
+      feedLoop();
+    }, 1500);
+  }, { once: true });
+}
+
+/* ---- External SRT / VTT / ASS ---- */
+function parseSubTime(s){
+  const m = s.trim().match(/(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/);
+  if (!m) return null;
+  return ((+m[1] || 0) * 3600 + (+m[2]) * 60 + (+m[3])) * 1000 +
+         parseInt((m[4] + '00').slice(0,3), 10);
+}
+function parseExternalSubs(text){
+  const cues = [];
+  text = text.replace(/^\uFEFF/, '');
+  if (/\[Events\]/i.test(text) && /Dialogue:/i.test(text)){
+    for (const line of text.split(/\r?\n/)){
+      if (!/^Dialogue:/i.test(line)) continue;
+      const parts = line.slice(9).split(',');
+      if (parts.length < 10) continue;
+      const start = parseSubTime(parts[1].trim());
+      const end = parseSubTime(parts[2].trim());
+      const txt = cleanSubText(parts.slice(9).join(','), 'S_TEXT/ASS');
+      if (start !== null && txt) cues.push({ start, end: end || start + 3000, text: txt });
+    }
+    return cues;
+  }
+  const blocks = text.replace(/\r\n/g, '\n').split(/\n{2,}/);
+  for (const block of blocks){
+    const lines = block.split('\n').filter(l => l.trim() !== '');
+    const ti = lines.findIndex(l => l.includes('-->'));
+    if (ti < 0) continue;
+    const [a, b] = lines[ti].split('-->');
+    const start = parseSubTime(a);
+    const end = parseSubTime((b || '').trim().split(/\s+/)[0]);
+    const txt = lines.slice(ti + 1).join('\n').replace(/<[^>]+>/g, '').trim();
+    if (start !== null && txt) cues.push({ start, end: end || start + 3000, text: txt });
+  }
+  return cues;
+}
+function applyExternalSubs(text, label){
+  const cues = parseExternalSubs(text);
+  if (!cues.length){ toast('از این زیرنویس جمله‌ای خونده نشد؛ فرمتش رو چک کن.'); return; }
+  SUB.gen++; /* استخراج داخلی را متوقف کن */
+  SUB.cues = []; SUB.cueKeys.clear();
+  SUB.source = 'external';
+  for (const c of cues) addCue(c.start, c.end, c.text);
+  subStatus('زیرنویس جدا فعاله (' + escapeHtml(label) + ') — <b>' + faNum(SUB.cues.length) + ' جمله</b>.');
+  if (S.mode === 'host') sendAllCues();
+  renderSubtitle();
+  toast('زیرنویس لود شد: ' + faNum(SUB.cues.length) + ' جمله');
+}
+$('srtFileBtn').addEventListener('click', () => $('srtFile').click());
+$('srtFile').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  applyExternalSubs(await f.text(), f.name);
+  e.target.value = '';
+});
+$('srtUrlBtn').addEventListener('click', () => $('subUrlRow').classList.toggle('hidden'));
+$('subUrlLoad').addEventListener('click', async () => {
+  const url = $('subUrl').value.trim();
+  if (!validUrl(url)){ toast('لینک زیرنویس معتبر نیست.'); return; }
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('http');
+    applyExternalSubs(await res.text(), 'لینک');
+  } catch(e){
+    toast('لینک زیرنویس خونده نشد (شاید سرورش اجازه نمی‌ده)؛ فایلش رو دانلود کن و از «فایل زیرنویس» بده.', 6500);
+  }
+});
+
+/* ---- Subtitle controls ---- */
+$('ccBtn').addEventListener('click', () => {
+  SUB.enabled = !SUB.enabled;
+  $('ccBtn').classList.toggle('active', SUB.enabled);
+  renderSubtitle();
+  toast(SUB.enabled ? 'زیرنویس روشن شد.' : 'زیرنویس خاموش شد.');
+});
+function applySubSize(){
+  document.documentElement.style.setProperty('--sub-size', SUB.sizePx + 'px');
+}
+applySubSize();
+$('subBigger').addEventListener('click', () => { SUB.sizePx = Math.min(42, SUB.sizePx + 2); applySubSize(); });
+$('subSmaller').addEventListener('click', () => { SUB.sizePx = Math.max(12, SUB.sizePx - 2); applySubSize(); });
+function applyOffset(){
+  $('subOffsetLbl').textContent = faNum(SUB.offset.toFixed(1).replace('-','−')) + ' ثانیه';
+  renderSubtitle();
+}
+$('subLater').addEventListener('click', () => { SUB.offset = Math.min(15, SUB.offset + 0.5); applyOffset(); });
+$('subEarlier').addEventListener('click', () => { SUB.offset = Math.max(-15, SUB.offset - 0.5); applyOffset(); });
+</script>
+</body>
+</html>
