@@ -13,7 +13,7 @@
     --bg:#101014; --panel:#17171d; --panel2:#1e1e26; --line:#2a2a34;
     --text:#ece7dd; --muted:#9d968c; --amber:#dfa83e; --amber2:#ecc27a;
     --red:#e0655f; --green:#6fbf8a; --radius:16px;
-    --sub-size:22px;
+    --sub-size:18px;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
@@ -79,8 +79,13 @@
   .status.on .dot{background:var(--green);box-shadow:0 0 8px rgba(74,222,128,.8)}
   .status.wait .dot{background:var(--amber);animation:blink 1.2s infinite}
   .head-spacer{flex:1}
-  .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
-  @media(max-width:900px){.layout{grid-template-columns:1fr}}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start;
+    grid-template-areas:"main side" "sub side"}
+  .player-col{grid-area:main;min-width:0}
+  .layout>.side{grid-area:side}
+  .layout>.sub-bar{grid-area:sub;margin-top:0}
+  @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"main" "side" "sub"}}
 
   /* ---------- Player ---------- */
   .stage{background:#000;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
@@ -93,9 +98,10 @@
   .sub-overlay span{display:inline-block;background:rgba(0,0,0,.62);color:#fff;
     font-size:var(--sub-size);line-height:1.65;font-weight:600;padding:2px 14px;border-radius:8px;
     text-shadow:0 1px 3px #000;white-space:pre-line;max-width:100%}
-  @media(max-width:640px){:root{--sub-size:17px}}
+  @media(max-width:640px){:root{--sub-size:15px}}
   .big-play{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;
-    justify-content:center;background:rgba(0,0,0,.45);z-index:6;border:0;color:#fff;width:100%}
+    justify-content:center;background:rgba(0,0,0,.45);z-index:6;border:0;color:#fff;width:100%;
+    padding-bottom:104px}
   .big-play .disc{width:84px;height:84px;border-radius:50%;background:var(--amber);
     display:flex;align-items:center;justify-content:center;box-shadow:0 10px 34px rgba(245,181,68,.4)}
   .big-play .disc svg{width:36px;height:36px;fill:#241a05;margin-right:-4px}
@@ -106,7 +112,45 @@
   @keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}
     12%{opacity:1;transform:translateY(-30px) scale(1.15)}
     100%{transform:translateY(-46vh) scale(1) rotate(8deg);opacity:0}}
-  .controls{padding:10px 14px 12px;background:#100c16}
+  .controls{position:absolute;left:0;right:0;bottom:0;z-index:9;
+    padding:30px 14px 12px;
+    background:linear-gradient(to top,rgba(5,4,9,.88) 55%,rgba(5,4,9,0));
+    opacity:0;transform:translateY(14px);pointer-events:none;
+    transition:opacity .25s ease,transform .25s ease}
+  .video-wrap.controls-visible .controls{opacity:1;transform:none;pointer-events:auto}
+  .video-wrap{cursor:pointer}
+  .sub-overlay{transition:bottom .25s ease}
+  .video-wrap.controls-visible .sub-overlay{bottom:112px}
+  .mic-btn{position:absolute;z-index:9;bottom:112px;inset-inline-end:14px;
+    display:inline-flex;align-items:center;gap:7px;min-height:46px;padding:0 16px;
+    border-radius:999px;border:1px solid rgba(255,255,255,.28);
+    background:rgba(16,12,22,.78);color:var(--text);font-size:14px;font-weight:800;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    opacity:0;transform:translateY(10px);pointer-events:none;
+    transition:opacity .25s ease,transform .25s ease,background .15s;
+    user-select:none;-webkit-user-select:none;touch-action:none}
+  .mic-btn svg{width:21px;height:21px;fill:currentColor;flex:none}
+  .video-wrap.controls-visible .mic-btn{opacity:1;transform:none;pointer-events:auto}
+  .mic-btn.holding{background:var(--red);border-color:var(--red);color:#fff}
+  .emoji-tray{position:absolute;z-index:10;bottom:112px;inset-inline-start:14px;
+    display:flex;flex-wrap:wrap;gap:4px;max-width:min(420px,calc(100% - 28px));
+    padding:8px;border-radius:16px;border:1px solid rgba(255,255,255,.22);
+    background:rgba(16,12,22,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    opacity:0;transform:translateY(10px);pointer-events:none;
+    transition:opacity .22s ease,transform .22s ease}
+  .video-wrap.controls-visible .emoji-tray.open{opacity:1;transform:none;pointer-events:auto}
+  .emoji-tray button{width:44px;height:44px;border:0;border-radius:12px;background:transparent;
+    font-size:25px;display:inline-flex;align-items:center;justify-content:center}
+  .emoji-tray button:active{transform:scale(1.25);background:rgba(255,255,255,.12)}
+  @media(max-width:640px){
+    .video-wrap.controls-visible .sub-overlay{bottom:104px}
+    .mic-btn{bottom:104px;inset-inline-end:10px;min-height:44px;padding:0 13px}
+    .emoji-tray{bottom:104px;inset-inline-start:10px;max-width:calc(100% - 118px);padding:6px}
+    .emoji-tray button{width:40px;height:40px;font-size:23px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .controls,.mic-btn,.sub-overlay,.emoji-tray{transition:none}
+  }
   .seek-row{display:flex;align-items:center;gap:10px;direction:ltr}
   .time{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
   input[type=range].seek{flex:1;appearance:none;-webkit-appearance:none;height:26px;background:transparent;cursor:pointer}
@@ -130,7 +174,7 @@
     .ctrl-row{gap:5px;flex-wrap:nowrap}
     .icon-btn{min-width:38px;height:40px;padding:0 7px;font-size:12.5px}
     select.field{min-height:40px;padding:6px 4px;font-size:12.5px}
-    .controls{padding:8px 10px 10px}
+    .controls{padding:26px 10px 10px}
   }
 
   .player-status{margin-top:12px;background:var(--panel);border:1px solid var(--line);
@@ -268,9 +312,9 @@
   </div>
 
   <div class="layout">
-    <div>
+    <div class="player-col">
       <div class="stage">
-        <div class="video-wrap" id="videoWrap">
+        <div class="video-wrap controls-visible" id="videoWrap">
           <video id="video" playsinline preload="auto"></video>
           <canvas id="wcCanvas" class="hidden" aria-hidden="true"></canvas>
           <div class="sub-overlay hidden" id="subOverlay"><span id="subText"></span></div>
@@ -279,8 +323,12 @@
             <span class="disc"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
             <small id="bigPlayText">برای شروع پخش بزن</small>
           </button>
-        </div>
-        <div class="controls">
+          <div class="emoji-tray" id="emojiTray" aria-label="انتخاب ایموجی"></div>
+          <button class="mic-btn" id="micBtn" aria-label="نگه دار و حرف بزن" title="نگه دار و حرف بزن">
+          <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+          <span id="micBtnLbl">ویس</span>
+        </button>
+        <div class="controls" id="playerControls">
           <div class="seek-row">
             <span class="time" id="timeNow">0:00</span>
             <input type="range" class="seek" id="seek" min="0" max="1000" value="0" aria-label="نوار زمان فیلم">
@@ -293,22 +341,14 @@
             </button>
             <button class="icon-btn" id="backBtn" aria-label="ده ثانیه عقب">۱۰−</button>
             <button class="icon-btn" id="fwdBtn" aria-label="ده ثانیه جلو">۱۰+</button>
-            <button class="icon-btn" id="muteBtn" aria-label="بی‌صدا">
-              <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
-            </button>
             <div class="ctrl-spacer"></div>
-            <select class="field" id="rateSel" aria-label="سرعت پخش">
-              <option value="0.75">۰٫۷۵×</option>
-              <option value="1" selected>۱×</option>
-              <option value="1.25">۱٫۲۵×</option>
-              <option value="1.5">۱٫۵×</option>
-              <option value="2">۲×</option>
-            </select>
+            <button class="icon-btn" id="playerEmojiBtn" aria-label="فرستادن ایموجی" aria-expanded="false" style="font-size:20px">😊</button>
             <button class="icon-btn active" id="ccBtn" aria-label="زیرنویس">CC</button>
             <button class="icon-btn" id="fsBtn" aria-label="تمام‌صفحه">
               <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
             </button>
           </div>
+        </div>
         </div>
       </div>
 
@@ -317,6 +357,40 @@
       <div class="reaction-row" id="reactionRow">
         <span class="lbl">واکنش بفرست:</span>
       </div>
+
+    </div>
+
+    <aside class="side">
+      <section class="panel">
+        <h3>چت</h3>
+        <div class="chat-log" id="chatLog"></div>
+        <div class="emoji-picker hidden" id="emojiPicker"></div>
+        <div class="chat-input-row">
+          <button class="icon-btn" id="emojiBtn" aria-label="ایموجی" style="font-size:20px">😊</button>
+          <input class="field" id="chatInput" type="text" placeholder="یه چیزی بنویس…" maxlength="500" autocomplete="off">
+          <button class="btn small" id="chatSend" style="min-height:46px">بفرست</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>توی اتاق</h3>
+        <div class="people">
+          <div class="person" id="mePerson">
+            <div class="avatar" id="meAvatar">؟</div>
+            <div class="who"><span id="meNameLbl">تو</span><small id="meState">—</small></div>
+          </div>
+          <div class="person hidden" id="partnerPerson">
+            <div class="avatar" id="partnerAvatar">؟</div>
+            <div class="who"><span id="partnerNameLbl">نفر دوم</span><small id="partnerState">—</small></div>
+          </div>
+        </div>
+        <div style="height:14px"></div>
+        <button class="ptt" id="pttBtn">
+          <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+          <span>نگه دار و حرف بزن<small id="pttHint">دکمه رو نگه داری صدات می‌ره برای نفر دوم</small></span>
+        </button>
+      </section>
+    </aside>
 
       <section class="sub-bar">
         <h3>زیرنویس</h3>
@@ -342,39 +416,6 @@
           <button class="icon-btn" id="subLater" aria-label="زیرنویس دیرتر">۰٫۵+</button>
         </div>
       </section>
-    </div>
-
-    <aside class="side">
-      <section class="panel">
-        <h3>توی اتاق</h3>
-        <div class="people">
-          <div class="person" id="mePerson">
-            <div class="avatar" id="meAvatar">؟</div>
-            <div class="who"><span id="meNameLbl">تو</span><small id="meState">—</small></div>
-          </div>
-          <div class="person hidden" id="partnerPerson">
-            <div class="avatar" id="partnerAvatar">؟</div>
-            <div class="who"><span id="partnerNameLbl">نفر دوم</span><small id="partnerState">—</small></div>
-          </div>
-        </div>
-        <div style="height:14px"></div>
-        <button class="ptt" id="pttBtn">
-          <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
-          <span>نگه دار و حرف بزن<small id="pttHint">دکمه رو نگه داری صدات می‌ره برای نفر دوم</small></span>
-        </button>
-      </section>
-
-      <section class="panel">
-        <h3>چت</h3>
-        <div class="chat-log" id="chatLog"></div>
-        <div class="emoji-picker hidden" id="emojiPicker"></div>
-        <div class="chat-input-row">
-          <button class="icon-btn" id="emojiBtn" aria-label="ایموجی" style="font-size:20px">😊</button>
-          <input class="field" id="chatInput" type="text" placeholder="یه چیزی بنویس…" maxlength="500" autocomplete="off">
-          <button class="btn small" id="chatSend" style="min-height:46px">بفرست</button>
-        </div>
-      </section>
-    </aside>
   </div>
 </main>
 
@@ -685,7 +726,6 @@ function applyRemoteState(msg, isHeartbeat){
   S.suppressUntil = Date.now() + 900;
   if (msg.rate && Math.abs(video.playbackRate - msg.rate) > 0.01){
     video.playbackRate = msg.rate;
-    $('rateSel').value = String(msg.rate);
   }
   if (isFinite(target) && Math.abs(video.currentTime - target) > threshold && video.readyState >= 1){
     video.currentTime = target;
@@ -1211,6 +1251,7 @@ video.addEventListener('playing', () => {
   }
 });
 video.addEventListener('play', () => {
+  showControls();
   $('playIcon').classList.add('hidden');
   $('pauseIcon').classList.remove('hidden');
   $('bigPlay').classList.add('hidden');
@@ -1218,6 +1259,7 @@ video.addEventListener('play', () => {
   broadcastState('play');
 });
 video.addEventListener('pause', () => {
+  showControls(false);
   if (!PB.advancing && !PB.switching) PB.wantPlay = false;
   $('playIcon').classList.remove('hidden');
   $('pauseIcon').classList.add('hidden');
@@ -1242,18 +1284,44 @@ function updateSeekUI(){
 }
 $('playBtn').addEventListener('click', togglePlay);
 $('bigPlay').addEventListener('click', togglePlay);
-video.addEventListener('click', togglePlay);
+/* ضربه روی خود فیلم فقط تنظیمات رو میاره بالا / پنهان می‌کنه؛
+   فیلم استپ نمی‌شه. استپ فقط با دکمه پلی/مکث توی تنظیماته. */
+let controlsTimer = null;
+function showControls(autoHide){
+  $('videoWrap').classList.add('controls-visible');
+  clearTimeout(controlsTimer);
+  if (autoHide !== false && !video.paused && !video.ended && !S.pttHolding)
+    controlsTimer = setTimeout(hideControls, 3500);
+}
+function hideControls(){
+  clearTimeout(controlsTimer);
+  if (!video.paused && !S.pttHolding){
+    $('videoWrap').classList.remove('controls-visible');
+    closeEmojiTray();
+  }
+}
+function closeEmojiTray(){
+  $('emojiTray').classList.remove('open');
+  $('playerEmojiBtn').setAttribute('aria-expanded','false');
+}
+function toggleControls(){
+  if ($('videoWrap').classList.contains('controls-visible') && !video.paused)
+    hideControls();
+  else showControls();
+}
+video.addEventListener('click', toggleControls);
+$('videoWrap').addEventListener('mousemove', () => showControls());
+$('playerControls').addEventListener('pointerdown', () => showControls());
+$('playerControls').addEventListener('focusin', () => clearTimeout(controlsTimer));
+$('playerControls').addEventListener('focusout', () => showControls());
+$('playerControls').addEventListener('mouseenter', () => clearTimeout(controlsTimer));
+$('playerControls').addEventListener('mouseleave', () => showControls());
 function togglePlay(){
   if (video.paused) video.play().catch(() => toast('پخش شروع نشد؛ یه بار دیگه بزن.'));
   else video.pause();
 }
 $('backBtn').addEventListener('click', () => { video.currentTime = Math.max(0, video.currentTime - 10); });
 $('fwdBtn').addEventListener('click', () => { video.currentTime = Math.min(video.duration || 1e9, video.currentTime + 10); });
-$('muteBtn').addEventListener('click', () => {
-  video.muted = !video.muted;
-  $('muteBtn').classList.toggle('active', video.muted);
-});
-$('rateSel').addEventListener('change', e => { video.playbackRate = parseFloat(e.target.value); });
 $('fsBtn').addEventListener('click', () => {
   const wrap = $('videoWrap');
   if (document.fullscreenElement) document.exitFullscreen();
@@ -1262,6 +1330,7 @@ $('fsBtn').addEventListener('click', () => {
 });
 let seekWasPlaying = false;
 $('seek').addEventListener('input', e => {
+  showControls();
   if (!video.duration) return;
   const t = (e.target.value / 1000) * video.duration;
   $('timeNow').textContent = fmtTime(t);
@@ -1323,6 +1392,20 @@ REACTIONS.forEach(e => {
     if (S.mode !== 'solo') send({ type:'emoji', emoji:e });
   });
   $('reactionRow').appendChild(b);
+  const t = document.createElement('button');
+  t.textContent = e;
+  t.setAttribute('aria-label', 'واکنش ' + e);
+  t.addEventListener('click', () => {
+    floatEmoji(e);
+    if (S.mode !== 'solo') send({ type:'emoji', emoji:e });
+    showControls(false);
+  });
+  $('emojiTray').appendChild(t);
+});
+$('playerEmojiBtn').addEventListener('click', () => {
+  const open = $('emojiTray').classList.toggle('open');
+  $('playerEmojiBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  showControls(!open);
 });
 function floatEmoji(e){
   const layer = $('reactionsLayer');
@@ -1372,42 +1455,54 @@ function handleIncomingCall(call){
   call.answer(S.localStream || undefined);
   call.on('stream', stream => { $('remoteAudio').srcObject = stream; });
 }
+function setPttVisual(on){
+  $('pttBtn').classList.toggle('holding', on);
+  $('micBtn').classList.toggle('holding', on);
+  $('micBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('micBtnLbl').textContent = on ? 'داره می‌ره…' : 'ویس';
+  $('pttHint').textContent = on
+    ? 'صدات داره می‌ره… رها کنی قطع می‌شه'
+    : 'دکمه رو نگه داری صدات می‌ره برای نفر دوم';
+}
 async function pttDown(e){
   e.preventDefault();
+  S.pttPressed = true;
+  showControls(false);
   if (S.pttHolding) return;
-  if (S.mode === 'solo'){ toast('حالت تنهایی صدا جایی نمی‌ره؛ اول یه اتاق بساز.'); return; }
-  if (!S.conn || !S.conn.open){ toast('هنوز نفر دوم نیومده تو اتاق.'); return; }
+  if (S.mode === 'solo'){ toast('حالت تنهایی صدا جایی نمی‌ره؛ اول یه اتاق بساز.'); showControls(); return; }
+  if (!S.conn || !S.conn.open){ toast('هنوز نفر دوم نیومده تو اتاق.'); showControls(); return; }
   const ok = await ensureMic();
-  if (!ok) return;
+  if (!ok || !S.pttPressed){ showControls(); return; }
   S.pttHolding = true;
   S.localStream.getAudioTracks().forEach(t => t.enabled = true);
-  $('pttBtn').classList.add('holding');
-  $('pttHint').textContent = 'صدات داره می‌ره… رها کنی قطع می‌شه';
+  setPttVisual(true);
   $('mePerson').classList.add('speaking');
   send({ type:'mic', on:true });
 }
 function pttUp(){
+  S.pttPressed = false;
   if (!S.pttHolding) return;
   S.pttHolding = false;
   if (S.localStream) S.localStream.getAudioTracks().forEach(t => t.enabled = false);
-  $('pttBtn').classList.remove('holding');
-  $('pttHint').textContent = 'دکمه رو نگه داری صدات می‌ره برای نفر دوم';
+  setPttVisual(false);
   $('mePerson').classList.remove('speaking');
   send({ type:'mic', on:false });
+  showControls();
 }
-const ptt = $('pttBtn');
-ptt.addEventListener('pointerdown', pttDown);
-ptt.addEventListener('pointerup', pttUp);
-ptt.addEventListener('pointerleave', pttUp);
-ptt.addEventListener('pointercancel', pttUp);
-ptt.addEventListener('contextmenu', e => e.preventDefault());
+[$('pttBtn'), $('micBtn')].forEach(btn => {
+  btn.addEventListener('pointerdown', pttDown);
+  btn.addEventListener('pointerup', pttUp);
+  btn.addEventListener('pointerleave', pttUp);
+  btn.addEventListener('pointercancel', pttUp);
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+});
 
 /* ============================================================
    زیرنویس: استخراج SoftSub از داخل MKV با دانلود تکه‌ای (Range)
    فقط تکه‌های لازم فایل خوانده می‌شود، نه کل فیلم.
    ============================================================ */
 const SUB = {
-  enabled: true, offset: 0, sizePx: (window.innerWidth < 640 ? 17 : 22),
+  enabled: true, offset: 0, sizePx: (window.innerWidth < 640 ? 15 : 18),
   cues: [], cueKeys: new Set(), dirty: false, source: 'none', // internal|external|partner
   tracks: [], selectedTrack: null, clusters: [], fetched: new Set(), fetching: new Set(),
   fileSize: null, segmentStart: 0, timestampScale: 1000000,
