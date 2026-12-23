@@ -294,7 +294,7 @@
   </div>
 
   <div class="lobby-foot">
-    بدون سرور اختصاصی کار می‌کنه؛ فیلم مستقیم از لینک خودش پخش می‌شه و همه مستقیم به مرورگر سازنده اتاق وصل می‌شن. از مرورگر هم بری و برگردی، توی همون اتاق می‌مونی.<br>
+    بدون سرور اختصاصی کار می‌کنه؛ فیلم مستقیم از لینک خودش پخش می‌شه و اعضا مستقیم یا از مسیر واسط به هم وصل می‌شن. از مرورگر هم بری و برگردی، توی همون اتاق می‌مونی.<br>
     <button class="link-btn" id="ghHelpBtn">راهنمای انتشار روی GitHub Pages</button>
   </div>
 </main>
@@ -411,7 +411,7 @@
 <div class="modal-back hidden" id="ghModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ghTitle">
     <h2 id="ghTitle">انتشار روی GitHub Pages</h2>
-    <p>این سایت فقط یک فایل <code>index.html</code> است و هیچ سروری لازم ندارد؛ فیلم مستقیم از لینک خودش پخش می‌شود و پلی/استپ، چت، ایموجی و صدای همه اعضای اتاق از مرورگر سازنده اتاق رد و بدل می‌شود؛ برای همین صفحه سازنده باید باز بماند.</p>
+    <p>این سایت فقط یک فایل <code>index.html</code> است و هیچ سروری لازم ندارد؛ فیلم مستقیم از لینک خودش پخش می‌شود. اعضا مستقیم یا از مسیر واسط به هم وصل می‌شوند و مهمان‌ها بین خودشان هم اتصال مستقیم دارند، ولی ورود اعضای تازه و صدای نگه‌داشتی به سازنده اتاق وابسته است؛ برای همین صفحه سازنده باید باز بماند.</p>
     <ol>
       <li>در گیت‌هاب یک ریپوی جدید بساز (مثلاً <code>cinema-duo</code>).</li>
       <li>فایل <code>index.html</code> همین پروژه را در ریپو آپلود کن (Add file ← Upload files).</li>
@@ -430,9 +430,13 @@
 'use strict';
 /* ============================================================
    سینمای چندنفره — بدون سرور اختصاصی
-   فیلم مستقیم از لینک خودش پخش می‌شود؛ سازنده اتاق مرکز است و
-   همگام‌سازی، چت، ایموجی و صدای همه از مرورگر او رد و بدل می‌شود
-   (PeerJS فقط برای پیدا کردن همدیگر در شروع اتصال استفاده می‌شود).
+   فیلم مستقیم از لینک خودش پخش می‌شود. سازنده اتاق هماهنگ‌کننده
+   ورود و فهرست اعضاست و صدا را میکس می‌کند؛ مهمان‌ها علاوه بر او
+   به همدیگر هم اتصال مستقیم داده (مش) دارند تا با قطع‌شدن سازنده،
+   چت و همگام‌سازی بین خودشان بماند. PeerJS فقط signaling است
+   (پیدا کردن همدیگر در شروع اتصال)؛ داده و صدا WebRTC است و وقتی
+   اتصال مستقیم بین دو گوشی پشت NAT/VPN نشود، خودکار از سرور
+   واسط TURN (relay) رد می‌شود.
    وضعیت اتاق توی نشانی صفحه (hash) نگه داشته می‌شود تا با رفتن و
    برگشتن از مرورگر، حتی اگر صفحه دوباره لود شود، توی همان اتاق بمانی.
    ============================================================ */
@@ -457,7 +461,10 @@ const S = {
   roomPlaying: null,     // آخرین وضعیت پخش که از بقیه رسیده
   everConnected: false, connecting: false, joinAbandoned: false, hostLeft: false,
   joining: false, joinStartedAt: 0, joinAttempts: 0, joinLastError: '',
-  peerCreatedAt: 0, lastPeerRecreateAt: 0,
+  peerCreatedAt: 0, lastPeerRecreateAt: 0, peerGen: 0,
+  iceStage: 0,           // مهمان: ۰=اتصال مستقیم، ۱=فقط مسیر واسط (relay)
+  mesh: new Map(),       // مهمان: token بقیه مهمان‌ها -> اتصال مستقیم داده
+  seenMsg: new Set(),    // uid پیام‌های دیده‌شده (جلوگیری از تکراری مش+سازنده)
   reconnectTimer: null, reconnectDelay: 2500, leaving: false,
   playingBeforeHide: false, hiddenAt: 0, resumeWantedUntil: 0,
   adoptStateUntil: 0,    // سازنده تازه برگشته: وضعیت فیلم رو از مهمان‌ها بگیر
@@ -569,9 +576,11 @@ function setMyState(text){
 function membersList(){
   if (S.mode === 'host'){
     const list = [{ id:S.myId, name:S.myName, host:true,
+      peerId:PEER_PREFIX + S.roomCode,
       playing:!video.paused && !video.ended,
       speaking:S.pttHolding, away:false }];
     S.guests.forEach(e => list.push({ id:e.token, name:e.name, host:false,
+      peerId:e.peerId,
       playing:e.playing, speaking:e.speaking, away:e.away }));
     return list;
   }
@@ -652,7 +661,11 @@ function hasPeers(){
     S.guests.forEach(e => { if (e.conn && e.conn.open) any = true; });
     return any;
   }
-  return !!(S.mode === 'guest' && S.conn && S.conn.open);
+  if (S.mode !== 'guest') return false;
+  if (S.conn && S.conn.open) return true;
+  let any = false;
+  S.mesh.forEach(e => { if (e.conn && e.conn.open) any = true; });
+  return any;
 }
 function updateConnStatus(){
   if (S.mode === 'solo'){ setStatus('', 'حالت تنهایی — بدون اتاق'); return; }
@@ -667,12 +680,16 @@ function updateConnStatus(){
     if (S.conn && S.conn.open){
       const n = activeMemberCount();
       setStatus('on', 'به اتاق وصل شدی' + (n > 1 ? ' · ' + faNum(n) + ' نفر' : ''));
+    } else if (S.everConnected && hasPeers()){
+      setStatus('wait', 'سازنده قطع شده؛ با بقیه مستقیم وصلی و فیلم همگام می‌مونه');
     } else if (S.hostLeft){
       setStatus('wait', 'سازنده اتاق رفت؛ اگه برگرده خودکار وصل می‌شی');
     } else if (S.everConnected){
       setStatus('wait', 'اتصال قطع شد؛ دارم دوباره وصل می‌شم…');
     } else {
-      setStatus('wait', 'در حال وصل شدن به اتاق…');
+      setStatus('wait', S.iceStage
+        ? 'اتصال مستقیم نشد؛ در حال وصل شدن از مسیر واسط…'
+        : 'در حال وصل شدن به اتاق…');
     }
   }
 }
@@ -825,7 +842,7 @@ function restoreSavedRoom(){
 
 /* ---------------- Peer / room ---------------- */
 const PEER_PREFIX = 'mobin-cinema-duo-v1-';
-const JOIN_WINDOW_MS = 45000; /* مهمان تا این مدت خودش دوباره تلاش می‌کند */
+const JOIN_WINDOW_MS = 90000; /* مهمان تا این مدت خودش دوباره تلاش می‌کند */
 /* کد را هرجوری زده باشند قبول کن: حروف کوچک، فاصله، خط تیره،
    رقم فارسی/عربی، یا حتی لینک کامل اتاق که کد تویش است. */
 function normalizeCode(raw){
@@ -836,22 +853,58 @@ function normalizeCode(raw){
        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
   return v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 }
-/* سرورهای واسط (TURN) برای وقتی دو گوشی پشت NAT موبایل‌اند و
-   اتصال مستقیم WebRTC بینشان برقرار نمی‌شود؛ بدون این‌ها مهمان
-   روی اینترنت موبایل اصلاً وارد اتاق نمی‌شد. */
-function peerOptions(){
+/* سرورهای واسط (TURN) برای وقتی دو گوشی پشت NAT موبایل/VPN‌اند و
+   اتصال مستقیم WebRTC بینشان برقرار نمی‌شود؛ بدون TURN سالم مهمان
+   روی اینترنت موبایل اصلاً وارد اتاق نمی‌شود (اتاق پیدا می‌شود ولی
+   کانال باز نمی‌شود).
+   نکته مهم: turn:0.peerjs.com میزبان قدیمی و مرده PeerJS است و
+   اعتبارنامه ثابت openrelayproject میترد هم دیگر معتبر نیست؛ هر دو
+   قبلاً اینجا بودند و عملاً هیچ relayای وجود نداشت. فهرست فعلی:
+   - TURN فعلی خود PeerJS روی eu-0/us-0 (همان پیش‌فرض کتابخانه).
+   - Open Relay میترد با static-auth رسمی‌اش: اعتبارنامه زمان‌دار
+     با HMAC-SHA1 از روی secret عمومی خودشان ساخته می‌شود
+     (username = "<expiry>:mobin")؛ روی پورت ۸۰/۴۴۳ و TCP/TLS تا
+     از فایروال و VPN هم رد شود. */
+let iceCache = null;
+async function buildIceServers(){
+  if (iceCache && Date.now() < iceCache.until) return iceCache.servers;
+  const servers = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: ['turn:eu-0.turn.peerjs.com:3478',
+             'turn:us-0.turn.peerjs.com:3478'],
+      username: 'peerjs', credential: 'peerjsp' },
+  ];
+  try {
+    const username = (Math.floor(Date.now() / 1000) + 6 * 3600) + ':mobin';
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw',
+      enc.encode('openrelayprojectsecret'),
+      { name:'HMAC', hash:'SHA-1' }, false, ['sign']);
+    const sig = await crypto.subtle.sign('HMAC', key, enc.encode(username));
+    const credential = btoa(String.fromCharCode.apply(null,
+      new Uint8Array(sig)));
+    const h = 'staticauth.openrelay.metered.ca';
+    servers.push(
+      { urls: 'turn:' + h + ':80', username: username, credential: credential },
+      { urls: 'turn:' + h + ':443', username: username, credential: credential },
+      { urls: 'turn:' + h + ':80?transport=tcp', username: username, credential: credential },
+      { urls: 'turn:' + h + ':443?transport=tcp', username: username, credential: credential },
+      { urls: 'turns:' + h + ':443?transport=tcp', username: username, credential: credential });
+  } catch(e){ /* بدون WebCrypto فقط TURN پیرجی‌اس می‌ماند */ }
+  iceCache = { until: Date.now() + 5 * 3600 * 1000, servers: servers };
+  return servers;
+}
+async function peerOptions(policy){
   return {
     pingInterval: 5000,
-    config: { iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:stun.cloudflare.com:3478' },
-      { urls: 'turn:0.peerjs.com:3478', username: 'peerjs', credential: 'peerjsp' },
-      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
-      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
-      { urls: 'turn:openrelay.metered.ca:80?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
-      { urls: 'turns:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
-    ] },
+    config: {
+      iceServers: await buildIceServers(),
+      /* relay یعنی فقط کاندید واسط؛ وقتی مستقیم شکست خورد، مهمان
+         با همین سیاست دوباره تلاش می‌کند تا حتماً از TURN رد شود. */
+      iceTransportPolicy: policy === 'relay' ? 'relay' : 'all',
+    },
   };
 }
 /* اگر CDN اصلی کتابخانه اتصال روی اینترنت کاربر باز نشد، از
@@ -884,6 +937,8 @@ function resetJoinBtn(){
 }
 function cancelJoin(){
   S.joinAbandoned = true;
+  S.peerGen++;
+  S.mesh.clear();
   try { if (S.conn) S.conn.close(); } catch(e){}
   try { if (S.peer) S.peer.destroy(); } catch(e){}
   S.conn = null; S.peer = null; S.peerOpen = false; S.connecting = false;
@@ -904,7 +959,9 @@ function updateJoinProgress(){
     S.joinLastError === 'notfound'
       ? 'هنوز اتاق پیدا نشده؛ خودم دوباره تلاش می‌کنم. سازنده اتاق باید صفحه‌اش رو باز و جلو نگه داره.'
       : S.joinLastError === 'ice'
-      ? 'اتاق پیدا شد؛ دارم اتصال مستقیم بین گوشی‌ها رو دوباره برقرار می‌کنم…'
+      ? (S.iceStage
+        ? 'اتصال مستقیم نشد؛ دارم از مسیر واسط به اتاق وصل می‌شم…'
+        : 'اتاق پیدا شد؛ دارم اتصال مستقیم بین گوشی‌ها رو دوباره برقرار می‌کنم…')
       : S.joinLastError === 'network'
       ? 'به سرویس اتاق وصل نشدم؛ دارم دوباره تلاش می‌کنم…'
       : 'دارم به اتاق وصل می‌شم…';
@@ -953,9 +1010,16 @@ function startHost(url, opts){
     createHostPeer(opts.restore ? 14 : 0, !!opts.restore);
   });
 }
-function createHostPeer(reclaimLeft, wasReclaim){
-  const peer = new Peer(PEER_PREFIX + S.roomCode, peerOptions());
-  S.peer = peer; S.peerOpen = false; S.peerCreatedAt = Date.now();
+async function createHostPeer(reclaimLeft, wasReclaim){
+  if (S.peer && !S.peer.destroyed && S.peerOpen) return;
+  const gen = ++S.peerGen;
+  S.peerCreatedAt = Date.now();
+  const peer = new Peer(PEER_PREFIX + S.roomCode, await peerOptions('all'));
+  if (gen !== S.peerGen || S.leaving || S.mode !== 'host'){
+    try { peer.destroy(); } catch(e){}
+    return;
+  }
+  S.peer = peer; S.peerOpen = false;
   updateConnStatus();
   peer.on('open', () => {
     if (S.peer !== peer) return;
@@ -1013,6 +1077,7 @@ function startGuest(code, opts){
   S.mode = 'guest'; S.roomCode = code;
   S.joinAbandoned = false; S.hostLeft = false;
   S.joinAttempts = 0; S.joinLastError = '';
+  S.iceStage = 0; S.mesh.clear(); S.seenMsg.clear();
   S.joinStartedAt = Date.now();
   S.joining = !opts.restore;
   S.reconnectDelay = 2500;
@@ -1069,7 +1134,7 @@ function startGuest(code, opts){
       if (Date.now() - S.joinStartedAt > JOIN_WINDOW_MS){
         failJoin(
           S.joinLastError === 'ice'
-            ? 'اتاق پیدا شد ولی اتصال مستقیم بین دو گوشی برقرار نشد. هر دو VPN رو خاموش یا هر دو روشن کنید و دوباره تلاش کن.'
+            ? 'اتاق پیدا شد ولی اتصال بین دو گوشی حتی از مسیر واسط هم برقرار نشد. اینترنت یا VPN هر دو طرف رو چک کنید و دوباره تلاش کن.'
             : S.joinLastError === 'network'
             ? 'به سرویس اتاق وصل نشدم. اینترنت یا VPN رو چک کن و دوباره تلاش کن.'
             : 'اتاقی با کد ' + S.roomCode + ' پیدا نشد. کد رو چک کن؛ سازنده اتاق باید صفحه‌اش رو باز و جلو نگه داره و بعد دوباره تلاش کنی.');
@@ -1080,13 +1145,26 @@ function startGuest(code, opts){
     setTimeout(checkJoin, 2000);
   }
 }
-function createGuestPeer(){
-  const peer = new Peer(peerOptions());
-  S.peer = peer; S.peerOpen = false; S.peerCreatedAt = Date.now();
+async function createGuestPeer(){
+  if (S.peer && !S.peer.destroyed && S.peerOpen) return;
+  const gen = ++S.peerGen;
+  S.peerCreatedAt = Date.now();
+  const peer = new Peer(await peerOptions(S.iceStage ? 'relay' : 'all'));
+  if (gen !== S.peerGen || S.leaving || S.mode !== 'guest'){
+    try { peer.destroy(); } catch(e){}
+    return;
+  }
+  S.peer = peer; S.peerOpen = false;
   peer.on('open', () => {
     if (S.peer !== peer) return;
     S.peerOpen = true;
     connectToHost();
+    syncMesh();
+  });
+  /* اتصال ورودی به مهمان فقط از بقیه مهمان‌هاست (مش)؛ سازنده هیچ‌وقت
+     خودش به مهمان وصل نمی‌شود، مهمان به او وصل می‌شود. */
+  peer.on('connection', conn => {
+    if (S.peer === peer) bindMeshConn(conn, null);
   });
   peer.on('call', call => { if (S.peer === peer) handleIncomingCall(call); });
   peer.on('disconnected', () => {
@@ -1140,17 +1218,100 @@ function connectToHost(){
   setTimeout(() => {
     if (S.conn === conn && !conn.open){
       /* خطای پیدا نشدن اتاق نیامده ولی کانال هم باز نشده؛ یعنی
-         اتاق هست و اتصال مستقیم (ICE) گیر کرده. دوباره تلاش کن. */
-      if (!conn._unavailable && !S.everConnected){
-        S.joinLastError = 'ice';
-        updateJoinProgress();
+         اتاق هست و اتصال (ICE) گیر کرده. اگر هنوز مستقیم بودیم،
+         این بار اجباری از مسیر واسط (relay) تلاش می‌کنیم؛ تخصیص
+         TURN روی TCP/TLS از VPN ممکن است طول بکشد، برای همین
+         مهلت مرحله relay بیشتر است. */
+      if (conn._unavailable){
+        S.connecting = false;
+        try { conn.close(); } catch(e){}
+        if (S.conn === conn) S.conn = null;
+        scheduleGuestReconnect();
+      } else {
+        guestIceFailed(conn);
       }
-      S.connecting = false;
-      try { conn.close(); } catch(e){}
-      if (S.conn === conn) S.conn = null;
-      scheduleGuestReconnect();
     }
-  }, 10000);
+  }, S.iceStage ? 16000 : 9000);
+}
+/* اتصال به سازنده از نظر ICE شکست خورد (نه پیدا نشدن اتاق):
+   مرحله اول مستقیم بود، پس خودکار به relay-only سقوط می‌کنیم و
+   peer مهمان را با سیاست relay از نو می‌سازیم؛ صدای نگه‌داشتی هم
+   با همان peer از واسط رد می‌شود. اگر relay هم نشد، با همان
+   سیاست دوباره تلاش می‌شود. */
+function guestIceFailed(conn){
+  if (S.conn !== conn) return;
+  S.conn = null; S.connecting = false;
+  try { conn.close(); } catch(e){}
+  if (!S.everConnected) S.joinLastError = 'ice';
+  if (S.iceStage === 0){
+    S.iceStage = 1;
+    updateJoinProgress(); updateConnStatus();
+    const old = S.peer;
+    S.peer = null; S.peerOpen = false;
+    createGuestPeer();
+    try { if (old) old.destroy(); } catch(e){}
+  } else {
+    updateJoinProgress(); updateConnStatus();
+    scheduleGuestReconnect();
+  }
+}
+/* مش داده بین مهمان‌ها: هر مهمان علاوه بر سازنده، به بقیه مهمان‌ها
+   هم کانال مستقیم دارد؛ چت/ایموجی/همگام‌سازی هم از سازنده می‌رسد
+   هم مستقیم، و uid پیام جلوی تکراری را می‌گیرد. با قطع‌شدن سازنده،
+   مهمان‌ها بین خودشان همگام می‌مانند. شروع‌کننده هر جفت با مقایسه
+   token مشخص است تا دو اتصال هم‌زمان ساخته نشود. مش بهترین تلاش
+   است و شکستش هیچ‌وقت ورود یا اتصال به سازنده را خراب نمی‌کند. */
+function syncMesh(){
+  if (S.mode !== 'guest' || !S.peer || !S.peerOpen ||
+      S.joinAbandoned || S.leaving) return;
+  (S.members || []).forEach(m => {
+    if (!m || m.host || m.away || !m.peerId || m.id === S.myId) return;
+    if (String(S.myId) > String(m.id)) return; /* طرف مقابل شروع می‌کند */
+    const cur = S.mesh.get(m.id);
+    if (cur && (cur.conn.open || Date.now() - cur.at < 15000)) return;
+    try {
+      const conn = S.peer.connect(m.peerId,
+        { metadata:{ token:S.myId, name:S.myName, mesh:true },
+          reliable:true });
+      S.mesh.set(m.id, { conn:conn, at:Date.now() });
+      bindMeshConn(conn, m.id);
+    } catch(e){}
+  });
+}
+function bindMeshConn(conn, tokenHint){
+  let token = tokenHint ||
+    (conn.metadata && conn.metadata.token) || null;
+  conn.on('open', () => {
+    if (S.mode !== 'guest' || S.joinAbandoned || S.leaving){
+      try { conn.close(); } catch(e){}
+      return;
+    }
+    try {
+      conn.send({ type:'mesh-hello', token:S.myId, name:S.myName });
+    } catch(e){}
+    if (token && token !== S.myId)
+      S.mesh.set(token, { conn:conn, at:Date.now() });
+    updateConnStatus();
+  });
+  conn.on('data', msg => {
+    if (msg && msg.type === 'mesh-hello'){
+      token = msg.token;
+      if (token && token !== S.myId)
+        S.mesh.set(token, { conn:conn, at:Date.now() });
+      return;
+    }
+    onData(msg, conn);
+  });
+  conn.on('close', () => {
+    if (token && S.mesh.get(token) && S.mesh.get(token).conn === conn)
+      S.mesh.delete(token);
+    updateConnStatus();
+    setTimeout(syncMesh, 4000);
+  });
+  conn.on('error', () => {});
+  setTimeout(() => {
+    if (!conn.open){ try { conn.close(); } catch(e){} }
+  }, 14000);
 }
 function scheduleGuestReconnect(){
   if (S.mode !== 'guest' || S.leaving || S.joinAbandoned) return;
@@ -1178,13 +1339,7 @@ function bindGuestConn(conn){
     if (pc && pc.addEventListener){
       pc.addEventListener('iceconnectionstatechange', () => {
         if (S.conn !== conn || conn.open) return;
-        if (pc.iceConnectionState === 'failed'){
-          if (!S.everConnected){ S.joinLastError = 'ice'; updateJoinProgress(); }
-          S.connecting = false;
-          try { conn.close(); } catch(e){}
-          if (S.conn === conn) S.conn = null;
-          scheduleGuestReconnect();
-        }
+        if (pc.iceConnectionState === 'failed') guestIceFailed(conn);
       });
     }
   } catch(e){}
@@ -1265,7 +1420,8 @@ function broadcastMembers(){
   send({ type:'members', members:membersList() });
 }
 function stamp(msg){
-  return Object.assign({ fromId:S.myId, name:S.myName }, msg);
+  return Object.assign(
+    { fromId:S.myId, name:S.myName, uid:makeToken() }, msg);
 }
 function send(msg, exceptConn){
   const out = stamp(msg);
@@ -1275,8 +1431,15 @@ function send(msg, exceptConn){
         try { e.conn.send(out); } catch(err){}
       }
     });
-  } else if (S.mode === 'guest' && S.conn && S.conn.open){
-    try { S.conn.send(out); } catch(err){}
+  } else if (S.mode === 'guest'){
+    if (S.conn && S.conn.open){
+      try { S.conn.send(out); } catch(err){}
+    }
+    S.mesh.forEach(e => {
+      if (e.conn && e.conn.open){
+        try { e.conn.send(out); } catch(err){}
+      }
+    });
   }
 }
 function sendTo(conn, msg){
@@ -1286,6 +1449,17 @@ function sendTo(conn, msg){
 }
 function onData(msg, conn){
   if (!msg || !msg.type) return;
+  /* یک پیام ممکن است هم مستقیم از مش برسد هم با واسطه سازنده؛
+     uid یکسان یعنی همان پیام است و دومی دور ریخته می‌شود. */
+  if (msg.uid && (msg.type === 'chat' || msg.type === 'emoji' ||
+                  msg.type === 'mic' || msg.type === 'state')){
+    if (S.seenMsg.has(msg.uid)) return;
+    S.seenMsg.add(msg.uid);
+    if (S.seenMsg.size > 500){
+      const it = S.seenMsg.values();
+      for (let i = 0; i < 200; i++) S.seenMsg.delete(it.next().value);
+    }
+  }
   if (S.mode === 'host') onHostData(msg, conn);
   else if (S.mode === 'guest') onGuestData(msg, conn);
 }
@@ -1365,22 +1539,27 @@ function onHostData(msg, conn){
     }
     case 'chat':
       addMsg(String(msg.text || ''), false, entry.name);
-      send({ type:'chat', text:String(msg.text || ''),
+      send({ type:'chat', text:String(msg.text || ''), uid:msg.uid,
              fromId:entry.token, name:entry.name }, conn);
       break;
     case 'emoji':
       floatEmoji(msg.emoji, entry.name);
-      send({ type:'emoji', emoji:msg.emoji,
+      send({ type:'emoji', emoji:msg.emoji, uid:msg.uid,
              fromId:entry.token, name:entry.name }, conn);
       break;
     case 'mic':
       setSpeaking(entry.token, !!msg.on);
-      send({ type:'mic', on:!!msg.on,
+      send({ type:'mic', on:!!msg.on, uid:msg.uid,
              fromId:entry.token, name:entry.name }, conn);
       break;
   }
 }
 function onGuestData(msg, conn){
+  /* پیام‌های مدیریتی فقط از سازنده معتبرند، نه از کانال مش. */
+  if (conn && conn !== S.conn &&
+      (msg.type === 'init' || msg.type === 'members' ||
+       msg.type === 'full' || msg.type === 'bye' ||
+       msg.type === 'cues' || msg.type === 'sys')) return;
   switch (msg.type){
     case 'init': {
       if (S.joinAbandoned) return;
@@ -1411,11 +1590,13 @@ function onGuestData(msg, conn){
       }
       if (S.micReady) startGuestUplink();
       renderPeople(); updateConnStatus();
+      syncMesh();
       break;
     }
     case 'members':
       S.members = msg.members || [];
       renderPeople(); updateConnStatus();
+      syncMesh();
       break;
     case 'sys':
       sysMsg(String(msg.text || ''));
