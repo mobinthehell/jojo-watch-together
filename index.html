@@ -191,12 +191,6 @@
   .sub-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
   .sub-url-row{display:flex;gap:8px;margin-top:10px}
   .sub-url-row .field{flex:1}
-  .reaction-row{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;align-items:center}
-  .reaction-row .lbl{font-size:13px;color:var(--muted);margin-left:4px}
-  .react-btn{background:var(--panel);border:1px solid var(--line);border-radius:12px;
-    width:46px;height:46px;font-size:23px;display:inline-flex;align-items:center;justify-content:center}
-  .react-btn:active{transform:scale(1.18)}
-
   /* ---------- Sidebar / chat ---------- */
   .side{display:flex;flex-direction:column;gap:16px}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
@@ -353,10 +347,6 @@
       </div>
 
       <div class="player-status hidden" id="playerStatus" role="status"></div>
-
-      <div class="reaction-row" id="reactionRow">
-        <span class="lbl">واکنش بفرست:</span>
-      </div>
 
     </div>
 
@@ -1285,17 +1275,33 @@ function updateSeekUI(){
 $('playBtn').addEventListener('click', togglePlay);
 $('bigPlay').addEventListener('click', togglePlay);
 /* ضربه روی خود فیلم فقط تنظیمات رو میاره بالا / پنهان می‌کنه؛
-   فیلم استپ نمی‌شه. استپ فقط با دکمه پلی/مکث توی تنظیماته. */
+   فیلم استپ نمی‌شه. استپ فقط با دکمه پلی/مکث توی تنظیماته.
+   نکته مهم موبایل: لمس، رویداد مصنوعی mousemove هم می‌سازه؛ اگه با
+   اون تنظیمات رو نشون بدیم، click بعدی همون ضربه فکر می‌کنه تنظیمات
+   بازه و فوری پنهانش می‌کنه. برای همین فقط pointermove واقعیِ موس
+   (pointerType === 'mouse') تنظیمات رو با حرکت نشون می‌ده و ضربه
+   لمسی جدا با pointerup تشخیص داده می‌شه. */
 let controlsTimer = null;
-function showControls(autoHide){
-  $('videoWrap').classList.add('controls-visible');
-  clearTimeout(controlsTimer);
-  if (autoHide !== false && !video.paused && !video.ended && !S.pttHolding)
-    controlsTimer = setTimeout(hideControls, 3500);
+let voiceControlsHold = false; /* تا وقتی دکمه ویس نگه داشته شده، تنظیمات شناور می‌مونه */
+let suppressHoverUntil = 0;
+function clearControlsTimer(){
+  if (controlsTimer){ clearTimeout(controlsTimer); controlsTimer = null; }
 }
-function hideControls(){
-  clearTimeout(controlsTimer);
-  if (!video.paused && !S.pttHolding){
+function showControls(autoHide, forceHide, delay){
+  $('videoWrap').classList.add('controls-visible');
+  clearControlsTimer();
+  if (autoHide === false || voiceControlsHold || S.pttHolding) return;
+  if (forceHide || (!video.paused && !video.ended)){
+    controlsTimer = setTimeout(() => {
+      controlsTimer = null;
+      hideControls(!!forceHide);
+    }, delay || 3500);
+  }
+}
+function hideControls(force){
+  clearControlsTimer();
+  if (voiceControlsHold || S.pttHolding) return;
+  if (force || !video.paused){
     $('videoWrap').classList.remove('controls-visible');
     closeEmojiTray();
   }
@@ -1305,17 +1311,52 @@ function closeEmojiTray(){
   $('playerEmojiBtn').setAttribute('aria-expanded','false');
 }
 function toggleControls(){
-  if ($('videoWrap').classList.contains('controls-visible') && !video.paused)
+  if (voiceControlsHold || S.pttHolding){ showControls(false); return; }
+  if ($('videoWrap').classList.contains('controls-visible') && !video.paused){
+    suppressHoverUntil = Date.now() + 900;
     hideControls();
-  else showControls();
+  } else showControls();
 }
-video.addEventListener('click', toggleControls);
-$('videoWrap').addEventListener('mousemove', () => showControls());
+function isInteractiveTarget(target){
+  return !!(target && target.closest &&
+    target.closest('button,input,select,textarea,a,.controls,.emoji-tray'));
+}
+/* ضربه لمسی: روی pointerup و با چک‌کردن اینکه انگشت تقریباً سر جاش
+   بوده؛ click مصنوعیِ بعدش نادیده گرفته می‌شه تا دوباره تاگل نکنه. */
+let tapStart = null;
+let lastTapHandledAt = 0;
+$('videoWrap').addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' || isInteractiveTarget(e.target)){
+    tapStart = null;
+    return;
+  }
+  tapStart = { id:e.pointerId, x:e.clientX, y:e.clientY, at:Date.now() };
+});
+$('videoWrap').addEventListener('pointerup', e => {
+  if (!tapStart || e.pointerId !== tapStart.id) return;
+  const dx = e.clientX - tapStart.x, dy = e.clientY - tapStart.y;
+  const quick = Date.now() - tapStart.at < 700;
+  tapStart = null;
+  if (!quick || dx*dx + dy*dy > 196 || isInteractiveTarget(e.target)) return;
+  lastTapHandledAt = Date.now();
+  toggleControls();
+});
+$('videoWrap').addEventListener('pointercancel', () => { tapStart = null; });
+$('videoWrap').addEventListener('click', e => {
+  if (Date.now() - lastTapHandledAt < 700) return;
+  if (isInteractiveTarget(e.target)) return;
+  toggleControls();
+});
+$('videoWrap').addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  if (Date.now() < suppressHoverUntil) return;
+  if (e.target.closest && e.target.closest('.controls,.emoji-tray,.mic-btn'))
+    showControls(false);
+  else showControls();
+});
 $('playerControls').addEventListener('pointerdown', () => showControls());
-$('playerControls').addEventListener('focusin', () => clearTimeout(controlsTimer));
+$('playerControls').addEventListener('focusin', clearControlsTimer);
 $('playerControls').addEventListener('focusout', () => showControls());
-$('playerControls').addEventListener('mouseenter', () => clearTimeout(controlsTimer));
-$('playerControls').addEventListener('mouseleave', () => showControls());
 function togglePlay(){
   if (video.paused) video.play().catch(() => toast('پخش شروع نشد؛ یه بار دیگه بزن.'));
   else video.pause();
@@ -1384,14 +1425,6 @@ $('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendCha
 
 const REACTIONS = ['😂','❤️','😱','😢','🔥','👏','🍿','😍'];
 REACTIONS.forEach(e => {
-  const b = document.createElement('button');
-  b.className = 'react-btn'; b.textContent = e;
-  b.setAttribute('aria-label', 'واکنش ' + e);
-  b.addEventListener('click', () => {
-    floatEmoji(e);
-    if (S.mode !== 'solo') send({ type:'emoji', emoji:e });
-  });
-  $('reactionRow').appendChild(b);
   const t = document.createElement('button');
   t.textContent = e;
   t.setAttribute('aria-label', 'واکنش ' + e);
@@ -1464,38 +1497,59 @@ function setPttVisual(on){
     ? 'صدات داره می‌ره… رها کنی قطع می‌شه'
     : 'دکمه رو نگه داری صدات می‌ره برای نفر دوم';
 }
+let activePttPointerId = null;
 async function pttDown(e){
   e.preventDefault();
+  if (activePttPointerId !== null && e.pointerId !== activePttPointerId) return;
+  activePttPointerId = e.pointerId;
+  /* گرفتن اشاره‌گر روی خود دکمه: اگه انگشت یه کم روی دکمه جابه‌جا شد،
+     ویس وسط حرف قطع نمی‌شه و رهاکردن حتماً به همین دکمه می‌رسه. */
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch(err){}
   S.pttPressed = true;
+  /* از لحظه نگه‌داشتن تا پایان ویس، صفحه شناور تنظیمات سر جاش می‌مونه
+     و هیچ تایمر پنهان‌کردنی روش اثر نداره. */
+  voiceControlsHold = true;
   showControls(false);
   if (S.pttHolding) return;
-  if (S.mode === 'solo'){ toast('حالت تنهایی صدا جایی نمی‌ره؛ اول یه اتاق بساز.'); showControls(); return; }
-  if (!S.conn || !S.conn.open){ toast('هنوز نفر دوم نیومده تو اتاق.'); showControls(); return; }
+  if (S.mode === 'solo'){ toast('حالت تنهایی صدا جایی نمی‌ره؛ اول یه اتاق بساز.'); return; }
+  if (!S.conn || !S.conn.open){ toast('هنوز نفر دوم نیومده تو اتاق.'); return; }
   const ok = await ensureMic();
-  if (!ok || !S.pttPressed){ showControls(); return; }
+  if (!ok || !S.pttPressed) return; /* رهاکردن، پنهان‌شدن رو زمان‌بندی می‌کنه */
   S.pttHolding = true;
+  voiceControlsHold = true;
+  showControls(false);
   S.localStream.getAudioTracks().forEach(t => t.enabled = true);
   setPttVisual(true);
   $('mePerson').classList.add('speaking');
   send({ type:'mic', on:true });
 }
-function pttUp(){
+function pttUp(e){
+  if (e && activePttPointerId !== null && e.pointerId !== activePttPointerId) return;
+  const wasHeld = voiceControlsHold || S.pttHolding;
+  activePttPointerId = null;
   S.pttPressed = false;
-  if (!S.pttHolding) return;
-  S.pttHolding = false;
-  if (S.localStream) S.localStream.getAudioTracks().forEach(t => t.enabled = false);
-  setPttVisual(false);
-  $('mePerson').classList.remove('speaking');
-  send({ type:'mic', on:false });
-  showControls();
+  voiceControlsHold = false;
+  if (S.pttHolding){
+    S.pttHolding = false;
+    if (S.localStream) S.localStream.getAudioTracks().forEach(t => t.enabled = false);
+    setPttVisual(false);
+    $('mePerson').classList.remove('speaking');
+    send({ type:'mic', on:false });
+  }
+  /* ویس که تموم شد، تنظیمات چند ثانیه می‌مونه و بعد خودش می‌ره پایین؛
+     حتی اگه فیلم نگه داشته شده باشه. اگه تو این فاصله دست به تنظیمات
+     بزنی، تایمرش لغو می‌شه و سر جاش می‌مونه. */
+  if (wasHeld) showControls(true, true, 3000);
 }
 [$('pttBtn'), $('micBtn')].forEach(btn => {
   btn.addEventListener('pointerdown', pttDown);
   btn.addEventListener('pointerup', pttUp);
-  btn.addEventListener('pointerleave', pttUp);
   btn.addEventListener('pointercancel', pttUp);
   btn.addEventListener('contextmenu', e => e.preventDefault());
 });
+window.addEventListener('pointerup', pttUp);
+window.addEventListener('pointercancel', pttUp);
+window.addEventListener('blur', () => pttUp());
 
 /* ============================================================
    زیرنویس: استخراج SoftSub از داخل MKV با دانلود تکه‌ای (Range)
