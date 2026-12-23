@@ -143,6 +143,26 @@
   .emoji-tray button{width:44px;height:44px;border:0;border-radius:12px;background:transparent;
     font-size:25px;display:inline-flex;align-items:center;justify-content:center}
   .emoji-tray button:active{transform:scale(1.25);background:rgba(255,255,255,.12)}
+  .lag-prompt{position:absolute;z-index:11;top:14px;left:50%;transform:translateX(-50%);
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;
+    max-width:calc(100% - 24px);padding:8px;padding-inline-start:16px;border-radius:22px;
+    background:rgba(16,12,22,.88);border:1px solid rgba(223,168,62,.55);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    box-shadow:0 12px 32px rgba(0,0,0,.55);font-size:13.5px;font-weight:700;
+    text-align:center;animation:lag-in .3s ease-out}
+  .lag-prompt button{border-radius:999px;min-height:38px;padding:0 14px;font-size:13px;
+    font-weight:800;border:1px solid transparent}
+  #lagJumpBtn{background:var(--amber);color:#241a05}
+  #lagDismissBtn{background:transparent;color:var(--text);
+    border-color:rgba(255,255,255,.28)}
+  @keyframes lag-in{from{opacity:0;transform:translate(-50%,-10px)}
+    to{opacity:1;transform:translate(-50%,0)}}
+  @media(min-width:641px){.lag-prompt{flex-wrap:nowrap;white-space:nowrap;border-radius:999px}}
+  @media(max-width:640px){
+    .lag-prompt{top:10px;font-size:12.5px;gap:6px;padding-inline-start:12px}
+    .lag-prompt button{min-height:36px;padding:0 11px;font-size:12.5px}
+  }
+  @media(prefers-reduced-motion:reduce){.lag-prompt{animation:none}}
   @media(max-width:640px){
     .video-wrap.controls-visible .sub-overlay{bottom:104px}
     .mic-btn{bottom:104px;inset-inline-end:10px;min-height:44px;padding:0 13px}
@@ -346,6 +366,12 @@
           <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
           <span id="micBtnLbl">ویس</span>
         </button>
+          <div class="lag-prompt hidden" id="lagPrompt" role="alertdialog"
+               aria-live="polite" aria-label="عقب افتادن از بقیه">
+            <span id="lagPromptText"></span>
+            <button id="lagJumpBtn">آره، ببر جلو</button>
+            <button id="lagDismissBtn">نه</button>
+          </div>
         <div class="controls" id="playerControls">
           <div class="seek-row">
             <span class="time" id="timeNow">0:00</span>
@@ -1079,6 +1105,18 @@ const S = {
   myStateText: '—',
   pendingRestore: null,  // {time, playing, applied} هنگام برگشت به اتاق
 };
+/* عقب‌افتادن از بقیه: هر عضو جای فیلمش را اعلام می‌کند (پیام pos) تا
+   هرکس — حتی سازنده اتاق — ۷ ثانیه از جلوترینِ بقیه عقب افتاد، پیام
+   شناور روی پلیر از او بپرسد فیلم را ببرد جلو یا نه. */
+const LAG = {
+  peers: {},             // id عمومی عضو -> {time, playing, rate, at}
+  target: null, behind: 0, refPlaying: false,
+  snoozeUntil: 0, snoozeLag: 0, // «نه» گفتی؛ تا ۳۰ ثانیه دوباره نمی‌پرسد
+  joinedAt: 0,           // چند ثانیه اول ورود، پیام عقب‌افتادن نمی‌آید
+  forcedTarget: null, forcedAt: 0, // برگشت از پس‌زمینه با عقب‌افتادن زیاد
+  driftSince: 0, driftSign: 0,     // اختلاف متوسطِ پایدار، دیرتر خودش درست می‌شود
+  lastSentTime: 0, lastSentAt: 0,  // برای فهمیدن اینکه فیلمم واقعاً جلو می‌ره یا بافره
+};
 function makeToken(){
   return 'm-' + Math.random().toString(36).slice(2, 10) +
          Math.random().toString(36).slice(2, 6);
@@ -1800,6 +1838,7 @@ function handleWelcome(w){
   const first = !S.everConnected;
   S.everConnected = true;
   S.welcomed = true;
+  LAG.joinedAt = Date.now();
   S.joining = false;
   S.reconnectDelay = 1500;
   S.joinLastError = '';
@@ -1951,6 +1990,13 @@ function onData(msg){
     case 'state':
       applyRemoteState(msg, !!msg.heartbeat);
       break;
+    case 'pos':
+      /* جای فیلم هر عضو؛ برای فهمیدن اینکه کی ۷ ثانیه عقب افتاده */
+      if (msg.fromId && msg.fromId !== S.myPubId){
+        recordPeerPos(msg.fromId, msg.time, !!msg.playing, msg.rate);
+        evaluateLag();
+      }
+      break;
     case 'chat':
       if (msg.fromId !== S.myPubId)
         addMsg(String(msg.text || ''), false, msg.name || 'مهمان');
@@ -2049,13 +2095,24 @@ function applyRemoteState(msg, isHeartbeat){
   setMemberPlaying(msg.fromId, !!msg.playing);
   const drift = msg.playing ? Math.max(0, (Date.now() - (msg.ts || Date.now()))/1000) : 0;
   const target = (msg.time || 0) + drift * (msg.rate || 1);
+  const diff = target - (video.currentTime || 0); // مثبت یعنی از بقیه عقبم
+  if (msg.fromId) recordPeerPos(msg.fromId, target, !!msg.playing, msg.rate);
   const threshold = isHeartbeat ? 1.6 : 0.7;
-  S.echoState = { playing:!!msg.playing, time:target,
+  /* ضربان دوره‌ای فقط اختلاف‌های کوچیک رو خودش درست می‌کنه. اگه ۷ ثانیه
+     یا بیشتر عقب افتاده باشی، فیلم بی‌صدا نمی‌پره جلو؛ پیام شناور روی
+     پلیر میاد و خودت انتخاب می‌کنی (evaluateLag). اختلاف متوسط هم چند
+     ثانیه صبر می‌کنه تا اگه بافرینگ بود و خودش رسید، بی‌خودی seek نشه.
+     پلی/استپ/جابه‌جاییِ دستیِ بقیه مثل قبل همون لحظه اعمال می‌شه. */
+  const willSeek = isFinite(target) && video.readyState >= 1 &&
+    Math.abs(diff) > threshold &&
+    (!isHeartbeat || Math.abs(diff) <= 2.5);
+  S.echoState = { playing:!!msg.playing,
+                  time: willSeek ? target : (video.currentTime || 0),
                   until:Date.now() + 1500 };
   if (msg.rate && Math.abs(video.playbackRate - msg.rate) > 0.01){
     video.playbackRate = msg.rate;
   }
-  if (isFinite(target) && Math.abs(video.currentTime - target) > threshold && video.readyState >= 1){
+  if (willSeek){
     video.currentTime = target;
   }
   if (msg.playing) PB.wantPlay = true;
@@ -2074,18 +2131,142 @@ function applyRemoteState(msg, isHeartbeat){
     else if (msg.action === 'pause') sysMsg(who + ' فیلم رو نگه داشت.');
     else if (msg.action === 'seek') sysMsg(who + ' فیلم رو برد به ' + fmtTime(target) + '.');
   }
+  if (isHeartbeat) evaluateLag();
 }
 function startHeartbeat(){
   if (S.heartbeat) return;
   S.heartbeat = setInterval(() => {
     if (!S.mode || S.mode === 'solo' || document.hidden) return;
-    if (!S.wsOpen || !S.welcomed || !amLeader()) return;
-    /* تازه برگشتی و مرورگر پخش خودکار را نگه داشته؛ تا وقتی خودت
-       دکمه پخش را نزده‌ای، ضربان نباید فیلم بقیه را نگه دارد. */
-    if (PB.wantPlay && video.paused && !video.ended) return;
-    send(Object.assign({ type:'state', heartbeat:true }, currentState()));
+    if (!S.wsOpen || !S.welcomed) return;
+    evaluateLag();
+    if (amLeader() && !(PB.wantPlay && video.paused && !video.ended)){
+      /* تازه برگشتی و مرورگر پخش خودکار را نگه داشته؛ تا وقتی خودت
+         دکمه پخش را نزده‌ای، ضربان نباید فیلم بقیه را نگه دارد. */
+      send(Object.assign({ type:'state', heartbeat:true }, currentState()));
+    }
+    /* همه جای فیلمشون رو هر چند ثانیه اعلام می‌کنن تا هرکس ۷ ثانیه از
+       بقیه عقب افتاد — حتی سازنده اتاق که ضربان همگام‌سازی دست اونه —
+       پیام شناور بگیره و خودش انتخاب کنه ببره جلو یا نه. «در حال پخش»
+       یعنی فیلم واقعاً جلو رفته، نه اینکه وسط بافرینگ وایساده باشه. */
+    if (activeMemberCount() > 1 && video.readyState >= 1){
+      const nowT = video.currentTime || 0;
+      const advancing = !LAG.lastSentAt || nowT - LAG.lastSentTime > 0.5;
+      send({ type:'pos', time:nowT,
+             playing:!video.paused && !video.ended && advancing,
+             rate:video.playbackRate || 1, ts:Date.now() });
+      LAG.lastSentTime = nowT; LAG.lastSentAt = Date.now();
+    }
   }, 3000);
 }
+
+/* ---------------- پیام شناور عقب‌افتادن ----------------
+   مرجع، جلوترین جای فیلم بین بقیه اعضاست (با جلو بردنِ زمانیِ آخرین
+   گزارش هرکس). ۷ ثانیه یا بیشتر عقب باشی، پیام کوچیک شناور بالای پلیر
+   میاد: «۷ ثانیه عقب افتادی؛ ببرمت جلو؟» با «آره» فیلم می‌پره تا جای
+   بقیه، با «نه» تا ۳۰ ثانیه دوباره نمی‌پرسه (مگر ۷ ثانیه دیگه عقب
+   بیفتی). اگه خودت به بقیه برسی، پیام خودش می‌ره. */
+function recordPeerPos(id, time, playing, rate){
+  if (!id || !isFinite(time) || time < 0) return;
+  LAG.peers[id] = { time:time, playing:!!playing,
+    rate:(isFinite(rate) && rate > 0.25 && rate < 4) ? rate : 1,
+    at:Date.now() };
+}
+function roomReference(){
+  const now = Date.now();
+  const activeIds = new Set((S.members || [])
+    .filter(m => !m.away).map(m => m.id));
+  let best = null;
+  for (const id in LAG.peers){
+    if (id === S.myPubId) continue;
+    if (activeIds.size && !activeIds.has(id)) continue;
+    const p = LAG.peers[id];
+    if (now - p.at > 10000) continue; // گزارش کهنه؛ صاحبش شاید قطع شده
+    const t = p.time + (p.playing ? (now - p.at)/1000 * p.rate : 0);
+    if (!best || t > best.time) best = { time:t, playing:p.playing };
+  }
+  if (LAG.forcedTarget != null && now - LAG.forcedAt < 30000){
+    const t = LAG.forcedTarget + (now - LAG.forcedAt)/1000;
+    if (!best || t > best.time) best = { time:t, playing:true };
+  }
+  return best;
+}
+function hideLagPrompt(){ $('lagPrompt').classList.add('hidden'); }
+function evaluateLag(){
+  const prompt = $('lagPrompt');
+  if (!S.mode || S.mode === 'solo' || document.hidden ||
+      $('room').classList.contains('hidden') ||
+      activeMemberCount() <= 1 || video.ended || video.readyState < 1){
+    hideLagPrompt();
+    return;
+  }
+  const ref = roomReference();
+  if (!ref){ hideLagPrompt(); return; }
+  const diff = ref.time - (video.currentTime || 0);
+  LAG.target = ref.time; LAG.behind = diff; LAG.refPlaying = ref.playing;
+  /* اختلاف متوسط (بیشتر از ۱٫۶ و کمتر از ۷ ثانیه) اگه پایدار موند و
+     فیلم روان پخش می‌شد، بعد از ۱۲ ثانیه خودش درست می‌شه تا برای همیشه
+     چند ثانیه عقب نمونی؛ ولی اگه داشت بیشتر می‌شد، به ۷ می‌رسه و
+     پیام شناور میاد. */
+  if (Math.abs(diff) > 1.6 && Math.abs(diff) < 7 && !video.seeking){
+    const sign = diff > 0 ? 1 : -1;
+    if (LAG.driftSign !== sign){
+      LAG.driftSign = sign; LAG.driftSince = Date.now();
+    } else if (Date.now() - LAG.driftSince > 12000 && video.readyState >= 3){
+      LAG.driftSign = 0; LAG.driftSince = 0;
+      S.echoState = { playing:!video.paused, time:ref.time,
+                      until:Date.now() + 4000 };
+      try { video.currentTime = ref.time; } catch(e){}
+      hideLagPrompt();
+      return;
+    }
+  } else {
+    LAG.driftSign = 0; LAG.driftSince = 0;
+  }
+  const grace = LAG.joinedAt && Date.now() - LAG.joinedAt < 6000 &&
+    LAG.forcedTarget == null;
+  const snoozed = Date.now() < LAG.snoozeUntil && diff < LAG.snoozeLag + 7;
+  const nearEnd = isFinite(video.duration) && ref.time >= video.duration - 1;
+  if (diff >= 7 && !grace && !snoozed && !nearEnd){
+    $('lagPromptText').textContent =
+      faNum(Math.round(diff)) + ' ثانیه عقب افتادی؛ ببرمت جلو؟';
+    prompt.classList.remove('hidden');
+  } else if (!prompt.classList.contains('hidden') && diff >= 4 &&
+             !grace && !nearEnd){
+    /* پیام بازه و داری نزدیک می‌شی؛ عددش رو تازه نگه دار */
+    $('lagPromptText').textContent =
+      faNum(Math.round(diff)) + ' ثانیه عقب افتادی؛ ببرمت جلو؟';
+  } else if (diff < 4 || grace || nearEnd){
+    hideLagPrompt();
+    if (diff < 4){
+      LAG.snoozeUntil = 0; LAG.snoozeLag = 0; LAG.forcedTarget = null;
+    }
+  }
+}
+$('lagJumpBtn').addEventListener('click', () => {
+  const ref = roomReference();
+  const target = ref ? ref.time : LAG.target;
+  hideLagPrompt();
+  LAG.snoozeUntil = 0; LAG.snoozeLag = 0; LAG.forcedTarget = null;
+  if (!isFinite(target)) return;
+  const t = isFinite(video.duration)
+    ? Math.min(target, Math.max(0, video.duration - 0.5)) : target;
+  /* این پرش فقط برای رسیدن خودته؛ نباید به‌عنوان جابه‌جایی دستی برای
+     بقیه فرستاده بشه و فیلم اونا رو تکون بده. */
+  S.echoState = { playing:ref ? ref.playing : !video.paused, time:t,
+                  until:Date.now() + 4000 };
+  try { video.currentTime = t; } catch(e){}
+  ensureSubsAround(t);
+  if ((ref ? ref.playing : LAG.refPlaying) && video.paused)
+    video.play().then(() => $('bigPlay').classList.add('hidden')).catch(() => {});
+  sysMsg('فیلم رو بردی جلو و به بقیه رسیدی.');
+});
+$('lagDismissBtn').addEventListener('click', () => {
+  hideLagPrompt();
+  LAG.snoozeUntil = Date.now() + 30000;
+  LAG.snoozeLag = Math.max(7, LAG.behind || 7);
+  LAG.forcedTarget = null;
+});
+setInterval(evaluateLag, 1000);
 
 /* ---------------- رفتن و برگشتن از مرورگر ----------------
    صفحه ممکن است زنده بماند ولی اتصالش در پس‌زمینه قطع شود، یا
@@ -2103,7 +2284,13 @@ function resumeAfterReturn(){
   S.playingBeforeHide = false;
   if (video.ended || !video.paused) return;
   if (S.roomPlaying === false) return; /* بقیه فیلم رو نگه داشتن */
-  if (hiddenFor > 2 && S.everConnected && activeMemberCount() > 1){
+  if (hiddenFor >= 7 && S.everConnected && activeMemberCount() > 1){
+    /* ۷ ثانیه یا بیشتر از بقیه عقب افتادی؛ بی‌صدا نمی‌پری جلو، پیام
+       شناور روی پلیر ازت می‌پرسه می‌خوای فیلم رو ببری جلو یا نه. */
+    LAG.forcedTarget = (video.currentTime || 0) + hiddenFor;
+    LAG.forcedAt = Date.now();
+    LAG.snoozeUntil = 0; LAG.snoozeLag = 0;
+  } else if (hiddenFor > 2 && S.everConnected && activeMemberCount() > 1){
     /* فیلم پیش بقیه جلو رفته؛ خودت رو به آن‌ها برسان. اگر اتصال
        سرور هم تازه وصل شود، وضعیت ذخیره‌شده سرور دقیقش می‌کند. */
     S.echoState = { playing:true,
