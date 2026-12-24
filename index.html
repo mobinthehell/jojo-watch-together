@@ -162,17 +162,23 @@
     .chip-label{font-size:12px;padding-inline-start:7px}
     .chip code{font-size:16.5px;letter-spacing:2px}
     .chip .copy{flex:1 1 auto;min-height:38px;padding:7px 10px;font-size:12.5px}
-    /* وضعیت اتاق و نشانگرهای شبکه توی یک کارت مرتب، سه ستون هم‌اندازه */
-    .room-meta{order:6;flex:1 1 100%;display:flex;flex-direction:column;gap:9px;
-      background:var(--panel);border:1px solid var(--line);border-radius:16px;
-      padding:10px 12px 12px}
-    .status{padding:0 2px;min-height:0;font-size:12.5px}
-    .net-pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-    .net-pill{flex-direction:column;align-items:center;justify-content:center;gap:3px;
-      background:var(--panel2);border:0;border-radius:12px;padding:8px 4px 7px;
-      min-height:58px;text-align:center;font-size:11px;line-height:1.5}
-    .net-pill b{font-size:12.5px}
-    .net-pill svg{width:14px;height:14px}
+    /* وضعیت اینترنت: یک نوار باریکِ یک‌خطی؛ نقطه اتصال + چهار نشانگر کنار هم */
+    .room-meta{order:6;flex:1 1 100%;display:flex;flex-direction:row;align-items:center;
+      gap:7px;background:var(--panel);border:1px solid var(--line);
+      border-radius:999px;padding:5px 10px 5px 6px}
+    .status{flex:none;padding:0;min-height:0}
+    .status #connText{display:none}
+    .net-pills{display:flex;flex:1;gap:5px;min-width:0}
+    .net-pill{flex:1 1 0;flex-direction:column;align-items:center;justify-content:center;
+      gap:0;background:var(--panel2);border:0;border-radius:999px;
+      padding:4px 2px;min-height:38px;text-align:center;line-height:1.35;
+      overflow:hidden}
+    .net-pill .bars,.net-pill svg{display:none}
+    .net-pill .net-label{font-size:9.5px;color:var(--muted);white-space:nowrap}
+    .net-pill b{font-size:11px;white-space:nowrap;max-width:100%}
+    .net-pill[data-level="0"] b{color:var(--red)}
+    .net-pill[data-level="1"] b,.net-pill[data-level="2"] b{color:var(--amber2)}
+    .net-pill[data-level="3"] b,.net-pill[data-level="4"] b{color:var(--green)}
   }
   .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:15px;align-items:start;
     grid-template-areas:"main side" "sub side"}
@@ -180,7 +186,9 @@
   .layout>.side{grid-area:side}
   .layout>.sub-bar{grid-area:sub;margin-top:0}
   @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr);gap:12px;
-    grid-template-areas:"main" "side" "sub"}}
+    grid-template-areas:"main" "side" "sub"}
+    /* روی گوشی چت فقط شناور کنار ویدیوست؛ پنل تکراری زیر پلیر نمیاد */
+    .side .chat-panel{display:none}}
 
   /* ---------- Player ---------- */
   .stage{background:#000;border:1px solid var(--line);border-radius:var(--radius);
@@ -188,7 +196,7 @@
   .video-wrap{position:relative;background:#000;aspect-ratio:16/9;cursor:pointer}
   video{width:100%;height:100%;display:block;background:#000}
   .sub-overlay{position:absolute;left:0;right:0;bottom:9%;text-align:center;pointer-events:none;
-    padding:0 4% 0 84px;z-index:5;transition:bottom .25s ease}
+    padding:0 4% 0 72px;z-index:5;transition:bottom .25s ease}
   .sub-overlay span{display:inline-block;background:rgba(0,0,0,.62);color:var(--sub-color);
     font-size:var(--sub-size);line-height:1.65;font-weight:600;padding:2px 14px;border-radius:8px;
     text-shadow:0 1px 3px #000;white-space:pre-line;max-width:100%}
@@ -202,24 +210,25 @@
     12%{opacity:1;transform:translateY(-30px) scale(1.15)}
     100%{transform:translateY(-46vh) scale(1) rotate(8deg);opacity:0}}
   .controls{position:absolute;left:0;right:0;bottom:0;z-index:9;
-    padding:34px 13px 11px 82px;
+    padding:34px 13px 11px;
     background:linear-gradient(to top,rgba(5,4,9,.92) 45%,rgba(5,4,9,0));
     opacity:0;transform:translateY(14px);pointer-events:none;
     transition:opacity .25s ease,transform .25s ease}
   .video-wrap.controls-visible .controls{opacity:1;transform:none;pointer-events:auto}
   .video-wrap.controls-visible .sub-overlay{bottom:108px}
-  /* دکمه‌های شناور پایینِ چپ صفحه: میکروفون بالا، چت پایینش.
-     fixed هستن تا موقع اسکرول و توی تمام‌صفحه هم دم دست بمونن؛
-     چون داخل اتاقن، توی لابی دیده نمی‌شن. */
-  .float-actions{position:fixed;z-index:45;left:14px;
-    bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    display:flex;flex-direction:column;gap:10px}
+  /* دکمه‌های چت و ویس چسبیده به کنارِ خود ویدیو (لبه چپ، وسط ارتفاع):
+     همیشه روی فیلم می‌مونن، با اسکرول روی چت و بقیه صفحه نمی‌افتن و
+     توی تمام‌صفحه هم سر جاشونن. میکروفون بالا، چت پایینش. */
+  .float-actions{position:absolute;z-index:12;left:10px;
+    top:min(50%,calc(100% - 128px));
+    transform:translateY(-50%);
+    display:flex;flex-direction:column;gap:9px}
   .float-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;
-    width:54px;height:54px;padding:0;border-radius:50%;
-    border:1px solid rgba(255,255,255,.28);
-    background:rgba(14,12,20,.72);color:var(--text);
-    backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);
-    box-shadow:0 10px 26px rgba(0,0,0,.5);
+    width:50px;height:50px;padding:0;border-radius:50%;
+    border:1px solid rgba(255,255,255,.3);
+    background:rgba(14,12,20,.48);color:var(--text);
+    backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);
+    box-shadow:0 8px 22px rgba(0,0,0,.45);
     transition:background .15s,border-color .15s,transform .1s;
     user-select:none;-webkit-user-select:none}
   .float-btn:active{transform:scale(.94)}
@@ -243,8 +252,8 @@
   .chat-notif{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;
     width:100%;text-align:start;padding:11px 14px;border-radius:18px;
     border:1px solid rgba(232,180,74,.4);color:var(--text);
-    background:rgba(20,17,28,.78);
-    backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
+    background:rgba(20,17,28,.52);
+    backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);
     box-shadow:0 16px 38px rgba(0,0,0,.55);
     animation:chat-notif-life 4.6s ease-in-out forwards}
   .chat-notif .n-avatar{width:36px;height:36px;border-radius:50%;flex:none;
@@ -262,13 +271,14 @@
     86%{opacity:1;transform:none}
     100%{opacity:0;transform:translateY(-12px) scale(.97)}}
 
-  /* چت‌باکس شناور سمت راست: بلار داره و پشتش یه کم معلومه، نه خیلی */
+  /* چت‌باکس شناور سمت راست: بلار قوی و شفافیت بیشتر، تا فیلم پشتش
+     معلوم باشه ولی متن پیام‌ها خوانا بمونه */
   .float-chat{position:fixed;z-index:70;top:0;right:0;height:100dvh;
     width:min(384px,calc(100vw - 84px));
     display:flex;flex-direction:column;
-    background:rgba(17,16,23,.78);
-    backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35);
-    border-left:1px solid rgba(232,180,74,.28);
+    background:rgba(15,14,22,.34);
+    backdrop-filter:blur(30px) saturate(1.6);-webkit-backdrop-filter:blur(30px) saturate(1.6);
+    border-left:1px solid rgba(232,180,74,.35);
     box-shadow:-22px 0 54px rgba(0,0,0,.55);
     transform:translateX(105%);visibility:hidden;
     transition:transform .32s cubic-bezier(.32,.72,.24,1),visibility 0s linear .32s}
@@ -283,16 +293,17 @@
     color:var(--text);width:38px;height:38px;border-radius:50%;flex:none;
     display:flex;align-items:center;justify-content:center}
   .float-chat-close svg{width:17px;height:17px;fill:currentColor}
-  .float-chat .chat-log{flex:1;height:auto;min-height:0;padding:14px 14px 6px}
-  .float-chat .msg{background:rgba(38,38,50,.82)}
-  .float-chat .msg.mine{background:rgba(74,56,20,.88)}
-  .float-chat .msg.sys{background:rgba(255,255,255,.07)}
+  .float-chat .chat-log{flex:1;height:auto;min-height:0;padding:14px 14px 6px;
+    text-shadow:0 1px 7px rgba(0,0,0,.55)}
+  .float-chat .msg{background:rgba(34,34,46,.42);border:1px solid rgba(255,255,255,.09)}
+  .float-chat .msg.mine{background:rgba(96,70,22,.5)}
+  .float-chat .msg.sys{background:rgba(255,255,255,.09)}
   .float-chat .emoji-picker{margin:8px 14px 0}
-  .float-chat .emoji-picker button{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
+  .float-chat .emoji-picker button{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.16)}
   .float-chat .chat-input-row{margin:0;padding:11px 14px
     calc(13px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-  .float-chat .chat-input-row .field{background:rgba(12,11,17,.72);border-color:rgba(255,255,255,.16)}
-  .float-chat .chat-input-row .icon-btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
+  .float-chat .chat-input-row .field{background:rgba(10,10,16,.4);border-color:rgba(255,255,255,.2)}
+  .float-chat .chat-input-row .icon-btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18)}
   .emoji-tray{position:absolute;z-index:10;bottom:106px;inset-inline-start:12px;
     display:flex;flex-wrap:wrap;gap:4px;max-width:min(420px,calc(100% - 24px));
     padding:8px;border-radius:16px;border:1px solid rgba(255,255,255,.2);
@@ -322,8 +333,9 @@
     .lag-prompt{top:9px;font-size:12.5px;gap:6px;padding-inline-start:12px}
     .lag-prompt button{min-height:36px;padding:0 11px;font-size:12.5px}
     .video-wrap.controls-visible .sub-overlay{bottom:100px}
-    .float-actions{left:11px;bottom:calc(11px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));gap:9px}
-    .float-btn{width:52px;height:52px}
+    .float-actions{left:8px;gap:8px}
+    .float-btn{width:46px;height:46px}
+    .float-btn svg{width:22px;height:22px}
     .emoji-tray{bottom:98px;inset-inline-start:10px;max-width:calc(100% - 112px);padding:6px}
     .emoji-tray button{width:40px;height:40px;font-size:23px}
   }
@@ -364,12 +376,37 @@
   .ctrl-spacer{flex:1}
   select.field{width:auto;min-height:42px;padding:8px 10px;font-size:13.5px}
   @media(max-width:640px){
-    .ctrl-row{gap:5px;flex-wrap:nowrap}
-    .controls .icon-btn{min-width:41px;height:39px;padding:0 8px;font-size:12.5px}
-    .controls #playBtn{min-width:48px}
-    .controls{padding:28px 10px 9px 74px}
+    .ctrl-row{gap:4px;flex-wrap:nowrap}
+    .controls .icon-btn{min-width:38px;height:38px;padding:0 6px;font-size:12px}
+    .controls #playBtn{min-width:45px}
+    .controls{padding:28px 10px 9px}
     .time{min-width:30px;font-size:11px}
   }
+  /* قفل تنظیمات شناور + نوتیف کوچیک راهنمای بازکردنش */
+  .controls #lockBtn[aria-pressed="true"]{background:var(--amber);
+    border-color:var(--amber);color:#241a05}
+  .lock-badge{position:absolute;z-index:12;top:10px;right:10px;width:32px;height:32px;
+    border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:15px;pointer-events:none;color:var(--amber2);
+    background:rgba(14,12,20,.5);border:1px solid rgba(232,180,74,.45);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .lock-notif{position:absolute;z-index:13;top:12px;left:50%;
+    transform:translateX(-50%);max-width:calc(100% - 76px);width:max-content;
+    padding:8px 15px;border-radius:18px;pointer-events:none;text-align:center;
+    font-size:13px;font-weight:800;line-height:1.8;color:var(--text);
+    background:rgba(16,14,24,.62);border:1px solid rgba(232,180,74,.5);
+    backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
+    box-shadow:0 12px 30px rgba(0,0,0,.5);animation:lock-notif-in .22s ease-out}
+  @keyframes lock-notif-in{
+    from{opacity:0;transform:translate(-50%,-8px)}
+    to{opacity:1;transform:translate(-50%,0)}}
+  @media(max-width:640px){.lock-notif{font-size:12px;top:9px;padding:7px 12px}}
+  @media(max-width:380px){
+    .controls .icon-btn{min-width:34px;height:36px;padding:0 4px;font-size:11px}
+    .controls #playBtn{min-width:40px}
+    .float-btn{width:42px;height:42px}
+  }
+  @media(prefers-reduced-motion:reduce){.lock-notif{animation:none}}
 
   .player-status{margin-top:11px;background:var(--panel);border:1px solid var(--line);
     border-radius:16px;padding:10px 14px;font-size:13px;line-height:1.9;color:var(--muted)}
@@ -688,19 +725,19 @@
     <div class="net-pills">
       <span class="net-pill" id="signalPill" data-level="0" title="قدرت سیگنال بین این صفحه و سرور اتاق روی کلادفلر (پینگ رفت‌وبرگشت)">
         <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span>سیگنال کلادفلر</span><b id="signalVal">—</b>
+        <span class="net-label">کلادفلر</span><b id="signalVal">—</b>
       </span>
       <span class="net-pill" id="moviePill" data-level="0" title="قدرت دانلود از سایت فیلم؛ سرعت واقعی رسیدن فیلم از میزبانش، نسبت به بیت‌ریت خود فیلم">
         <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span>سایت فیلم</span><b id="movieVal">—</b>
+        <span class="net-label">فیلم</span><b id="movieVal">—</b>
       </span>
       <span class="net-pill" id="speedPill" title="سرعت اتصال اینترنت تو؛ برآورد خود مرورگر از شبکه">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a9 9 0 0 0-9 9c0 .6.06 1.17.18 1.72L5.4 13.5A7 7 0 0 1 12 6c1.9 0 3.63.76 4.9 2L15 12.6a3.2 3.2 0 1 0 2.3 2.3L21 13a9 9 0 0 0-9-9zm0 13.5A2.5 2.5 0 1 1 14.5 15 2.5 2.5 0 0 1 12 17.5zM4.6 17.2A9 9 0 0 0 12 22a9 9 0 0 0 7.4-4.8l-1.9-1A7 7 0 0 1 6.5 16.2z"/></svg>
-        <span>سرعت اتصال</span><b id="speedVal">—</b>
+        <span class="net-label">سرعت</span><b id="speedVal">—</b>
       </span>
       <span class="net-pill" id="bufferPill" data-level="0" title="چند ثانیه از فیلم جلوتر از نقطه پخش روی همین گوشی دانلود شده؛ دانلود و بافر دست خود مرورگره">
         <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span>بافر جلو</span><b id="bufferVal">—</b>
+        <span class="net-label">بافر</span><b id="bufferVal">—</b>
       </span>
     </div>
     </div>
@@ -724,6 +761,8 @@
             <button id="lagJumpBtn">آره، ببر جلو</button>
             <button id="lagDismissBtn">نه</button>
           </div>
+          <div class="lock-badge hidden" id="lockBadge" aria-hidden="true">🔒</div>
+          <div class="lock-notif hidden" id="lockNotif" role="status"></div>
         <div class="controls" id="playerControls">
           <div class="seek-row">
             <span class="time" id="timeNow">0:00</span>
@@ -740,11 +779,27 @@
             <div class="ctrl-spacer"></div>
             <button class="icon-btn" id="playerEmojiBtn" aria-label="فرستادن ایموجی" aria-expanded="false" style="font-size:20px">😊</button>
             <button class="icon-btn active" id="ccBtn" aria-label="زیرنویس">CC</button>
+            <button class="icon-btn" id="lockBtn" aria-label="قفل تنظیمات" aria-pressed="false"
+                    title="قفل تنظیمات؛ بعد از قفل، با سه بار زدن روی فیلم باز می‌شه">
+              <svg id="lockOpenIcon" viewBox="0 0 24 24"><path d="M18 8h-1V6a5 5 0 0 0-9.9-1L6 6v2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3.1-9H8.9V6a3.1 3.1 0 0 1 6.2 0v2z"/></svg>
+              <svg id="lockClosedIcon" viewBox="0 0 24 24" class="hidden"><path d="M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm-6 9a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm3-9H9V6a3 3 0 0 1 6 0v2z"/></svg>
+            </button>
             <button class="icon-btn" id="fsBtn" aria-label="تمام‌صفحه">
               <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
             </button>
           </div>
         </div>
+      <div class="float-actions" id="floatActions">
+        <button class="float-btn mic-btn" id="micBtn" aria-label="نگه دار و حرف بزن" aria-pressed="false" title="نگه دار و حرف بزن">
+          <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+          <span id="micBtnLbl">ویس</span>
+        </button>
+        <button class="float-btn chat-fab" id="chatFab" aria-label="باز کردن چت شناور"
+                aria-expanded="false" aria-controls="floatChat" title="چت">
+          <svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>
+          <span class="chat-badge hidden" id="chatBadge">۰</span>
+        </button>
+      </div>
         </div>
       </div>
 
@@ -753,7 +808,7 @@
     </div>
 
     <aside class="side">
-      <section class="panel">
+      <section class="panel chat-panel">
         <h3>چت</h3>
         <div class="chat-log" id="chatLog"></div>
         <div class="emoji-picker hidden" id="emojiPicker"></div>
@@ -823,17 +878,6 @@
       </section>
   </div>
         <div class="chat-notifs" id="chatNotifs" aria-live="polite"></div>
-        <div class="float-actions" id="floatActions">
-          <button class="float-btn mic-btn" id="micBtn" aria-label="نگه دار و حرف بزن" aria-pressed="false" title="نگه دار و حرف بزن">
-            <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
-            <span id="micBtnLbl">ویس</span>
-          </button>
-          <button class="float-btn chat-fab" id="chatFab" aria-label="باز کردن چت شناور"
-                  aria-expanded="false" aria-controls="floatChat" title="چت">
-            <svg viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>
-            <span class="chat-badge hidden" id="chatBadge">۰</span>
-          </button>
-        </div>
         <section class="float-chat" id="floatChat" aria-label="چت شناور" aria-hidden="true" inert>
           <div class="float-chat-head">
             <h3>چت <span>اتاق</span></h3>
@@ -874,8 +918,9 @@
       <h3>تو اتاق</h3>
       <ul>
         <li>🎬 پلی، استپ و جلو و عقب کردن فیلم برای <b>همه</b> اعمال می‌شه.</li>
-        <li>💬 چت شناوره: دکمه چت پایینِ چپ صفحه‌ست و چت از سمت راست با بلار باز می‌شه؛ پیام جدید هم شناور روی صفحه میاد و خودش می‌ره. ایموجی هم روی پلیره.</li>
-        <li>🎤 برای حرف زدن، دکمه میکروفون پایینِ چپ صفحه (بالای دکمه چت) رو <b>نگه دار</b>.</li>
+        <li>💬 دکمه‌های چت و ویس همیشه کنار خود ویدیوان (لبه چپ فیلم)؛ چت از سمت راست با بلار باز می‌شه و فیلم پشتش معلومه. پیام جدید هم شناور روی صفحه میاد و خودش می‌ره. ایموجی هم روی پلیره.</li>
+        <li>🎤 برای حرف زدن، دکمه میکروفون کنار ویدیو (بالای دکمه چت) رو <b>نگه دار</b>.</li>
+        <li>🔒 دکمه قفل توی تنظیمات پلیره؛ روشنش کنی تنظیمات با یک لمس بالا نمیاد. برای باز کردن قفل، <b>سه بار</b> روی فیلم بزن.</li>
         <li>اگه از بقیه عقب افتادی، روی پیام روی پلیر بزن <b>«آره، ببر جلو»</b>.</li>
       </ul>
 
@@ -953,6 +998,7 @@ const S = {
   members: [],           // فهرست اعضا از سرور (سازنده اول، بعد به ترتیب ورود)
   pendingQueue: [],      // چت/ایموجی‌هایی که وسط قطع‌شدن فرستاده شدند
   echoState: null,       // وضعیت مورد انتظار اکوی همگام‌سازی (ضد حلقه)
+  suppressSeek: null,    // seekای که خود همگام‌سازی ساخته؛ seeked آن نباید برای بقیه برگردد
   heartbeat: null,
   localStream: null, micReady: false, pttHolding: false, pttPressed: false,
   roomPlaying: null,     // آخرین وضعیت پخش که از بقیه رسیده
@@ -1390,6 +1436,8 @@ function enterRoom(){
 function setStatus(kind, text){
   const el = $('connStatus');
   el.className = 'status' + (kind ? ' ' + kind : '');
+  el.title = text;
+  el.setAttribute('aria-label', text);
   $('connText').textContent = text;
 }
 function setMyState(text){
@@ -2223,10 +2271,27 @@ function currentState(){
            rate: video.playbackRate || 1,
            ts: Date.now() };
 }
+/* جابه‌جایی‌ای که خود همگام‌سازی می‌سازد (رسیدن به بقیه، اکوی seek
+   بقیه، برگشت از پس‌زمینه) نباید به‌عنوان جابه‌جایی دستی برای بقیه
+   برگردد. seeked گاهی چند ثانیه طول می‌کشد تا برسد (بافرینگ)، برای
+   همین مقصدش جدا نگه داشته می‌شود و هر وقت رسید، یک بار مصرف می‌شود؛
+   قبلاً بعد از تمام‌شدن پنجره کوتاه اکو، همین seeked برمی‌گشت پیش
+   بقیه، آن‌ها را می‌کشید عقب و یک تکه فیلم چند بار تکرار می‌شد. */
+function seekQuietly(t, playing){
+  S.suppressSeek = { target:t, at:Date.now() };
+  S.echoState = { playing:!!playing, time:t, until:Date.now() + 4000 };
+  try { video.currentTime = t; } catch(e){}
+}
 function broadcastState(action){
   if (S.mode === 'solo' || !S.mode) return;
   saveRoomState();
   if (document.hidden) return; /* وقتی از مرورگر رفتی، بقیه رو نگه ندار */
+  if (action === 'seek' && S.suppressSeek &&
+      Date.now() - S.suppressSeek.at < 20000 &&
+      Math.abs((video.currentTime || 0) - S.suppressSeek.target) < 2.5){
+    S.suppressSeek = null;
+    return;
+  }
   if (S.echoState && Date.now() < S.echoState.until){
     /* رویداد پلی/استپ/جابه‌جایی که خود همگام‌سازی ساخته اکو است و
        نباید برگردد؛ ولی اگر خودت برعکسش را زدی، همان لحظه می‌رود. */
@@ -2244,11 +2309,14 @@ function applyRemoteState(msg, isHeartbeat){
   if (msg.fromId && msg.fromId === S.myPubId) return;
   S.roomPlaying = !!msg.playing;
   setMemberPlaying(msg.fromId, !!msg.playing);
-  const drift = msg.playing ? Math.max(0, (Date.now() - (msg.ts || Date.now()))/1000) : 0;
+  /* ساعت گوشی‌ها دقیقاً یکی نیست؛ تأخیر پیام حداکثر چند ثانیه حساب
+     می‌شود تا اختلاف ساعت، مقصد را چند ثانیه جابه‌جا نکند. */
+  const rawDrift = msg.playing
+    ? (Date.now() - (msg.ts || Date.now()))/1000 : 0;
+  const drift = Math.min(2.5, Math.max(0, rawDrift));
   const target = (msg.time || 0) + drift * (msg.rate || 1);
   const diff = target - (video.currentTime || 0); // مثبت یعنی از بقیه عقبم
   if (msg.fromId) recordPeerPos(msg.fromId, target, !!msg.playing, msg.rate);
-  const threshold = isHeartbeat ? 1.6 : 0.7;
   /* ضربان دوره‌ای فقط اختلاف‌های کوچیک رو خودش درست می‌کنه. اگه ۷ ثانیه
      یا بیشتر عقب افتاده باشی، فیلم بی‌صدا نمی‌پره جلو؛ پیام شناور روی
      پلیر میاد و خودت انتخاب می‌کنی (evaluateLag). اختلاف متوسط هم چند
@@ -2267,18 +2335,28 @@ function applyRemoteState(msg, isHeartbeat){
     } catch(e){}
     return false;
   })();
-  const willSeek = isFinite(target) && video.readyState >= 1 &&
-    Math.abs(diff) > threshold &&
-    (!isHeartbeat || (Math.abs(diff) <= 2.5 && targetBuffered));
+  /* قانون ضد تیک و عقب‌برگشتن: همگام‌سازی خودکار هیچ‌وقت فیلم را
+     عقب نمی‌کشد. اگر رهبر اتاق بافر کند و جایش جلو نرود، ضربانش
+     بقیه را به عقب برنمی‌گرداند تا یک تکه چند بار پخش شود؛ عقب‌مانده
+     خودش با پیام شناور یا اصلاح اختلاف، جلو می‌رسد. عقب رفتن فقط
+     وقتی است که یکی دستی فیلم را عقب برده باشد (seek) یا اختلاف
+     خیلی زیاد باشد. */
+  let willSeek = false;
+  if (isFinite(target) && video.readyState >= 1){
+    if (isHeartbeat)
+      willSeek = diff > 1.6 && diff <= 2.5 && targetBuffered;
+    else if (msg.action === 'seek')
+      willSeek = Math.abs(diff) > 0.7;
+    else
+      willSeek = diff > 2.5 || diff < -7;
+  }
   S.echoState = { playing:!!msg.playing,
                   time: willSeek ? target : (video.currentTime || 0),
-                  until:Date.now() + 1500 };
+                  until:Date.now() + 2500 };
   if (msg.rate && Math.abs(video.playbackRate - msg.rate) > 0.01){
     video.playbackRate = msg.rate;
   }
-  if (willSeek){
-    video.currentTime = target;
-  }
+  if (willSeek) seekQuietly(target, !!msg.playing);
   if (msg.playing) PB.wantPlay = true;
   else if (!msg.heartbeat) PB.wantPlay = false;
   if (msg.playing && video.paused){
@@ -2300,9 +2378,14 @@ function startHeartbeat(){
     if (!S.mode || S.mode === 'solo' || document.hidden) return;
     if (!S.wsOpen || !S.welcomed) return;
     evaluateLag();
-    if (amLeader() && !(PB.wantPlay && video.paused && !video.ended)){
+    const buffering = !video.paused && !video.ended &&
+      (PB.buffering || video.readyState < 3);
+    if (amLeader() && !buffering &&
+        !(PB.wantPlay && video.paused && !video.ended)){
       /* تازه برگشتی و مرورگر پخش خودکار را نگه داشته؛ تا وقتی خودت
-         دکمه پخش را نزده‌ای، ضربان نباید فیلم بقیه را نگه دارد. */
+         دکمه پخش را نزده‌ای، ضربان نباید فیلم بقیه را نگه دارد.
+         وسط بافرینگ رهبر هم ضربان نمی‌رود تا جای ثابت او بقیه را
+         عقب نکشد و یک تکه را چند بار پخش نکند. */
       send(Object.assign({ type:'state', heartbeat:true }, currentState()));
     }
     /* همه جای فیلمشون رو هر چند ثانیه اعلام می‌کنن تا هرکس ۷ ثانیه از
@@ -2314,7 +2397,7 @@ function startHeartbeat(){
       const nowT = video.currentTime || 0;
       const advancing = !LAG.lastSentAt || nowT - LAG.lastSentTime > 0.5;
       send({ type:'pos', time:nowT,
-             playing:!video.paused && !video.ended && advancing,
+             playing:!video.paused && !video.ended && advancing && !buffering,
              rate:video.playbackRate || 1, ts:Date.now() });
       LAG.lastSentTime = nowT; LAG.lastSentAt = Date.now();
     }
@@ -2365,21 +2448,19 @@ function evaluateLag(){
   if (!ref){ hideLagPrompt(); return; }
   const diff = ref.time - (video.currentTime || 0);
   LAG.target = ref.time; LAG.behind = diff; LAG.refPlaying = ref.playing;
-  /* اختلاف متوسط (بیشتر از ۱٫۶ و کمتر از ۷ ثانیه) اگه پایدار موند و
-     فیلم روان پخش می‌شد، بعد از ۱۲ ثانیه خودش درست می‌شه تا برای همیشه
-     چند ثانیه عقب نمونی؛ ولی اگه داشت بیشتر می‌شد، به ۷ می‌رسه و
-     پیام شناور میاد. */
-  if (Math.abs(diff) > 1.6 && Math.abs(diff) < 7 && !video.seeking){
-    const sign = diff > 0 ? 1 : -1;
-    if (LAG.driftSign !== sign){
-      LAG.driftSign = sign; LAG.driftSince = Date.now();
+  /* اختلاف متوسط (بیشتر از ۱٫۶ و کمتر از ۷ ثانیه عقب بودن) اگه پایدار
+     موند و فیلم روان پخش می‌شد، بعد از ۱۲ ثانیه خودش جلو می‌رسد تا
+     برای همیشه چند ثانیه عقب نمونی؛ ولی اگه داشت بیشتر می‌شد، به ۷
+     می‌رسد و پیام شناور میاد. جلوتر از بقیه بودن هیچ‌وقت با عقب
+     کشیدن درست نمی‌شود؛ آن‌ها خودشان جلو می‌رسند. */
+  if (diff > 1.6 && diff < 7 && !video.seeking){
+    if (LAG.driftSign !== 1){
+      LAG.driftSign = 1; LAG.driftSince = Date.now();
     } else if (Date.now() - LAG.driftSince > 12000 && video.readyState >= 3 &&
-               (diff < 0 || downloadedAheadSec() >= diff - 0.25)){
+               downloadedAheadSec() >= diff - 0.25){
       /* مقصد باید داخل بافر باشد وگرنه seek بافر را دور می‌اندازد */
       LAG.driftSign = 0; LAG.driftSince = 0;
-      S.echoState = { playing:!video.paused, time:ref.time,
-                      until:Date.now() + 4000 };
-      try { video.currentTime = ref.time; } catch(e){}
+      seekQuietly(ref.time, !video.paused);
       hideLagPrompt();
       return;
     }
@@ -2416,9 +2497,7 @@ $('lagJumpBtn').addEventListener('click', () => {
     ? Math.min(target, Math.max(0, video.duration - 0.5)) : target;
   /* این پرش فقط برای رسیدن خودته؛ نباید به‌عنوان جابه‌جایی دستی برای
      بقیه فرستاده بشه و فیلم اونا رو تکون بده. */
-  S.echoState = { playing:ref ? ref.playing : !video.paused, time:t,
-                  until:Date.now() + 4000 };
-  try { video.currentTime = t; } catch(e){}
+  seekQuietly(t, ref ? ref.playing : !video.paused);
   ensureSubsAround(t);
   if ((ref ? ref.playing : LAG.refPlaying) && video.paused)
     video.play().catch(() => {});
@@ -2457,10 +2536,7 @@ function resumeAfterReturn(){
   } else if (hiddenFor > 2 && S.everConnected && activeMemberCount() > 1){
     /* فیلم پیش بقیه جلو رفته؛ خودت رو به آن‌ها برسان. اگر اتصال
        سرور هم تازه وصل شود، وضعیت ذخیره‌شده سرور دقیقش می‌کند. */
-    S.echoState = { playing:true,
-      time:(video.currentTime || 0) + hiddenFor, until:Date.now() + 2000 };
-    try { video.currentTime = (video.currentTime || 0) + hiddenFor; }
-    catch(e){}
+    seekQuietly((video.currentTime || 0) + hiddenFor, true);
   }
   S.resumeWantedUntil = Date.now() + 900;
   PB.wantPlay = true;
@@ -2511,6 +2587,7 @@ const PB = {
   url: null,        // لینک فیلمی که الان روی پلیر است
   wantPlay: false,  // اتاق/کاربر می‌خواهد فیلم پخش شود
   switching: false, // لحظه عوض‌کردن src؛ خطای آن لحظه واقعی نیست
+  buffering: false, // فیلم وسط پخش منتظر دانلود است (waiting/stalled)
   startedAt: 0,
   noPictureWarned: false,
 };
@@ -2561,7 +2638,7 @@ setInterval(() => {
   if (now - stallWatch.lastNudge < 30000) return;
   stallWatch.lastNudge = now;
   stallWatch.time = -1;
-  try { video.currentTime = t + 0.05; } catch(e){}
+  seekQuietly(t + 0.05, !video.paused);
   resumeIfWanted();
 }, 2000);
 /* اگر مرورگر فقط صدا را decode کند و ترک تصویر نیاید، روش دیگری
@@ -2586,9 +2663,7 @@ video.addEventListener('loadedmetadata', () => {
     const r = S.pendingRestore;
     r.applied = true;
     if (r.time > 1 && Math.abs((video.currentTime || 0) - r.time) > 1){
-      S.echoState = { playing:!!r.playing, time:r.time,
-                      until:Date.now() + 2000 };
-      try { video.currentTime = r.time; } catch(e){}
+      seekQuietly(r.time, !!r.playing);
     }
     if (r.playing){
       PB.wantPlay = true;
@@ -2596,7 +2671,10 @@ video.addEventListener('loadedmetadata', () => {
     }
   }
 });
+video.addEventListener('waiting', () => { PB.buffering = true; });
+video.addEventListener('stalled', () => { PB.buffering = true; });
 video.addEventListener('canplay', () => {
+  PB.buffering = false;
   resumeIfWanted();
   ensureSubsAround(video.currentTime || 0, false);
 });
@@ -2612,6 +2690,7 @@ video.addEventListener('error', () => {
 });
 video.addEventListener('playing', () => {
   S.pendingRestore = null;
+  PB.buffering = false;
   PB.wantPlay = true;
   if (video.videoWidth > 0 && !PB.noPictureWarned) setPlayerStatus('');
   setTimeout(checkNoPicture, 4000);
@@ -2675,10 +2754,18 @@ $('playBtn').addEventListener('click', togglePlay);
 let controlsTimer = null;
 let voiceControlsHold = false; /* تا وقتی دکمه ویس نگه داشته شده، تنظیمات شناور می‌مونه */
 let suppressHoverUntil = 0;
+let controlsLocked = false; /* قفل تنظیمات شناور: با یک لمس بالا نمیاد */
+let lockTapCount = 0, lockTapFirstAt = 0, lockHintTimer = null, lockNotifTimer = null;
 function clearControlsTimer(){
   if (controlsTimer){ clearTimeout(controlsTimer); controlsTimer = null; }
 }
 function showControls(autoHide, forceHide, delay){
+  if (controlsLocked){
+    /* قفل فعاله؛ هیچ رویدادی (لمس، پلی/استپ بقیه، ویس) تنظیمات رو بالا نمیاره */
+    clearControlsTimer();
+    $('videoWrap').classList.remove('controls-visible');
+    return;
+  }
   $('videoWrap').classList.add('controls-visible');
   clearControlsTimer();
   if (autoHide === false || voiceControlsHold || S.pttHolding) return;
@@ -2691,8 +2778,8 @@ function showControls(autoHide, forceHide, delay){
 }
 function hideControls(force){
   clearControlsTimer();
-  if (voiceControlsHold || S.pttHolding) return;
-  if (force || !video.paused){
+  if (!controlsLocked && (voiceControlsHold || S.pttHolding)) return;
+  if (force || controlsLocked || !video.paused){
     $('videoWrap').classList.remove('controls-visible');
     closeEmojiTray();
   }
@@ -2701,7 +2788,66 @@ function closeEmojiTray(){
   $('emojiTray').classList.remove('open');
   $('playerEmojiBtn').setAttribute('aria-expanded','false');
 }
+/* قفل تنظیمات شناور: دکمه قفل توی خود تنظیماته؛ وقتی روشن شد تنظیمات
+   می‌ره پایین و با یک لمس (یا حرکت موس، یا پلی/استپ بقیه) بالا نمیاد.
+   برای باز کردنش سه بار پشت سر هم روی خود فیلم می‌زنی. دکمه‌های چت و
+   ویس کنار ویدیو سر جاشون می‌مونن و با قفل کاری ندارن. */
+function showLockNotif(text, ms){
+  const n = $('lockNotif');
+  n.textContent = text;
+  n.classList.remove('hidden');
+  if (lockNotifTimer) clearTimeout(lockNotifTimer);
+  lockNotifTimer = setTimeout(() => {
+    lockNotifTimer = null;
+    n.classList.add('hidden');
+  }, ms || 4500);
+}
+function renderLockState(){
+  $('lockBtn').setAttribute('aria-pressed', controlsLocked ? 'true' : 'false');
+  $('lockBtn').setAttribute('aria-label',
+    controlsLocked ? 'تنظیمات قفل است؛ سه بار روی فیلم بزن تا باز شود'
+                   : 'قفل تنظیمات');
+  $('lockOpenIcon').classList.toggle('hidden', controlsLocked);
+  $('lockClosedIcon').classList.toggle('hidden', !controlsLocked);
+  $('lockBadge').classList.toggle('hidden', !controlsLocked);
+}
+function setControlsLocked(on){
+  controlsLocked = !!on;
+  lockTapCount = 0;
+  if (lockHintTimer){ clearTimeout(lockHintTimer); lockHintTimer = null; }
+  renderLockState();
+  if (controlsLocked){
+    closeEmojiTray();
+    hideControls(true);
+    if (document.activeElement === $('lockBtn')) $('lockBtn').blur();
+    showLockNotif('🔒 تنظیمات قفل شد؛ برای باز کردن قفل، سه بار روی فیلم بزن.', 5000);
+  } else {
+    showLockNotif('🔓 قفل باز شد.', 2600);
+    showControls();
+  }
+}
+$('lockBtn').addEventListener('click', () => setControlsLocked(true));
+function registerLockedTap(){
+  const now = Date.now();
+  if (!lockTapCount || now - lockTapFirstAt > 1400){
+    lockTapCount = 1;
+    lockTapFirstAt = now;
+  } else lockTapCount++;
+  if (lockTapCount >= 3){
+    setControlsLocked(false);
+    return;
+  }
+  /* یک یا دو ضربه تنظیمات رو نمیاره؛ اگه ادامه ندادی، راهنما میاد */
+  if (lockHintTimer) clearTimeout(lockHintTimer);
+  lockHintTimer = setTimeout(() => {
+    lockHintTimer = null;
+    lockTapCount = 0;
+    if (controlsLocked)
+      showLockNotif('🔒 تنظیمات قفله؛ برای باز کردن، سه بار روی فیلم بزن.', 3600);
+  }, 750);
+}
 function toggleControls(){
+  if (controlsLocked){ registerLockedTap(); return; }
   if (voiceControlsHold || S.pttHolding){ showControls(false); return; }
   if ($('videoWrap').classList.contains('controls-visible') && !video.paused){
     suppressHoverUntil = Date.now() + 900;
@@ -2739,7 +2885,7 @@ $('videoWrap').addEventListener('click', e => {
   toggleControls();
 });
 $('videoWrap').addEventListener('pointermove', e => {
-  if (e.pointerType !== 'mouse') return;
+  if (e.pointerType !== 'mouse' || controlsLocked) return;
   if (Date.now() < suppressHoverUntil) return;
   if (e.target.closest && e.target.closest('.controls,.emoji-tray,.float-actions,.float-chat,.chat-notifs'))
     showControls(false);
@@ -2865,9 +3011,10 @@ function setFloatChat(open){
   }
 }
 $('chatFab').addEventListener('click', () => setFloatChat(!floatChatOpen));
-/* توی تمام‌صفحه فقط خود پلیر دیده می‌شه؛ دکمه‌های شناور و چت و
-   نوتیف‌ها موقت می‌رن توی پلیر و بعد از خروج برمی‌گردن سر جاشون. */
-const floatNodes = [$('chatNotifs'), $('floatActions'), $('floatChat')];
+/* توی تمام‌صفحه فقط خود پلیر دیده می‌شه؛ چت شناور و نوتیف‌ها موقت
+   می‌رن توی پلیر و بعد از خروج برمی‌گردن سر جاشون. دکمه‌های چت و
+   ویس همیشه داخل خود پلیر و کنار ویدیوان و جابه‌جا نمی‌شن. */
+const floatNodes = [$('chatNotifs'), $('floatChat')];
 document.addEventListener('fullscreenchange', () => {
   const target = document.fullscreenElement === $('videoWrap')
     ? $('videoWrap') : $('room');
