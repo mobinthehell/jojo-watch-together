@@ -140,6 +140,51 @@
     .info-head{padding:15px 17px 11px}
     .info-body{padding-right:17px;padding-left:17px}
   }
+  /* ---------- پنل مدیریت (صفحه جدا، بدون لینک توی سایت) ---------- */
+  #adminPanel{max-width:880px;margin:0 auto;padding:30px 16px 56px}
+  .admin-head{text-align:center;margin:14px 0 22px}
+  .admin-head h1{margin:0;font-size:clamp(28px,6vw,38px);font-weight:900}
+  .admin-head h1 span{color:var(--amber)}
+  .admin-head p{color:var(--muted);font-size:13.5px;line-height:1.9;margin:8px auto 0;max-width:520px}
+  .admin-login{max-width:420px;margin:0 auto}
+  .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  @media(max-width:640px){.admin-grid{grid-template-columns:1fr}}
+  .admin-card{background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:19px}
+  .admin-card h2{margin:0 0 12px;font-size:16px;font-weight:800}
+  .admin-big{font-size:clamp(34px,9vw,48px);font-weight:900;line-height:1.15;
+    color:var(--amber2);font-variant-numeric:tabular-nums}
+  .admin-big small{font-size:15px;color:var(--muted);font-weight:700}
+  .admin-sub{color:var(--muted);font-size:13px;line-height:1.9;margin-top:6px}
+  .admin-bar{height:12px;border-radius:999px;background:rgba(255,255,255,.08);
+    overflow:hidden;margin-top:14px}
+  .admin-bar i{display:block;height:100%;border-radius:999px;
+    background:linear-gradient(90deg,var(--amber),var(--amber2));
+    transition:width .5s ease}
+  .admin-bar.hot i{background:linear-gradient(90deg,#e0655f,#f0938d)}
+  .admin-rows{display:flex;flex-direction:column}
+  .admin-row{display:flex;align-items:center;justify-content:space-between;
+    gap:12px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:14px}
+  .admin-row:last-child{border-bottom:0}
+  .admin-row .k{color:var(--muted)}
+  .admin-row .v{font-weight:800;font-variant-numeric:tabular-nums;text-align:end}
+  .admin-row .v.ok{color:var(--green)} .admin-row .v.bad{color:var(--red)}
+  .admin-days{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:8px}
+  .admin-day{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;
+    height:100%;justify-content:flex-end;min-width:0}
+  .admin-day i{display:block;width:100%;max-width:44px;border-radius:8px 8px 3px 3px;
+    background:linear-gradient(180deg,var(--amber2),var(--amber));min-height:3px}
+  .admin-day.today i{background:linear-gradient(180deg,#fff0d0,var(--amber2))}
+  .admin-day .d{font-size:11px;color:var(--muted);white-space:nowrap}
+  .admin-day .n{font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums}
+  .admin-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+  .admin-actions .btn{flex:1 1 150px;text-decoration:none}
+  .admin-setup{color:var(--muted);font-size:13.5px;line-height:2.05;margin:0;
+    padding-inline-start:20px}
+  .admin-setup code{direction:ltr;display:inline-block;background:var(--panel2);
+    border:1px solid var(--line);border-radius:7px;padding:0 8px;
+    font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--amber2)}
+  .admin-updated{text-align:center;color:var(--muted);font-size:12.5px;margin-top:16px}
   @media(prefers-reduced-motion:reduce){.info-overlay{animation:none}}
 
   /* ---------- Room head ---------- */
@@ -811,6 +856,72 @@
       <p class="history-empty hidden" id="historyEmpty">هنوز فیلمی سیو نکردی؛ یه اتاق بساز یا توی یه اتاق فیلم ببین تا اینجا بیاد.</p>
     </div>
   </section>
+</main>
+
+<!-- ================= پنل مدیریت =================
+     صفحه جدا با آدرس جدا؛ هیچ لینکی از سایت به اینجا نیست و فقط
+     با نشانی مستقیم خودش باز می‌شود. آمار مصرف کلادفلر از سرور
+     اتاق می‌آید و کلید مدیریت روی سرور چک می‌شود. -->
+<main id="adminPanel" class="hidden" aria-label="پنل مدیریت">
+  <div class="admin-head">
+    <h1>پنل <span>مدیریت</span></h1>
+    <p>مصرف ریکوئست‌های کلادفلر و وضعیت سرور سینمای چندنفره. این صفحه از هیچ‌جای سایت لینک نشده؛ آدرسش رو فقط برای خودت نگه دار.</p>
+  </div>
+
+  <section class="card admin-login" id="adminLoginCard">
+    <h2>ورود مدیر</h2>
+    <form id="adminLoginForm" autocomplete="off">
+      <label class="f-label" for="adminKey">کلید مدیریت</label>
+      <input class="field ltr" id="adminKey" type="password" dir="ltr"
+        placeholder="ADMIN_KEY" autocomplete="current-password" maxlength="128">
+      <button class="btn block" type="submit" id="adminLoginBtn">وارد شو</button>
+      <div class="err" id="adminLoginErr" role="alert"></div>
+    </form>
+  </section>
+
+  <div id="adminBody" class="hidden">
+    <section class="admin-card" aria-label="مصرف امروز کلادفلر">
+      <h2>ریکوئست‌های امروز کلادفلر</h2>
+      <div class="admin-big"><span id="adminTodayReq">—</span> <small>از ۱۰۰٬۰۰۰ ریکوئست رایگان روزانه</small></div>
+      <div class="admin-bar" id="adminTodayBarWrap"><i id="adminTodayBar" style="width:0%"></i></div>
+      <div class="admin-sub" id="adminTodaySub">در حال گرفتن آمار…</div>
+    </section>
+
+    <div class="admin-grid">
+      <section class="admin-card" aria-label="مصرف هفت روز گذشته">
+        <h2>۷ روز گذشته</h2>
+        <div class="admin-days" id="adminDays"></div>
+        <div class="admin-sub" id="adminWeekSub"></div>
+      </section>
+
+      <section class="admin-card" aria-label="وضعیت سرور">
+        <h2>وضعیت سرور اتاق</h2>
+        <div class="admin-rows">
+          <div class="admin-row"><span class="k">سرور (cinema.moein89.ir)</span><span class="v" id="adminServerState">—</span></div>
+          <div class="admin-row"><span class="k">پینگ از گوشی تو</span><span class="v" id="adminPing">—</span></div>
+          <div class="admin-row"><span class="k">خطاهای امروز</span><span class="v" id="adminTodayErr">—</span></div>
+          <div class="admin-row"><span class="k">ساعت سرور</span><span class="v" id="adminServerTime">—</span></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="admin-card hidden" id="adminSetupCard" style="margin-top:14px" aria-label="راه‌اندازی آمار">
+      <h2>آمار کلادفلر هنوز وصل نیست</h2>
+      <ol class="admin-setup">
+        <li>توی داشبورد کلادفلر، برای Worker به اسم <code>jojo-cinema</code> این سه تا Secret رو بذار: <code>ADMIN_KEY</code> (کلید ورود همین پنل)، <code>CF_API_TOKEN</code> (توکن با دسترسی Account Analytics: Read) و <code>CF_ACCOUNT_ID</code>.</li>
+        <li>نسخه تازه <code>worker.js</code> رو منتشر کن تا مسیر آمار فعال بشه.</li>
+        <li>بعدش همین صفحه رو تازه کن و با کلید مدیریت وارد شو؛ مصرف واقعی ریکوئست‌ها اینجا میاد.</li>
+      </ol>
+    </section>
+
+    <div class="admin-actions">
+      <button class="btn" id="adminRefreshBtn">تازه کن</button>
+      <a class="btn ghost" href="https://dash.cloudflare.com/" target="_blank" rel="noopener">داشبورد کلادفلر</a>
+      <a class="btn ghost" href="https://github.com/mobinthehell/jojo-watch-together" target="_blank" rel="noopener">ریپوی گیت‌هاب</a>
+      <button class="btn ghost" id="adminLogoutBtn">خروج</button>
+    </div>
+    <p class="admin-updated" id="adminUpdated"></p>
+  </div>
 </main>
 
 <!-- ورود به صفحه شخصی: اختیاری است و از لابی یا دکمه «سیو فیلم» توی اتاق باز می‌شود -->
@@ -5552,8 +5663,197 @@ setInterval(() => {
   });
 })();
 
-restoreAccount();
-restoreSavedRoom();
+/* ============================================================
+   پنل مدیریت — صفحه جدا با آدرس جدا
+   ------------------------------------------------------------
+   فقط با نشانی مستقیم خودش باز می‌شود و از هیچ‌جای سایت به آن
+   لینک نیست. کلید مدیریت فقط توی حافظه همین صفحه می‌ماند (جایی
+   ذخیره نمی‌شود) و روی سرور اتاق چک می‌شود؛ آمار مصرف ریکوئست
+   کلادفلر را خود سرور با توکن خودش از کلادفلر می‌گیرد، پس هیچ
+   توکنی توی این صفحه نیست.
+   ============================================================ */
+const ADMIN_ROUTE = '#panel-7x4k9m2';
+const ADMIN = { key: null, timer: null, loading: false };
+
+function isAdminRoute(){
+  return String(location.hash || '') === ADMIN_ROUTE;
+}
+function faInt(n){
+  return faNum(Math.round(Number(n) || 0).toLocaleString('en-US'))
+    .replace(/,/g, '٬');
+}
+function adminShowLogin(msg){
+  ADMIN.key = null;
+  if (ADMIN.timer){ clearInterval(ADMIN.timer); ADMIN.timer = null; }
+  $('adminBody').classList.add('hidden');
+  $('adminLoginCard').classList.remove('hidden');
+  $('adminLoginErr').textContent = msg || '';
+  $('adminLoginBtn').disabled = false;
+  $('adminLoginBtn').textContent = 'وارد شو';
+}
+async function adminFetchStats(){
+  const res = await fetch(SIGNAL_SERVER_URL + '/admin/stats', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ key: ADMIN.key }),
+    cache: 'no-store',
+  });
+  let data = null;
+  try { data = await res.json(); } catch(e){}
+  return { status: res.status, data: data };
+}
+async function adminPing(){
+  const t0 = performance.now();
+  try {
+    await fetch(SIGNAL_SERVER_URL + '/health?ping=' + Date.now(),
+      { cache: 'no-store' });
+    const ms = Math.round(performance.now() - t0);
+    $('adminServerState').textContent = 'آنلاین ✓';
+    $('adminServerState').className = 'v ok';
+    $('adminPing').textContent = faNum(ms) + ' ms';
+  } catch(e){
+    $('adminServerState').textContent = 'وصل نشد ✗';
+    $('adminServerState').className = 'v bad';
+    $('adminPing').textContent = '—';
+  }
+}
+function adminRenderDays(days){
+  const wrap = $('adminDays');
+  wrap.innerHTML = '';
+  const max = Math.max(1, ...days.map(d => d.requests || 0));
+  const todayStr = new Date().toISOString().slice(0, 10);
+  days.forEach(d => {
+    const col = document.createElement('div');
+    col.className = 'admin-day' + (d.date === todayStr ? ' today' : '');
+    const n = document.createElement('div');
+    n.className = 'n'; n.textContent = faInt(d.requests || 0);
+    const bar = document.createElement('i');
+    bar.style.height = Math.max(3, Math.round((d.requests || 0) / max * 74)) + 'px';
+    const lab = document.createElement('div');
+    lab.className = 'd';
+    try {
+      lab.textContent = new Date(d.date + 'T12:00:00Z')
+        .toLocaleDateString('fa-IR', { weekday: 'short' });
+    } catch(e){ lab.textContent = d.date.slice(5); }
+    col.append(n, bar, lab);
+    wrap.appendChild(col);
+  });
+}
+function adminRender(data){
+  $('adminLoginCard').classList.add('hidden');
+  $('adminBody').classList.remove('hidden');
+  const setup = !data.cfConfigured || !!data.cfError;
+  $('adminSetupCard').classList.toggle('hidden', !setup);
+  if (data.serverTime){
+    try {
+      $('adminServerTime').textContent =
+        new Date(data.serverTime).toLocaleTimeString('fa-IR',
+          { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    } catch(e){ $('adminServerTime').textContent = '—'; }
+  }
+  if (!setup && Array.isArray(data.days)){
+    const limit = data.dailyLimit || 100000;
+    const today = data.today || { requests: 0, errors: 0 };
+    const pct = Math.min(100, (today.requests / limit) * 100);
+    $('adminTodayReq').textContent = faInt(today.requests);
+    $('adminTodayBar').style.width = pct.toFixed(2) + '%';
+    $('adminTodayBarWrap').classList.toggle('hot', pct >= 80);
+    $('adminTodaySub').textContent =
+      faNum(pct < 0.01 && today.requests > 0 ? '<۰٫۰۱' : pct.toFixed(2).replace('.', '٫')) +
+      '٪ از سقف رایگان امروز مصرف شده؛ ' + faInt(Math.max(0, limit - today.requests)) +
+      ' ریکوئست دیگه مونده. سقف رایگان هر روز ساعت ۰۰:۰۰ به وقت UTC از اول شروع می‌شه.';
+    $('adminTodayErr').textContent = faInt(today.errors || 0);
+    adminRenderDays(data.days);
+    const week = data.days.reduce((s, d) => s + (d.requests || 0), 0);
+    $('adminWeekSub').textContent =
+      'جمع ۷ روز گذشته: ' + faInt(week) + ' ریکوئست (ستون روشن‌تر = امروز).';
+  } else {
+    $('adminTodayReq').textContent = '—';
+    $('adminTodayBar').style.width = '0%';
+    $('adminTodaySub').textContent = data.cfError
+      ? 'سرور وصل شد ولی کلادفلر آمار رو نداد؛ توکن یا Account ID رو چک کن.'
+      : 'برای دیدن مصرف واقعی، راه‌اندازی پایین صفحه رو انجام بده.';
+    $('adminTodayErr').textContent = '—';
+    $('adminDays').innerHTML = '';
+    $('adminWeekSub').textContent = '';
+  }
+  $('adminUpdated').textContent = 'آخرین تازه‌سازی: ' +
+    new Date().toLocaleTimeString('fa-IR',
+      { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+    ' — هر ۶۰ ثانیه خودش تازه می‌شه.';
+}
+async function adminLoad(){
+  if (!ADMIN.key || ADMIN.loading) return;
+  ADMIN.loading = true;
+  try {
+    const { status, data } = await adminFetchStats();
+    if (status === 401){
+      adminShowLogin('کلید مدیریت اشتباهه؛ دوباره چک کن.');
+      return;
+    }
+    if (!data || data.ok !== true){
+      /* سرور هنوز نسخه تازه را ندارد یا کلید روی سرور تنظیم نشده */
+      $('adminLoginCard').classList.add('hidden');
+      $('adminBody').classList.remove('hidden');
+      $('adminSetupCard').classList.remove('hidden');
+      $('adminTodayReq').textContent = '—';
+      $('adminTodaySub').textContent = (data && data.error) ||
+        'سرور اتاق هنوز مسیر آمار رو نداره؛ نسخه تازه worker.js رو منتشر کن.';
+      $('adminUpdated').textContent = 'آخرین تلاش: ' +
+        new Date().toLocaleTimeString('fa-IR',
+          { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    } else {
+      adminRender(data);
+    }
+  } catch(e){
+    $('adminLoginErr').textContent =
+      'به سرور اتاق وصل نشدم؛ اینترنت رو چک کن و دوباره تلاش کن.';
+    if (!ADMIN.timer) adminShowLogin($('adminLoginErr').textContent);
+  } finally {
+    ADMIN.loading = false;
+    adminPing();
+  }
+}
+function adminEnter(){
+  document.title = 'پنل مدیریت — سینمای چندنفره';
+  $('lobby').classList.add('hidden');
+  $('room').classList.add('hidden');
+  $('adminPanel').classList.remove('hidden');
+  $('adminKey').focus();
+}
+$('adminLoginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const key = $('adminKey').value.trim();
+  if (!key){
+    $('adminLoginErr').textContent = 'کلید مدیریت رو بنویس.';
+    return;
+  }
+  $('adminLoginBtn').disabled = true;
+  $('adminLoginBtn').textContent = 'دارم چک می‌کنم…';
+  $('adminLoginErr').textContent = '';
+  ADMIN.key = key;
+  await adminLoad();
+  $('adminLoginBtn').disabled = false;
+  $('adminLoginBtn').textContent = 'وارد شو';
+  if (ADMIN.key && !$('adminBody').classList.contains('hidden')){
+    $('adminKey').value = '';
+    if (ADMIN.timer) clearInterval(ADMIN.timer);
+    ADMIN.timer = setInterval(adminLoad, 60000);
+  }
+});
+$('adminRefreshBtn').addEventListener('click', adminLoad);
+$('adminLogoutBtn').addEventListener('click', () => adminShowLogin(''));
+window.addEventListener('hashchange', () => {
+  if (isAdminRoute() && $('adminPanel').classList.contains('hidden'))
+    adminEnter();
+});
+
+if (isAdminRoute()){
+  adminEnter();
+} else {
+  restoreAccount();
+  restoreSavedRoom();
+}
 </script>
 </body>
 </html>

@@ -731,9 +731,120 @@ export class Room {
   }
 }
 
+// ============================================================
+// پنل مدیریت: آمار مصرف ریکوئست کلادفلر
+// ------------------------------------------------------------
+// صفحه مدیریت توی خود سایت است ولی آدرس جدا دارد و از هیچ‌جای
+// سایت به آن لینک نیست. این مسیر فقط با کلید مدیریت جواب می‌دهد
+// و آمار را با توکن خود سرور از API کلادفلر می‌گیرد؛ توکن هیچ‌وقت
+// به مرورگر نمی‌رسد. برای فعال‌شدن، سه Secret روی Worker لازم است:
+//   ADMIN_KEY      کلید ورود پنل مدیریت
+//   CF_API_TOKEN   توکن کلادفلر با دسترسی Account Analytics: Read
+//   CF_ACCOUNT_ID  شناسه حساب کلادفلر
+// سقف رایگان Workers روزی ۱۰۰٬۰۰۰ ریکوئست است و ساعت ۰۰:۰۰ UTC
+// از اول شروع می‌شود.
+// ============================================================
+const CF_DAILY_LIMIT = 100000;
+
+async function adminStats(request, env) {
+  let body = null;
+  try { body = await request.json(); } catch (e) { /* */ }
+  if (!env.ADMIN_KEY) {
+    return accountJson({ ok: false,
+      error: 'کلید مدیریت (ADMIN_KEY) هنوز روی سرور تنظیم نشده.' }, 503);
+  }
+  if (!timingSafeEqual(String((body && body.key) || ''), env.ADMIN_KEY)) {
+    return accountJson({ ok: false, error: 'کلید مدیریت اشتباهه.' }, 401);
+  }
+  const out = {
+    ok: true,
+    serverTime: new Date().toISOString(),
+    dailyLimit: CF_DAILY_LIMIT,
+    cfConfigured: !!(env.CF_API_TOKEN && env.CF_ACCOUNT_ID),
+    days: null, today: null, cfError: null,
+  };
+  if (!out.cfConfigured) return accountJson(out);
+
+  const now = new Date();
+  const since = new Date(now.getTime() - 6 * 24 * 3600 * 1000);
+  since.setUTCHours(0, 0, 0, 0);
+  const query = `query($accountTag: String!, $since: Time!, $until: Time!, $script: String!) {
+    viewer { accounts(filter: { accountTag: $accountTag }) {
+      workersInvocationsAdaptive(limit: 100, filter: {
+        datetime_geq: $since, datetime_leq: $until, scriptName: $script
+      }) {
+        dimensions { date }
+        sum { requests errors }
+      }
+    } }
+  }`;
+  try {
+    const res = await fetch('https://api.cloudflare.com/client/v4/graphql', {
+      method: 'POST',
+      headers: {
+        'authorization': 'Bearer ' + env.CF_API_TOKEN,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        query,
+        variables: {
+          accountTag: env.CF_ACCOUNT_ID,
+          since: since.toISOString(),
+          until: now.toISOString(),
+          script: env.WORKER_NAME || 'jojo-cinema',
+        },
+      }),
+    });
+    const data = await res.json().catch(() => null);
+    const rows = data && data.data && data.data.viewer &&
+      data.data.viewer.accounts && data.data.viewer.accounts[0] &&
+      data.data.viewer.accounts[0].workersInvocationsAdaptive;
+    if (!res.ok || !Array.isArray(rows)) {
+      out.cfError = 'cloudflare-analytics-unavailable';
+      return accountJson(out);
+    }
+    const byDate = {};
+    for (const r of rows) {
+      const date = r.dimensions && r.dimensions.date;
+      if (!date) continue;
+      byDate[date] = {
+        date,
+        requests: (r.sum && r.sum.requests) || 0,
+        errors: (r.sum && r.sum.errors) || 0,
+      };
+    }
+    out.days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now.getTime() - i * 24 * 3600 * 1000);
+      const key = d.toISOString().slice(0, 10);
+      out.days.push(byDate[key] || { date: key, requests: 0, errors: 0 });
+    }
+    out.today = out.days[out.days.length - 1];
+  } catch (e) {
+    out.cfError = 'cloudflare-analytics-unavailable';
+  }
+  return accountJson(out);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/admin/stats') {
+      if (request.method === 'OPTIONS') {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            'access-control-allow-origin': '*',
+            'access-control-allow-methods': 'POST, OPTIONS',
+            'access-control-allow-headers': 'content-type',
+          },
+        });
+      }
+      if (request.method !== 'POST') {
+        return accountJson({ ok: false, error: 'درخواست نامعتبر بود.' }, 400);
+      }
+      return adminStats(request, env);
+    }
     if (url.pathname === '/' || url.pathname === '/health') {
       return new Response(
         'jojo-cinema server is running. ' +
