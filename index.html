@@ -69,6 +69,38 @@
   .err{color:var(--red);font-size:13.5px;margin-top:10px;line-height:1.8}
   .err:empty{display:none}
 
+  /* ---------- صفحه شخصی و تاریخچه اتاق‌ها (اختیاری) ---------- */
+  .account-card{margin-top:20px}
+  .account-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .account-head h2{margin:0}
+  .account-head .optional{font-size:11.5px;font-weight:800;color:var(--amber2);
+    border:1px solid rgba(232,180,74,.45);border-radius:999px;padding:2px 10px;vertical-align:middle}
+  .account-note{color:var(--muted);font-size:13.5px;line-height:1.9;margin:10px 0 0}
+  .account-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+  .account-actions .btn{flex:1 1 150px}
+  .account-hello{font-size:15px;font-weight:800;margin:12px 0 2px}
+  .account-hello span{color:var(--amber2)}
+  .history-title{margin:18px 0 10px;font-size:15px;font-weight:800}
+  .history-empty{color:var(--muted);font-size:13.5px;line-height:1.9;margin:0}
+  .history-list{display:flex;flex-direction:column;gap:10px}
+  .history-item{background:var(--panel2);border:1px solid var(--line);
+    border-radius:16px;padding:13px 14px}
+  .history-item .h-title{font-weight:800;font-size:14.5px;line-height:1.7;
+    overflow-wrap:anywhere}
+  .history-item .h-meta{color:var(--muted);font-size:12.5px;line-height:1.9;margin-top:2px}
+  .history-item .h-meta code{direction:ltr;font-family:ui-monospace,Menlo,monospace;
+    letter-spacing:2px;color:var(--amber2);font-weight:800}
+  .h-progress{height:6px;border-radius:999px;background:rgba(255,255,255,.1);
+    overflow:hidden;margin-top:9px}
+  .h-progress i{display:block;height:100%;background:var(--amber);border-radius:999px}
+  .h-actions{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
+  .h-actions .btn{flex:1 1 120px}
+  .btn.danger{background:transparent;color:#e8a49f;border:1px solid rgba(224,101,95,.5)}
+  .btn.danger.armed{background:var(--red);color:#fff;border-color:var(--red)}
+  .account-form{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+  .account-form .btn{flex:1 1 130px}
+  #saveFilmBtn{min-height:38px;padding:7px 15px;font-size:13px;border-radius:999px}
+
   /* ---------- Help / About ---------- */
   .info-row{display:flex;justify-content:center;gap:9px;margin-top:16px;flex-wrap:wrap}
   .info-btn{display:inline-flex;align-items:center;gap:7px;background:var(--panel);
@@ -156,7 +188,7 @@
     #room{padding:12px 12px 36px}
     .room-head{gap:9px 6px;margin-bottom:12px}
     .room-head .title{font-size:17px;margin-inline-end:auto}
-    .room-head .info-btn,#leaveBtn{min-height:34px;padding:5px 12px;font-size:12.5px}
+    .room-head .info-btn,#leaveBtn,#saveFilmBtn{min-height:34px;padding:5px 12px;font-size:12.5px}
     .head-spacer{display:none}
     .chip{flex:1 1 100%;order:5;border-radius:16px;padding:7px;min-height:52px;gap:7px;flex-wrap:wrap}
     .chip-label{font-size:12px;padding-inline-start:7px}
@@ -304,8 +336,8 @@
     calc(13px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   .float-chat .chat-input-row .field{background:rgba(10,10,16,.4);border-color:rgba(255,255,255,.2)}
   .float-chat .chat-input-row .icon-btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18)}
-  .emoji-tray{position:absolute;z-index:10;bottom:106px;inset-inline-start:12px;
-    display:flex;flex-wrap:wrap;gap:4px;max-width:min(420px,calc(100% - 24px));
+  .emoji-tray{position:absolute;z-index:14;bottom:106px;inset-inline-start:12px;
+    display:flex;flex-wrap:wrap;gap:4px;max-width:min(448px,calc(100% - 24px));
     padding:8px;border-radius:16px;border:1px solid rgba(255,255,255,.2);
     background:rgba(14,12,20,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
     opacity:0;transform:translateY(10px);pointer-events:none;
@@ -314,6 +346,20 @@
   .emoji-tray button{width:44px;height:44px;border:0;border-radius:12px;background:transparent;
     font-size:25px;display:inline-flex;align-items:center;justify-content:center}
   .emoji-tray button:active{transform:scale(1.25);background:rgba(255,255,255,.12)}
+  .emoji-tray{flex-direction:column}
+  .tray-emojis{display:flex;flex-wrap:wrap;gap:4px}
+  .tray-head{display:flex;align-items:center;gap:8px;font-size:12.5px;
+    color:#d8d2c6;padding:2px 4px 7px;line-height:1.6}
+  .tray-head b{font-size:19px;line-height:1}
+  .emoji-tray .tray-head button{width:auto;height:32px;font-size:12px;
+    font-weight:800;padding:0 13px;margin-inline-start:auto;flex:none;
+    background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);
+    border-radius:999px;color:var(--text)}
+  .emoji-tray.pick-mode .tray-head button{background:var(--amber);color:#241a05;border-color:var(--amber)}
+  .emoji-tray .tray-emojis button.selected{background:rgba(232,180,74,.25);
+    box-shadow:inset 0 0 0 2px var(--amber)}
+  .emoji-tray.pick-mode .tray-emojis button{box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+  .emoji-tray.pick-mode .tray-emojis button.selected{box-shadow:inset 0 0 0 2px var(--amber)}
   .lag-prompt{position:absolute;z-index:11;top:12px;left:50%;transform:translateX(-50%);
     display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;
     max-width:calc(100% - 20px);padding:7px;padding-inline-start:15px;border-radius:22px;
@@ -336,8 +382,13 @@
     .float-actions{left:8px;gap:8px}
     .float-btn{width:46px;height:46px}
     .float-btn svg{width:22px;height:22px}
-    .emoji-tray{bottom:98px;inset-inline-start:10px;max-width:calc(100% - 112px);padding:6px}
-    .emoji-tray button{width:40px;height:40px;font-size:23px}
+    /* سینی ایموجی روی گوشی یک ردیف است تا با سربرگ واکنش سریع،
+       از بالای پلیر بیرون نزند و دکمه انتخابش دیده شود */
+    .emoji-tray{bottom:94px;inset-inline-start:8px;max-width:calc(100% - 16px);padding:6px}
+    .tray-emojis{flex-wrap:nowrap;gap:3px}
+    .emoji-tray .tray-emojis button{width:34px;height:36px;font-size:20px}
+    .tray-head{padding-bottom:5px;font-size:12px}
+    .emoji-tray .tray-head button{height:30px;padding:0 10px}
   }
   @media(prefers-reduced-motion:reduce){
     .controls,.mic-btn,.sub-overlay,.emoji-tray,.lag-prompt,.float-chat{transition:none;animation:none}
@@ -407,6 +458,32 @@
     .float-btn{width:42px;height:42px}
   }
   @media(prefers-reduced-motion:reduce){.lock-notif{animation:none}}
+
+  /* ---------- باکس صدا زیر پلیر: فیلم و میکروفون/ویس جدا ---------- */
+  .sound-bar{margin-top:11px;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius);padding:14px 16px}
+  .sound-bar h3{margin:0 0 4px;font-size:15px;font-weight:800}
+  .sound-note{margin:0 0 6px;color:var(--muted);font-size:12.5px;line-height:1.9}
+  .sound-rows{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px}
+  .sound-row{display:flex;align-items:center;gap:11px;min-height:48px}
+  .sound-row label{font-size:13.5px;font-weight:800;white-space:nowrap;min-width:118px}
+  .sound-row output{font-size:13px;font-weight:800;color:var(--amber2);
+    min-width:48px;text-align:center;font-variant-numeric:tabular-nums}
+  .sound-row input[type=range]{flex:1;appearance:none;-webkit-appearance:none;
+    height:28px;background:transparent;cursor:pointer;min-width:0}
+  .sound-row input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;
+    background:linear-gradient(to left,var(--amber) var(--fill,100%),rgba(255,255,255,.16) var(--fill,100%))}
+  .sound-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;
+    border-radius:50%;background:#fff;margin-top:-8px;
+    box-shadow:0 1px 6px rgba(0,0,0,.55),0 0 0 3px rgba(232,180,74,.35)}
+  .sound-row input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.16)}
+  .sound-row input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--amber)}
+  .sound-row input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff}
+  @media(max-width:640px){
+    .sound-bar{padding:13px 14px;border-radius:18px}
+    .sound-rows{grid-template-columns:1fr;gap:2px}
+    .sound-row label{min-width:112px;font-size:13px}
+  }
 
   .player-status{margin-top:11px;background:var(--panel);border:1px solid var(--line);
     border-radius:16px;padding:10px 14px;font-size:13px;line-height:1.9;color:var(--muted)}
@@ -711,7 +788,60 @@
   <div class="solo-row">
     <button class="link-btn" id="soloBtn">تماشای تنهایی با همون لینک</button>
   </div>
+
+  <section class="card account-card" id="accountCard" aria-label="صفحه شخصی">
+    <div class="account-head">
+      <h2>صفحه شخصی <span class="optional">اختیاری</span></h2>
+      <div class="account-actions" style="margin-top:0">
+        <button class="btn ghost small hidden" id="accountRefreshBtn">تازه کن</button>
+        <button class="btn ghost small hidden" id="accountLogoutBtn">خروج از حساب</button>
+      </div>
+    </div>
+    <div id="accountGuest">
+      <p class="account-note">اگه دوست داری، یه نام کاربری و رمز برای خودت بذار تا صفحه شخصی خودت رو داشته باشی؛ اتاق‌ها و فیلم‌های ناتمومت اونجا سیو می‌شن و بعداً از همون‌جا ادامه‌شون می‌دی. بدون حساب هم مثل قبل می‌تونی فیلم ببینی.</p>
+      <div class="account-actions">
+        <button class="btn" id="accountOpenBtn">ورود / ساختن حساب</button>
+      </div>
+    </div>
+    <div id="accountPanel" class="hidden">
+      <p class="account-hello">سلام <span id="accountHelloName"></span> 🍿</p>
+      <p class="account-note">اتاق‌هایی که می‌سازی یا توشون فیلم می‌بینی، خودکار اینجا سیو می‌شن؛ فیلم ناتموم رو از همون‌جایی که مونده ادامه بده، یا اگه دیگه نمی‌خوایش حذفش کن.</p>
+      <h3 class="history-title">تاریخچه اتاق‌ها</h3>
+      <div class="history-list" id="historyList"></div>
+      <p class="history-empty hidden" id="historyEmpty">هنوز فیلمی سیو نکردی؛ یه اتاق بساز یا توی یه اتاق فیلم ببین تا اینجا بیاد.</p>
+    </div>
+  </section>
 </main>
+
+<!-- ورود به صفحه شخصی: اختیاری است و از لابی یا دکمه «سیو فیلم» توی اتاق باز می‌شود -->
+<div class="info-overlay hidden" id="accountOverlay">
+  <div class="info-dialog" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+    <div class="info-head">
+      <h2 id="accountTitle">صفحه <span>شخصی</span></h2>
+      <button class="info-close" id="accountClose" aria-label="بستن">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+    <div class="info-body">
+      <p>نام کاربری و رمزت رو بذار؛ اگه حساب نداری با «ساختن حساب» بسازش. این کار اختیاریه و بدون حساب هم می‌تونی فیلم ببینی، ولی سیو شدن اتاق‌ها و ادامه فیلم ناتموم روی صفحه شخصی خودت می‌مونه.</p>
+      <form class="account-form" id="accountForm" autocomplete="on">
+        <div>
+          <label class="f-label" for="accountUsername">نام کاربری</label>
+          <input class="field" id="accountUsername" type="text" placeholder="مثلاً mobin" autocomplete="username" maxlength="24" autocapitalize="none" spellcheck="false">
+        </div>
+        <div>
+          <label class="f-label" for="accountPassword">رمز عبور</label>
+          <input class="field" id="accountPassword" type="password" placeholder="حداقل ۴ حرف" autocomplete="current-password" maxlength="72">
+        </div>
+        <div class="account-actions" style="margin-top:2px">
+          <button class="btn" type="submit" id="accountLoginBtn">وارد شو</button>
+          <button class="btn ghost" type="button" id="accountRegisterBtn">ساختن حساب</button>
+        </div>
+        <div class="err" id="accountErr" role="alert"></div>
+      </form>
+    </div>
+  </div>
+</div>
 
 <!-- ================= ROOM ================= -->
 <main id="room" class="hidden">
@@ -744,6 +874,7 @@
     <div class="head-spacer"></div>
     <button class="info-btn" data-info-open="help">راهنمایی</button>
     <button class="info-btn" data-info-open="about">درباره</button>
+    <button class="btn ghost small" id="saveFilmBtn" title="این فیلم رو روی صفحه شخصیت سیو کن تا بعداً ادامه‌ش بدی">💾 سیو فیلم</button>
     <button class="btn ghost small" id="leaveBtn">خروج</button>
   </div>
 
@@ -754,7 +885,13 @@
           <video id="video" playsinline preload="auto"></video>
           <div class="sub-overlay hidden" id="subOverlay"><span id="subText"></span></div>
           <div class="reactions-layer" id="reactionsLayer"></div>
-          <div class="emoji-tray" id="emojiTray" aria-label="انتخاب ایموجی"></div>
+          <div class="emoji-tray" id="emojiTray" aria-label="انتخاب ایموجی">
+            <div class="tray-head">
+              <span id="quickTrayLabel">دوبار ضربه روی فیلم = <b id="quickEmojiPreview">❤️</b></span>
+              <button type="button" id="quickPickBtn">واکنش سریع من</button>
+            </div>
+            <div class="tray-emojis" id="trayEmojis"></div>
+          </div>
           <div class="lag-prompt hidden" id="lagPrompt" role="alertdialog"
                aria-live="polite" aria-label="عقب افتادن از بقیه">
             <span id="lagPromptText"></span>
@@ -802,6 +939,23 @@
       </div>
         </div>
       </div>
+
+      <section class="sound-bar" aria-label="تنظیم صدا">
+        <h3>صدا 🎚️</h3>
+        <p class="sound-note">صدای فیلم و میکروفون رو جدا برای خودت تنظیم کن؛ روی صدای بقیه اثری نداره.</p>
+        <div class="sound-rows">
+          <div class="sound-row">
+            <label for="filmVol">🎬 صدای فیلم</label>
+            <input type="range" id="filmVol" min="0" max="100" step="1" value="100" aria-label="صدای فیلم">
+            <output id="filmVolVal" for="filmVol">۱۰۰٪</output>
+          </div>
+          <div class="sound-row">
+            <label for="micVol">🎤 میکروفون و ویس</label>
+            <input type="range" id="micVol" min="0" max="150" step="1" value="100" aria-label="صدای میکروفون و ویس">
+            <output id="micVolVal" for="micVol">۱۰۰٪</output>
+          </div>
+        </div>
+      </section>
 
       <div class="player-status hidden" id="playerStatus" role="status"></div>
 
@@ -914,13 +1068,17 @@
       </ol>
       <p>⏳ موقع ورود به اتاق <b>۶۰ ثانیه</b> صبر کن تا همه‌چیز آماده بشه و وسط فیلم باگ نخوریم. دکمه قرمز لغو رو نزن!</p>
       <p>تنهایی می‌خوای ببینی؟ لینک فیلم رو بذار و <b>«تماشای تنهایی»</b> رو بزن.</p>
+      <p>👤 <b>صفحه شخصی</b> اختیاریه: اگه نام کاربری و رمز بذاری، اتاق‌هات و جای فیلم‌های ناتمومت روی صفحه خودت سیو می‌شن و از «تاریخچه اتاق‌ها» می‌تونی ادامه‌شون بدی یا حذفشون کنی.</p>
 
       <h3>تو اتاق</h3>
       <ul>
         <li>🎬 پلی، استپ و جلو و عقب کردن فیلم برای <b>همه</b> اعمال می‌شه.</li>
         <li>💬 دکمه‌های چت و ویس همیشه کنار خود ویدیوان (لبه چپ فیلم)؛ چت از سمت راست با بلار باز می‌شه و فیلم پشتش معلومه. پیام جدید هم شناور روی صفحه میاد و خودش می‌ره. ایموجی هم روی پلیره.</li>
         <li>🎤 برای حرف زدن، دکمه میکروفون کنار ویدیو (بالای دکمه چت) رو <b>نگه دار</b>.</li>
+        <li>🎚️ زیر پلیر یه باکس صداست: صدای <b>فیلم</b> و صدای <b>میکروفون و ویس</b> رو جدا برای خودت کم و زیاد کن.</li>
         <li>🔒 دکمه قفل توی تنظیمات پلیره؛ روشنش کنی تنظیمات با یک لمس بالا نمیاد. برای باز کردن قفل، <b>سه بار</b> روی فیلم بزن.</li>
+        <li>💥 <b>دوبار</b> روی فیلم بزنی، واکنش سریع خودت فرستاده می‌شه. از بخش ایموجی‌ها، دکمه «واکنش سریع من» رو بزن و یه ایموجی انتخاب کن تا واکنش سریع تو بشه.</li>
+        <li>💾 فیلم تموم نشد؟ دکمه «سیو فیلم» بالای اتاق رو بزن تا روی صفحه شخصیت بمونه و بعداً از همون‌جا ادامه‌ش بدی.</li>
         <li>اگه از بقیه عقب افتادی، روی پیام روی پلیر بزن <b>«آره، ببر جلو»</b>.</li>
       </ul>
 
@@ -950,12 +1108,13 @@
         <li>پخش کاملاً همگام؛ پلی، استپ و جلو و عقب کردن برای همه اعمال می‌شه</li>
         <li>هشدار عقب افتادن از بقیه و رسوندن فیلم به جمع</li>
         <li>زیرنویس فارسی داخلی فیلم (SoftSub) و زیرنویس جدا با فرمت SRT، VTT و ASS</li>
-        <li>چت، ایموجی شناور روی فیلم و ویس نگه‌داشتی</li>
+        <li>چت، ایموجی شناور روی فیلم، واکنش سریع با دوبار ضربه و ویس نگه‌داشتی</li>
+        <li>صفحه شخصی اختیاری با نام کاربری و رمز؛ تاریخچه اتاق‌ها، سیو فیلم ناتموم و ادامه از همون‌جا</li>
         <li>تماشای تنهایی با همون پلیر و زیرنویس</li>
       </ul>
 
       <h3>فیلم کجا پخش می‌شه؟</h3>
-      <p>فیلم هیچ‌جا آپلود نمی‌شه و روی این سایت ذخیره نمی‌شه؛ مستقیم از همون لینکی که دادی روی دستگاه هرکس پخش می‌شه. سرور اتاق فقط همگام‌سازی پخش، چت، ایموجی و تکه‌های صدای ویس رو بین اعضا رد و بدل می‌کنه و هیچ‌کدوم رو ذخیره نمی‌کنه.</p>
+      <p>فیلم هیچ‌جا آپلود نمی‌شه و روی این سایت ذخیره نمی‌شه؛ مستقیم از همون لینکی که دادی روی دستگاه هرکس پخش می‌شه. سرور اتاق همگام‌سازی پخش، چت، ایموجی و تکه‌های صدای ویس رو بین اعضا رد و بدل می‌کنه و چت و ویس رو ذخیره نمی‌کنه. فقط اگه خودت صفحه شخصی بسازی، نام کاربری، رمزِ هش‌شده و تاریخچه اتاق‌هات (کد اتاق، لینک فیلم و جایی که موندی) روی سرور می‌مونه تا بتونی بعداً ادامه‌شون بدی؛ هر وقت خواستی از تاریخچه حذفشون کن.</p>
       <p>برای همین، کیفیت و سرعت لود فیلم به لینک فیلم و اینترنت هرکس بستگی داره؛ یه لینک مستقیم و سریع، بهترین تجربه رو می‌ده.</p>
     </div>
   </div>
@@ -1417,6 +1576,7 @@ function startSolo(url, restore){
   sysMsg(restore ? 'برگشتی به همون فیلم.' : 'حالت تنهایی.');
 }
 $('leaveBtn').addEventListener('click', () => {
+  maybeAutoSaveHistory(true, true);
   S.leaving = true;
   try {
     if (S.ws && S.wsOpen) S.ws.send(JSON.stringify({ type:'bye' }));
@@ -2065,6 +2225,7 @@ function handleWelcome(w){
   if (activeMemberCount() > 1 && SUB.cues.length &&
       (S.mode === 'host' || amLeader())) sendAllCues(true);
   if (S.micReady) attachMicToMesh();
+  maybeAutoSaveHistory(true);
   /* مهمان تازه دقیقاً همین حالا وارد اتاق شده است؛ قفل فقط از این
      لحظه می‌آید. برای سازنده و برگشتی قبلاً فعال شده و این صدا
      بی‌اثر است، و وصل‌شدن دوباره بعد از قطعی (first=false) هم
@@ -2118,6 +2279,19 @@ function handleServerError(code){
     return;
   }
   if (code === 'not-found'){
+    if (S.resumeFallbackEntry && !S.everConnected && S.videoUrl){
+      /* ادامه فیلم از تاریخچه: اتاق قبلی پاک شده؛ با همان کد و همان
+         لینک از نو ساخته می‌شود تا بقیه با همان کد/لینک برگردند و
+         فیلم از جای سیوشده ادامه پیدا کند. */
+      const entry = S.resumeFallbackEntry;
+      S.resumeFallbackEntry = null;
+      S.pendingRestore = { time: entry.finished ? 0 : (entry.time || 0),
+                           playing:false, applied:false };
+      closeSocket();
+      toast('اتاق قبلی تموم شده بود؛ با همون کد از نو ساختمش تا ادامه‌ش بدیم 🍿', 6000);
+      startHost(S.videoUrl, { code: entry.code, restore:true });
+      return;
+    }
     S.joinLastError = 'notfound';
     updateJoinProgress();
     if (S.everConnected)
@@ -2547,6 +2721,7 @@ document.addEventListener('visibilitychange', () => {
     S.playingBeforeHide = !video.paused && !video.ended;
     S.hiddenAt = Date.now();
     saveRoomState();
+    maybeAutoSaveHistory(true, true);
   } else {
     ensureConnection();
     resumeAfterReturn();
@@ -2569,6 +2744,7 @@ window.addEventListener('pagehide', () => {
   S.playingBeforeHide = !video.paused && !video.ended;
   S.hiddenAt = Date.now();
   saveRoomState();
+  maybeAutoSaveHistory(true, true);
 });
 
 /* ---------------- Player ----------------
@@ -2862,6 +3038,30 @@ function isInteractiveTarget(target){
    بوده؛ click مصنوعیِ بعدش نادیده گرفته می‌شه تا دوباره تاگل نکنه. */
 let tapStart = null;
 let lastTapHandledAt = 0;
+/* دوبار ضربه روی فیلم = واکنش سریع شخصی. ضربه اول کمی صبر می‌کند تا
+   معلوم شود ضربه دومی می‌آید یا نه؛ اگر نیامد، مثل قبل تنظیمات را
+   می‌آورد/پنهان می‌کند. وقتی تنظیمات قفل است، ضربه‌ها فقط برای باز
+   کردن قفل با سه ضربه‌اند و واکنش سریع فرستاده نمی‌شود. */
+let lastVideoTapAt = 0, lastVideoTapX = 0, lastVideoTapY = 0;
+let pendingTapTimer = null;
+function handleVideoTap(x, y){
+  if (controlsLocked){ registerLockedTap(); return; }
+  const now = Date.now();
+  if (lastVideoTapAt && now - lastVideoTapAt < 380 &&
+      Math.hypot(x - lastVideoTapX, y - lastVideoTapY) < 110){
+    if (pendingTapTimer){ clearTimeout(pendingTapTimer); pendingTapTimer = null; }
+    lastVideoTapAt = 0;
+    sendQuickReaction(x);
+    return;
+  }
+  lastVideoTapAt = now; lastVideoTapX = x; lastVideoTapY = y;
+  if (pendingTapTimer) clearTimeout(pendingTapTimer);
+  pendingTapTimer = setTimeout(() => {
+    pendingTapTimer = null;
+    lastVideoTapAt = 0;
+    toggleControls();
+  }, 320);
+}
 $('videoWrap').addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' || isInteractiveTarget(e.target)){
     tapStart = null;
@@ -2876,13 +3076,13 @@ $('videoWrap').addEventListener('pointerup', e => {
   tapStart = null;
   if (!quick || dx*dx + dy*dy > 196 || isInteractiveTarget(e.target)) return;
   lastTapHandledAt = Date.now();
-  toggleControls();
+  handleVideoTap(e.clientX, e.clientY);
 });
 $('videoWrap').addEventListener('pointercancel', () => { tapStart = null; });
 $('videoWrap').addEventListener('click', e => {
   if (Date.now() - lastTapHandledAt < 700) return;
   if (isInteractiveTarget(e.target)) return;
-  toggleControls();
+  handleVideoTap(e.clientX, e.clientY);
 });
 $('videoWrap').addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || controlsLocked) return;
@@ -3059,24 +3259,505 @@ function floatChatNotif(text, from){
   setTimeout(() => n.remove(), 4700);
 }
 
+/* ---------------- صفحه شخصی، تاریخچه و واکنش سریع ----------------
+   صفحه شخصی اختیاری است: هرکس اگر دوست داشت با نام کاربری و رمز
+   وارد می‌شود و اتاق‌هایش روی سرور اتاق (cinema.moein89.ir) روی
+   صفحه خودش سیو می‌شوند تا فیلم ناتموم را بعداً ادامه بدهد یا از
+   تاریخچه حذفش کند. بدون حساب، همه‌چیز مثل قبل کار می‌کند.
+   روی خود گوشی فقط توکن ورود و ایموجی واکنش سریع نگه داشته می‌شود
+   تا هر بار لازم نباشد رمز بزنی؛ خود تاریخچه روی سرور است و از
+   هر دستگاهی با همان نام کاربری و رمز برمی‌گردد. */
+const ACCOUNT = {
+  username: null, token: null, displayName: null,
+  history: [], busy: false,
+  suppressed: new Set(), /* حذف‌شده‌های همین نشست؛ خودکار برنمی‌گردند */
+  lastAutoSaveAt: 0, lastAutoSaveKey: '',
+  pendingSaveAfterLogin: false,
+};
+const QUICK = {
+  emoji: (() => {
+    try { return localStorage.getItem('jojoCinemaQuickEmoji') || '❤️'; }
+    catch(e){ return '❤️'; }
+  })(),
+  pickMode: false, lastSentAt: 0,
+};
+function renderQuickEmoji(){
+  const preview = $('quickEmojiPreview');
+  if (preview) preview.textContent = QUICK.emoji;
+  const btn = $('playerEmojiBtn');
+  if (btn){
+    btn.textContent = QUICK.emoji;
+    btn.setAttribute('aria-label',
+      'فرستادن ایموجی؛ واکنش سریع تو ' + QUICK.emoji + ' است و با دوبار ضربه روی فیلم فرستاده می‌شود');
+  }
+  document.querySelectorAll('#trayEmojis button').forEach(b => {
+    b.classList.toggle('selected', b.dataset.emoji === QUICK.emoji);
+  });
+}
+function setQuickPickMode(on){
+  QUICK.pickMode = !!on;
+  $('emojiTray').classList.toggle('pick-mode', QUICK.pickMode);
+  $('quickPickBtn').textContent = QUICK.pickMode ? 'لغو' : 'واکنش سریع من';
+  $('quickTrayLabel').innerHTML = QUICK.pickMode
+    ? 'یه ایموجی بزن تا واکنش سریع تو بشه 👇'
+    : 'دوبار ضربه روی فیلم = <b id="quickEmojiPreview"></b>';
+  renderQuickEmoji();
+}
+function setQuickEmoji(e){
+  if (!e) return;
+  QUICK.emoji = String(e).slice(0, 16);
+  try { localStorage.setItem('jojoCinemaQuickEmoji', QUICK.emoji); } catch(err){}
+  renderQuickEmoji();
+  if (ACCOUNT.token){
+    accountApi('/account/prefs', { quickEmoji: QUICK.emoji }).catch(() => {});
+  }
+}
+$('quickPickBtn').addEventListener('click', () => {
+  setQuickPickMode(!QUICK.pickMode);
+  showControls(false);
+});
+function sendQuickReaction(clientX){
+  const now = Date.now();
+  if (now - QUICK.lastSentAt < 300) return;
+  QUICK.lastSentAt = now;
+  let xPct = null;
+  try {
+    const r = $('videoWrap').getBoundingClientRect();
+    if (r.width > 0) xPct = ((clientX - r.left) / r.width) * 100;
+  } catch(e){}
+  floatEmoji(QUICK.emoji, S.myName, xPct);
+  if (S.mode && S.mode !== 'solo')
+    send({ type:'emoji', emoji: QUICK.emoji });
+}
+
+async function accountApi(path, body, opts){
+  opts = opts || {};
+  const payload = Object.assign({}, body || {});
+  if (ACCOUNT.username && !payload.username) payload.username = ACCOUNT.username;
+  if (ACCOUNT.token && !payload.token) payload.token = ACCOUNT.token;
+  let res;
+  try {
+    res = await fetch(SIGNAL_SERVER_URL + path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+      keepalive: !!opts.keepalive,
+    });
+  } catch(e){
+    throw new Error('به سرور صفحه شخصی وصل نشدم؛ اینترنت رو چک کن و دوباره تلاش کن.');
+  }
+  let data = null;
+  try { data = await res.json(); } catch(e){}
+  if (!res.ok || !data || data.ok !== true){
+    const err = new Error((data && data.error) ||
+      'سرور صفحه شخصی جواب نداد؛ شاید هنوز نسخه تازه سرور منتشر نشده. یه کم دیگه دوباره تلاش کن.');
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+function persistAccountSession(){
+  try {
+    if (ACCOUNT.username && ACCOUNT.token)
+      localStorage.setItem('jojoCinemaAccount',
+        JSON.stringify({ username: ACCOUNT.username, token: ACCOUNT.token }));
+    else localStorage.removeItem('jojoCinemaAccount');
+  } catch(e){}
+}
+function applyAccount(data){
+  if (data.username) ACCOUNT.username = data.username;
+  if (data.token) ACCOUNT.token = data.token;
+  ACCOUNT.displayName = data.displayName || ACCOUNT.username;
+  if (Array.isArray(data.history)) ACCOUNT.history = data.history;
+  persistAccountSession();
+  if (isFinite(data.filmVolume) || isFinite(data.voiceVolume)){
+    /* صدای شخصی حساب؛ بدون سیو دوباره روی سرور اعمال می‌شود */
+    setSoundVolumes(
+      isFinite(data.filmVolume) ? data.filmVolume : null,
+      isFinite(data.voiceVolume) ? data.voiceVolume : null, false);
+    try {
+      localStorage.setItem('jojoCinemaVolumes',
+        JSON.stringify({ film: SOUND.film, mic: SOUND.mic }));
+    } catch(e){}
+  }
+  if (data.quickEmoji && data.quickEmoji !== QUICK.emoji){
+    QUICK.emoji = String(data.quickEmoji).slice(0, 16);
+    try { localStorage.setItem('jojoCinemaQuickEmoji', QUICK.emoji); } catch(e){}
+    renderQuickEmoji();
+  }
+  /* اسم نمایشی حساب، اسم پیش‌فرض لابی می‌شود؛ وسط اتاق اسم عوض نمی‌شود */
+  if (!$('lobby').classList.contains('hidden') &&
+      ACCOUNT.displayName && isValidName(ACCOUNT.displayName) &&
+      !$('myName').value.trim()){
+    $('myName').value = ACCOUNT.displayName;
+  }
+  renderAccount();
+}
+function clearAccount(){
+  ACCOUNT.username = null; ACCOUNT.token = null;
+  ACCOUNT.displayName = null; ACCOUNT.history = [];
+  ACCOUNT.suppressed.clear();
+  persistAccountSession();
+  renderAccount();
+}
+function filmTitleFromUrl(url){
+  try {
+    const u = new URL(url);
+    let name = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || '');
+    name = name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[._-]+/g, ' ').trim();
+    return (name || 'فیلم').slice(0, 90);
+  } catch(e){ return 'فیلم'; }
+}
+function historyEntryId(code, url){
+  const raw = (code || 'solo') + '|' + url;
+  let h = 5381;
+  for (let i = 0; i < raw.length; i++) h = ((h << 5) + h + raw.charCodeAt(i)) >>> 0;
+  return 'h-' + h.toString(36) + '-' + raw.length.toString(36);
+}
+function renderAccount(){
+  const loggedIn = !!ACCOUNT.token;
+  $('accountGuest').classList.toggle('hidden', loggedIn);
+  $('accountPanel').classList.toggle('hidden', !loggedIn);
+  $('accountLogoutBtn').classList.toggle('hidden', !loggedIn);
+  $('accountRefreshBtn').classList.toggle('hidden', !loggedIn);
+  if (!loggedIn) return;
+  $('accountHelloName').textContent =
+    ACCOUNT.displayName || ACCOUNT.username || '';
+  const list = $('historyList');
+  list.textContent = '';
+  $('historyEmpty').classList.toggle('hidden', ACCOUNT.history.length > 0);
+  ACCOUNT.history.forEach(entry => list.appendChild(historyItemEl(entry)));
+}
+function historyItemEl(entry){
+  const item = document.createElement('div');
+  item.className = 'history-item';
+  const title = document.createElement('div');
+  title.className = 'h-title';
+  title.textContent = '🎬 ' + (entry.title || filmTitleFromUrl(entry.videoUrl || ''));
+  item.appendChild(title);
+  const meta = document.createElement('div');
+  meta.className = 'h-meta';
+  const dur = entry.duration > 0 ? entry.duration : 0;
+  const pos = entry.finished
+    ? 'تموم شده ✅'
+    : 'مونده روی ' + fmtTime(entry.time || 0) +
+      (dur ? ' از ' + fmtTime(dur) : '');
+  const roleText = entry.role === 'host' ? 'سازنده اتاق بودی'
+    : entry.role === 'guest' ? 'مهمان اتاق بودی' : 'تنهایی دیدی';
+  let dateText = '';
+  try {
+    if (entry.updatedAt)
+      dateText = ' · ' + new Date(entry.updatedAt)
+        .toLocaleDateString('fa-IR', { day:'numeric', month:'long' });
+  } catch(e){}
+  meta.appendChild(document.createTextNode(pos + ' · ' + roleText + dateText));
+  if (entry.code){
+    meta.appendChild(document.createTextNode(' · کد اتاق '));
+    const code = document.createElement('code');
+    code.textContent = entry.code;
+    meta.appendChild(code);
+  }
+  item.appendChild(meta);
+  if (dur > 0){
+    const bar = document.createElement('div');
+    bar.className = 'h-progress';
+    const fill = document.createElement('i');
+    fill.style.width = Math.min(100, Math.max(0,
+      ((entry.finished ? dur : (entry.time || 0)) / dur) * 100)) + '%';
+    bar.appendChild(fill);
+    item.appendChild(bar);
+  }
+  const actions = document.createElement('div');
+  actions.className = 'h-actions';
+  const resumeBtn = document.createElement('button');
+  resumeBtn.type = 'button';
+  resumeBtn.className = 'btn small';
+  resumeBtn.textContent = entry.finished ? 'از اول ببین' : '▶ ادامه ببین';
+  resumeBtn.addEventListener('click', () => resumeHistory(entry));
+  const deleteBtn = document.createElement('button');
+  deleteBtn.type = 'button';
+  deleteBtn.className = 'btn ghost small danger';
+  deleteBtn.textContent = 'حذف کن';
+  let armed = false, armTimer = null;
+  deleteBtn.addEventListener('click', async () => {
+    if (!armed){
+      armed = true;
+      deleteBtn.classList.add('armed');
+      deleteBtn.textContent = 'مطمئنی؟ حذفش کن';
+      armTimer = setTimeout(() => {
+        armed = false;
+        deleteBtn.classList.remove('armed');
+        deleteBtn.textContent = 'حذف کن';
+      }, 3500);
+      return;
+    }
+    if (armTimer) clearTimeout(armTimer);
+    deleteBtn.disabled = true;
+    ACCOUNT.suppressed.add(entry.id);
+    ACCOUNT.history = ACCOUNT.history.filter(h => h.id !== entry.id);
+    renderAccount();
+    try {
+      const data = await accountApi('/account/history/delete', { id: entry.id });
+      if (Array.isArray(data.history)) ACCOUNT.history = data.history;
+      renderAccount();
+      toast('از تاریخچه حذف شد.');
+    } catch(e){
+      toast(e.message, 6000);
+      refreshAccount();
+    }
+  });
+  actions.appendChild(resumeBtn);
+  actions.appendChild(deleteBtn);
+  item.appendChild(actions);
+  return item;
+}
+function resumeHistory(entry){
+  if (!entry || !validUrl(entry.videoUrl || '')){
+    toast('لینک فیلم این اتاق دیگه معتبر نیست.');
+    return;
+  }
+  if (!isValidName($('myName').value) &&
+      ACCOUNT.displayName && isValidName(ACCOUNT.displayName))
+    $('myName').value = ACCOUNT.displayName;
+  if (!requireName()) return;
+  ACCOUNT.suppressed.delete(entry.id);
+  S.myId = /^[A-Za-z0-9-]{6,40}$/.test(entry.roomToken || '')
+    ? entry.roomToken : makeToken();
+  S.pendingRestore = { time: entry.finished ? 0 : (entry.time || 0),
+                       playing:false, applied:false };
+  $('videoUrl').value = entry.videoUrl;
+  if (entry.code) $('roomCode').value = entry.code;
+  stripInviteParam();
+  pendingEntry = null;
+  if (entry.role === 'solo' || !entry.code){
+    startSolo(entry.videoUrl, true);
+  } else if (entry.role === 'host'){
+    startHost(entry.videoUrl, { code: entry.code, restore:true });
+  } else {
+    /* مهمان بودی؛ اول سعی می‌کنیم به همان اتاق برگردیم و اگر اتاق
+       پاک شده باشد، با همان کد از نو ساخته می‌شود (handleServerError). */
+    S.resumeFallbackEntry = entry;
+    startGuest(entry.code, { restore:true, url: entry.videoUrl });
+  }
+  toast(entry.finished
+    ? 'از اول شروعش می‌کنیم 🍿'
+    : 'ادامه فیلم از ' + fmtTime(entry.time || 0) + ' 🍿');
+}
+function currentHistoryEntry(){
+  if (!S.mode || !S.videoUrl || !validUrl(S.videoUrl)) return null;
+  let t = video.currentTime || 0;
+  if (S.pendingRestore && !S.pendingRestore.applied && t < 1)
+    t = S.pendingRestore.time || 0;
+  const dur = isFinite(video.duration) && video.duration > 0
+    ? video.duration : 0;
+  const finished = !!video.ended || (dur > 0 && t / dur > 0.97);
+  return {
+    id: historyEntryId(S.roomCode, S.videoUrl),
+    code: S.mode === 'solo' ? null : S.roomCode,
+    videoUrl: S.videoUrl,
+    title: filmTitleFromUrl(S.videoUrl),
+    role: S.mode,
+    roomToken: S.myId,
+    time: Math.round(finished && dur ? dur : t),
+    duration: Math.round(dur),
+    finished: finished,
+  };
+}
+async function saveHistoryExplicit(){
+  const entry = currentHistoryEntry();
+  if (!entry){
+    toast('هنوز فیلمی لود نشده که سیوش کنم.');
+    return;
+  }
+  if (!ACCOUNT.token){
+    ACCOUNT.pendingSaveAfterLogin = true;
+    openAccountOverlay();
+    $('accountErr').textContent =
+      'برای سیو کردن فیلم، اول وارد صفحه شخصیت شو یا یه حساب بساز (اختیاریه)؛ بعدش همین فیلم خودکار سیو می‌شه.';
+    return;
+  }
+  ACCOUNT.suppressed.delete(entry.id);
+  try {
+    const data = await accountApi('/account/history/save', { entry: entry });
+    if (Array.isArray(data.history)) ACCOUNT.history = data.history;
+    renderAccount();
+    toast(entry.finished
+      ? 'فیلم تموم‌شده روی صفحه شخصیت سیو شد ✅'
+      : 'سیو شد 💾 از صفحه شخصیت می‌تونی از ' +
+        fmtTime(entry.time) + ' ادامه‌ش بدی.');
+  } catch(e){
+    toast(e.message, 6500);
+  }
+}
+function maybeAutoSaveHistory(force, keepalive){
+  if (!ACCOUNT.token || S.leaving && !keepalive) return;
+  const entry = currentHistoryEntry();
+  if (!entry) return;
+  if (ACCOUNT.suppressed.has(entry.id)) return;
+  const key = entry.id + ':' + entry.time + ':' + (entry.finished ? 1 : 0);
+  const now = Date.now();
+  if (!force && (key === ACCOUNT.lastAutoSaveKey ||
+      now - ACCOUNT.lastAutoSaveAt < 20000)) return;
+  if (force && key === ACCOUNT.lastAutoSaveKey &&
+      now - ACCOUNT.lastAutoSaveAt < 5000) return;
+  ACCOUNT.lastAutoSaveAt = now;
+  ACCOUNT.lastAutoSaveKey = key;
+  accountApi('/account/history/save', { entry: entry },
+             { keepalive: !!keepalive })
+    .then(data => {
+      if (Array.isArray(data.history)){
+        ACCOUNT.history = data.history;
+        if (!$('lobby').classList.contains('hidden')) renderAccount();
+      }
+    })
+    .catch(() => { /* سیو خودکار بی‌صداست؛ سیو دستی خطا را نشان می‌دهد */ });
+}
+$('saveFilmBtn').addEventListener('click', saveHistoryExplicit);
+video.addEventListener('ended', () => maybeAutoSaveHistory(true));
+
+/* ورود / ساختن حساب */
+function openAccountOverlay(){
+  $('accountOverlay').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => $('accountUsername').focus(), 60);
+}
+function closeAccountOverlay(){
+  $('accountOverlay').classList.add('hidden');
+  document.body.style.overflow = '';
+  ACCOUNT.pendingSaveAfterLogin = false;
+}
+$('accountOpenBtn').addEventListener('click', () => {
+  $('accountErr').textContent = '';
+  openAccountOverlay();
+});
+$('accountClose').addEventListener('click', closeAccountOverlay);
+$('accountOverlay').addEventListener('click', e => {
+  if (e.target === $('accountOverlay')) closeAccountOverlay();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('accountOverlay').classList.contains('hidden'))
+    closeAccountOverlay();
+});
+async function submitAccount(register){
+  if (ACCOUNT.busy) return;
+  const username = $('accountUsername').value.trim();
+  const password = $('accountPassword').value;
+  const errEl = $('accountErr');
+  if (!/^[\p{L}\p{N}._-]{3,24}$/u.test(username)){
+    errEl.textContent = 'نام کاربری باید ۳ تا ۲۴ حرف باشه؛ حرف، عدد، نقطه، خط تیره و زیرخط قبوله.';
+    $('accountUsername').focus();
+    return;
+  }
+  if (password.length < 4){
+    errEl.textContent = 'رمز عبور حداقل ۴ حرف باشه عزیزم.';
+    $('accountPassword').focus();
+    return;
+  }
+  ACCOUNT.busy = true;
+  $('accountLoginBtn').disabled = true;
+  $('accountRegisterBtn').disabled = true;
+  errEl.textContent = '';
+  try {
+    const displayName = isValidName($('myName').value)
+      ? $('myName').value.trim() : username;
+    const data = await accountApi(
+      register ? '/account/register' : '/account/login',
+      { username: username, password: password,
+        displayName: displayName, quickEmoji: QUICK.emoji,
+        filmVolume: SOUND.film, voiceVolume: SOUND.mic });
+    $('accountPassword').value = '';
+    const saveAfter = ACCOUNT.pendingSaveAfterLogin;
+    ACCOUNT.pendingSaveAfterLogin = false;
+    $('accountOverlay').classList.add('hidden');
+    document.body.style.overflow = '';
+    applyAccount(data);
+    toast(register
+      ? 'حسابت ساخته شد؛ خوش اومدی به صفحه شخصیت 🍿'
+      : 'خوش برگشتی ' + (ACCOUNT.displayName || username) + ' 🍿');
+    if (saveAfter) saveHistoryExplicit();
+  } catch(e){
+    errEl.textContent = e.message;
+  } finally {
+    ACCOUNT.busy = false;
+    $('accountLoginBtn').disabled = false;
+    $('accountRegisterBtn').disabled = false;
+  }
+}
+$('accountForm').addEventListener('submit', e => {
+  e.preventDefault();
+  submitAccount(false);
+});
+$('accountRegisterBtn').addEventListener('click', () => submitAccount(true));
+async function refreshAccount(){
+  if (!ACCOUNT.token) return;
+  try {
+    applyAccount(await accountApi('/account/me', {}));
+  } catch(e){
+    if (e.status === 401){
+      clearAccount();
+      toast('ورودت منقضی شده؛ دوباره وارد صفحه شخصیت شو.', 6000);
+    } else toast(e.message, 6000);
+  }
+}
+$('accountRefreshBtn').addEventListener('click', refreshAccount);
+$('accountLogoutBtn').addEventListener('click', async () => {
+  const username = ACCOUNT.username, token = ACCOUNT.token;
+  clearAccount();
+  toast('از صفحه شخصیت خارج شدی؛ اتاق‌هات روی حسابت می‌مونن.');
+  try {
+    await fetch(SIGNAL_SERVER_URL + '/account/logout', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username: username, token: token }),
+    });
+  } catch(e){}
+});
+function restoreAccount(){
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('jojoCinemaAccount') || 'null'); }
+  catch(e){}
+  if (!saved || !saved.username || !saved.token){
+    renderAccount();
+    return;
+  }
+  ACCOUNT.username = saved.username;
+  ACCOUNT.token = saved.token;
+  ACCOUNT.displayName = saved.username;
+  renderAccount();
+  refreshAccount();
+}
+
 const REACTIONS = ['😂','❤️','😱','😢','🔥','👏','🍿','😍','🔫'];
 REACTIONS.forEach(e => {
   const t = document.createElement('button');
+  t.type = 'button';
   t.textContent = e;
+  t.dataset.emoji = e;
   t.setAttribute('aria-label', 'واکنش ' + e);
   t.addEventListener('click', () => {
+    if (QUICK.pickMode){
+      /* حالت انتخاب واکنش سریع: این ایموجی مال خودت می‌شود و با
+         دوبار ضربه روی فیلم فرستاده می‌شود. */
+      setQuickEmoji(e);
+      setQuickPickMode(false);
+      closeEmojiTray();
+      toast('واکنش سریع تو شد ' + e + '؛ دوبار روی فیلم بزن تا بفرستیش 💥');
+      showControls();
+      return;
+    }
     floatEmoji(e, S.myName);
     if (S.mode !== 'solo') send({ type:'emoji', emoji:e });
     showControls(false);
   });
-  $('emojiTray').appendChild(t);
+  $('trayEmojis').appendChild(t);
 });
+renderQuickEmoji();
 $('playerEmojiBtn').addEventListener('click', () => {
   const open = $('emojiTray').classList.toggle('open');
   $('playerEmojiBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
   showControls(!open);
 });
-function floatEmoji(e, name){
+function floatEmoji(e, name, xPct){
   const layer = $('reactionsLayer');
   const s = document.createElement('span');
   s.className = 'float-emoji';
@@ -3086,7 +3767,8 @@ function floatEmoji(e, name){
     small.textContent = name;
     s.appendChild(small);
   }
-  s.style.right = (6 + Math.random()*70) + '%';
+  if (isFinite(xPct)) s.style.left = Math.min(88, Math.max(3, xPct)) + '%';
+  else s.style.right = (6 + Math.random()*70) + '%';
   layer.appendChild(s);
   setTimeout(() => s.remove(), 2700);
 }
@@ -3124,7 +3806,73 @@ const VOICE = {
   recorder: null, segTimer: null, segSeq: 0, utterance: 0,
   heldSince: 0, sentAny: false, mime: '', finalPending: false,
   ctx: null, queue: [], playing: false, ducked: false, savedVol: 1,
+  gain: null, micGain: null, micStream: null,
 };
+/* باکس صدای زیر پلیر: صدای فیلم و صدای میکروفون/ویس جدا و شخصی‌اند.
+   اسلایدر فیلم فقط صدای فیلم همین گوشی را عوض می‌کند؛ اسلایدر
+   میکروفون هم ویس رسیده از بقیه را بلند/کم می‌کند، هم صدای
+   میکروفون خودت را با همان اندازه برای بقیه می‌فرستد. انتخابت روی
+   همین گوشی می‌ماند و اگر وارد صفحه شخصیت شده باشی، آنجا هم سیو
+   می‌شود تا روی دستگاه دیگر هم همان باشد. */
+const SOUND = (() => {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('jojoCinemaVolumes') || '{}'); }
+  catch(e){}
+  const film = isFinite(saved.film) ? Math.min(1, Math.max(0, saved.film)) : 1;
+  const mic = isFinite(saved.mic) ? Math.min(1.5, Math.max(0, saved.mic)) : 1;
+  return { film: film, mic: mic, saveTimer: null };
+})();
+function applyFilmVolume(){
+  /* وقتی ویس می‌آید فیلم موقت کم می‌شود (duck)؛ مبنایش همان صدایی
+     است که خودت برای فیلم انتخاب کرده‌ای. */
+  try { video.volume = VOICE.ducked ? SOUND.film * 0.25 : SOUND.film; }
+  catch(e){}
+}
+function applyMicVolume(){
+  if (VOICE.gain) VOICE.gain.gain.value = SOUND.mic;
+  if (VOICE.micGain) VOICE.micGain.gain.value = SOUND.mic;
+}
+function renderSoundBox(){
+  const film = $('filmVol'), mic = $('micVol');
+  if (!film || !mic) return;
+  film.value = Math.round(SOUND.film * 100);
+  mic.value = Math.round(SOUND.mic * 100);
+  film.style.setProperty('--fill', (SOUND.film * 100) + '%');
+  mic.style.setProperty('--fill', (SOUND.mic / 1.5 * 100) + '%');
+  $('filmVolVal').textContent = faNum(Math.round(SOUND.film * 100)) + '٪';
+  $('micVolVal').textContent = faNum(Math.round(SOUND.mic * 100)) + '٪';
+}
+function persistSoundVolumes(){
+  try {
+    localStorage.setItem('jojoCinemaVolumes',
+      JSON.stringify({ film: SOUND.film, mic: SOUND.mic }));
+  } catch(e){}
+  if (ACCOUNT.token){
+    if (SOUND.saveTimer) clearTimeout(SOUND.saveTimer);
+    SOUND.saveTimer = setTimeout(() => {
+      accountApi('/account/prefs',
+        { filmVolume: SOUND.film, voiceVolume: SOUND.mic }).catch(() => {});
+    }, 800);
+  }
+}
+function setSoundVolumes(film, mic, persist){
+  if (film !== null && film !== undefined && isFinite(film))
+    SOUND.film = Math.min(1, Math.max(0, film));
+  if (mic !== null && mic !== undefined && isFinite(mic))
+    SOUND.mic = Math.min(1.5, Math.max(0, mic));
+  applyFilmVolume();
+  applyMicVolume();
+  renderSoundBox();
+  if (persist) persistSoundVolumes();
+}
+$('filmVol').addEventListener('input', e => {
+  setSoundVolumes(Number(e.target.value) / 100, null, true);
+});
+$('micVol').addEventListener('input', e => {
+  setSoundVolumes(null, Number(e.target.value) / 100, true);
+});
+renderSoundBox();
+applyFilmVolume();
 /* فراخوانی‌های قدیمی مش WebRTC؛ دیگر کاری لازم نیست */
 function syncVoiceMesh(){}
 function attachMicToMesh(){}
@@ -3148,10 +3896,32 @@ async function ensureMic(){
       audio: { echoCancellation:true, noiseSuppression:true }, video:false });
     S.localStream.getAudioTracks().forEach(t => t.enabled = false);
     S.micReady = true;
+    setupMicGain();
     return true;
   } catch(e){
     toast('دسترسی به میکروفون داده نشد؛ از تنظیمات مرورگر اجازه‌اش رو بده.', 6000);
     return false;
+  }
+}
+/* صدای میکروفون خودت از یه گین رد می‌شود تا اسلایدر میکروفون
+   بلندی ویس ارسالی را هم تنظیم کند. اگر مرورگر این مسیر را نداد،
+   ضبط با همان استریم خام ادامه پیدا می‌کند و ویس قطع نمی‌شود. */
+function setupMicGain(){
+  if (VOICE.micStream || !S.localStream) return;
+  try {
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return;
+    if (!VOICE.ctx) VOICE.ctx = new Ctor();
+    const source = VOICE.ctx.createMediaStreamSource(S.localStream);
+    VOICE.micGain = VOICE.ctx.createGain();
+    VOICE.micGain.gain.value = SOUND.mic;
+    const dest = VOICE.ctx.createMediaStreamDestination();
+    source.connect(VOICE.micGain);
+    VOICE.micGain.connect(dest);
+    VOICE.micStream = dest.stream;
+  } catch(e){
+    VOICE.micGain = null;
+    VOICE.micStream = null;
   }
 }
 function pickVoiceMime(){
@@ -3173,12 +3943,13 @@ function blobToBase64(blob){
 function startVoiceSegment(){
   if (!S.pttHolding || !S.localStream) return;
   let rec;
+  const recordStream = VOICE.micStream || S.localStream;
   try {
-    rec = new MediaRecorder(S.localStream, VOICE.mime
+    rec = new MediaRecorder(recordStream, VOICE.mime
       ? { mimeType: VOICE.mime, audioBitsPerSecond: 24000 }
       : { audioBitsPerSecond: 24000 });
   } catch(e){
-    try { rec = new MediaRecorder(S.localStream); }
+    try { rec = new MediaRecorder(recordStream); }
     catch(e2){ toast('ضبط صدا روی این مرورگر شروع نشد.', 5000); return; }
   }
   VOICE.recorder = rec;
@@ -3236,13 +4007,12 @@ function onVoiceSegment(msg){
   pumpVoiceQueue();
 }
 function duckMovie(on){
-  if (on && !VOICE.ducked && video.volume > 0.3){
-    VOICE.savedVol = video.volume;
+  if (on && !VOICE.ducked && SOUND.film > 0.3){
     VOICE.ducked = true;
-    video.volume = 0.25;
+    applyFilmVolume();
   } else if (!on && VOICE.ducked){
     VOICE.ducked = false;
-    video.volume = VOICE.savedVol;
+    applyFilmVolume();
   }
 }
 async function pumpVoiceQueue(){
@@ -3267,13 +4037,18 @@ async function playVoiceSegment(msg){
   if (Ctor){
     try {
       if (!VOICE.ctx) VOICE.ctx = new Ctor();
+      if (!VOICE.gain){
+        VOICE.gain = VOICE.ctx.createGain();
+        VOICE.gain.connect(VOICE.ctx.destination);
+      }
+      VOICE.gain.gain.value = SOUND.mic;
       if (VOICE.ctx.state === 'suspended') await VOICE.ctx.resume();
       const buf = await VOICE.ctx.decodeAudioData(
         bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
       await new Promise(resolve => {
         const src = VOICE.ctx.createBufferSource();
         src.buffer = buf;
-        src.connect(VOICE.ctx.destination);
+        src.connect(VOICE.gain || VOICE.ctx.destination);
         const timer = setTimeout(resolve, buf.duration * 1000 + 1500);
         src.onended = () => { clearTimeout(timer); resolve(); };
         src.start();
@@ -3286,6 +4061,7 @@ async function playVoiceSegment(msg){
   try {
     await new Promise(resolve => {
       const a = new Audio(url);
+      a.volume = Math.min(1, SOUND.mic);
       const timer = setTimeout(resolve, 4000);
       const done = () => { clearTimeout(timer); resolve(); };
       a.onended = done; a.onerror = done;
@@ -4738,7 +5514,10 @@ $('subEarlier').addEventListener('click', () => { SUB.offset = Math.max(-15, SUB
    برگرد توی همان اتاق؛ وگرنه صفحه اصلی نشان داده می‌شود. جای فیلم
    هم دوره‌ای توی نشانی تازه می‌شود تا برگشتن دقیق باشد. */
 setInterval(() => {
-  if (S.mode && !document.hidden) saveRoomState();
+  if (S.mode && !document.hidden){
+    saveRoomState();
+    maybeAutoSaveHistory(false);
+  }
 }, 10000);
 
 /* ---------- راهنمایی / درباره ---------- */
@@ -4773,6 +5552,7 @@ setInterval(() => {
   });
 })();
 
+restoreAccount();
 restoreSavedRoom();
 </script>
 </body>

@@ -8,6 +8,9 @@
 // هر اتاق یک Durable Object جدا دارد (بر اساس کد اتاق).
 // توکن هر عضو راز خودش است و هیچ‌وقت برای بقیه فرستاده نمی‌شود؛
 // اعضا با شناسه عمومی جداگانه‌ای که سرور می‌سازد معرفی می‌شوند.
+// صفحه شخصی اختیاری هم روی همین سرور است: نام کاربری و رمز
+// (هش‌شده)، تاریخچه اتاق‌ها و ایموجی واکنش سریع هر نفر؛ بدون
+// حساب هم فیلم دیدن مثل قبل کار می‌کند.
 // اگر کلید TURN کلادفلر (Realtime) در تنظیمات Worker گذاشته شود
 // (TURN_KEY_ID و TURN_API_TOKEN)، سرور برای اعضای اتاق اعتبارنامه
 // کوتاه‌مدت TURN صادر می‌کند تا صدا از NAT و VPN رد شود؛ بدون آن
@@ -51,6 +54,109 @@ function cleanState(v) {
     time: time,
     rate: isFinite(rate) && rate > 0.25 && rate < 4 ? rate : 1,
     ts: isFinite(ts) && ts > 0 ? ts : Date.now(),
+  };
+}
+
+
+// ============================================================
+// صفحه شخصی اختیاری: نام کاربری + رمز، تاریخچه اتاق‌ها و
+// ایموجی واکنش سریع هر نفر. هر حساب یک Durable Object جدا دارد
+// (همان کلاس Room با نام account:<username>؛ اتاق‌ها با کدشان
+// جدا می‌شوند و هیچ‌وقت با حساب قاطی نمی‌شوند).
+// رمز هیچ‌وقت خام ذخیره نمی‌شود: PBKDF2 با نمک تصادفی. توکن
+// ورود هم فقط هش‌شده روی سرور می‌ماند. تاریخچه فقط برای خود
+// صاحب حساب برگردانده می‌شود و با حذف، از سرور پاک می‌شود.
+// ============================================================
+const ACCOUNT_SESSION_MS = 180 * 24 * 60 * 60 * 1000; // ورود تا ۱۸۰ روز می‌ماند
+const ACCOUNT_MAX_HISTORY = 60;
+const ACCOUNT_MAX_SESSIONS = 6;
+const PBKDF2_ITERATIONS = 100000;
+
+function accountJson(obj, status) {
+  return new Response(JSON.stringify(obj), {
+    status: status || 200,
+    headers: {
+      'content-type': 'application/json; charset=utf-8',
+      'access-control-allow-origin': '*',
+      'cache-control': 'no-store',
+    },
+  });
+}
+function cleanUsername(v) {
+  const u = String(v || '').trim().toLowerCase();
+  return /^[\p{L}\p{N}._-]{3,24}$/u.test(u) ? u : null;
+}
+function bytesToB64url(bytes) {
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlToBytes(text) {
+  const b64 = String(text || '').replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(b64 + '='.repeat((4 - b64.length % 4) % 4));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function sha256B64url(text) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256', new TextEncoder().encode(String(text)));
+  return bytesToB64url(new Uint8Array(digest));
+}
+async function hashPassword(password, saltB64, iterations) {
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(String(password)),
+    'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256',
+      salt: b64urlToBytes(saltB64), iterations: iterations },
+    key, 256);
+  return bytesToB64url(new Uint8Array(bits));
+}
+function timingSafeEqual(a, b) {
+  const x = String(a || ''), y = String(b || '');
+  let diff = x.length ^ y.length;
+  const n = Math.max(x.length, y.length);
+  for (let i = 0; i < n; i++)
+    diff |= (x.charCodeAt(i % x.length) || 0) ^ (y.charCodeAt(i % y.length) || 0);
+  return diff === 0;
+}
+function cleanQuickEmoji(v) {
+  const e = String(v || '').trim().slice(0, 16);
+  return e && !/[<>&"']/.test(e) ? e : null;
+}
+function cleanHistoryEntry(v) {
+  if (!v || typeof v !== 'object') return null;
+  const id = String(v.id || '');
+  if (!/^[A-Za-z0-9-]{3,80}$/.test(id)) return null;
+  const videoUrl = cleanVideoUrl(v.videoUrl);
+  if (!videoUrl) return null;
+  const code = v.code == null ? null : String(v.code).toUpperCase();
+  if (code !== null && !/^[A-Z0-9]{4,8}$/.test(code)) return null;
+  const role = ['host', 'guest', 'solo'].includes(v.role) ? v.role : 'guest';
+  const time = Number(v.time), duration = Number(v.duration);
+  return {
+    id: id,
+    code: role === 'solo' ? null : code,
+    videoUrl: videoUrl,
+    title: String(v.title || 'فیلم').trim().slice(0, 120) || 'فیلم',
+    role: role,
+    roomToken: cleanToken(v.roomToken),
+    time: isFinite(time) ? Math.min(43200, Math.max(0, Math.round(time))) : 0,
+    duration: isFinite(duration)
+      ? Math.min(43200, Math.max(0, Math.round(duration))) : 0,
+    finished: !!v.finished,
+  };
+}
+function accountProfile(account) {
+  return {
+    ok: true,
+    username: account.username,
+    displayName: account.displayName,
+    quickEmoji: account.quickEmoji || '❤️',
+    filmVolume: isFinite(account.filmVolume) ? account.filmVolume : 1,
+    voiceVolume: isFinite(account.voiceVolume) ? account.voiceVolume : 1,
+    history: account.history || [],
   };
 }
 
@@ -141,6 +247,153 @@ export class Room {
     this.broadcast({ type: 'members', members: this.members() }, exceptWs);
   }
 
+  async account(request, url) {
+    let body = null;
+    try { body = await request.json(); } catch (e) { /* */ }
+    if (!body || typeof body !== 'object')
+      return accountJson({ ok:false, error:'درخواست نامعتبر بود.' }, 400);
+    const username = cleanUsername(body.username);
+    if (!username)
+      return accountJson({ ok:false,
+        error:'نام کاربری باید ۳ تا ۲۴ حرف باشه؛ حرف، عدد، نقطه، خط تیره و زیرخط قبوله.' }, 400);
+    const action = url.pathname.replace('/account/', '');
+    let account = (await this.ctx.storage.get('account')) || null;
+    const saveAccount = async () => {
+      await this.ctx.storage.put('account', account);
+    };
+    const newSession = async () => {
+      const raw = new Uint8Array(32);
+      crypto.getRandomValues(raw);
+      const token = bytesToB64url(raw);
+      account.sessions = (account.sessions || [])
+        .filter(s => s.expiresAt > Date.now())
+        .slice(-(ACCOUNT_MAX_SESSIONS - 1));
+      account.sessions.push({
+        tokenHash: await sha256B64url(token),
+        createdAt: Date.now(),
+        expiresAt: Date.now() + ACCOUNT_SESSION_MS,
+      });
+      return token;
+    };
+
+    if (action === 'register') {
+      const password = String(body.password || '');
+      if (password.length < 4 || password.length > 72)
+        return accountJson({ ok:false,
+          error:'رمز عبور باید بین ۴ تا ۷۲ حرف باشه.' }, 400);
+      if (account)
+        return accountJson({ ok:false,
+          error:'این نام کاربری قبلاً گرفته شده؛ اگه مال توئه با همون رمز وارد شو، وگرنه یه نام دیگه انتخاب کن.' }, 409);
+      const saltBytes = new Uint8Array(16);
+      crypto.getRandomValues(saltBytes);
+      const salt = bytesToB64url(saltBytes);
+      account = {
+        username: username,
+        displayName: cleanName(body.displayName || username),
+        salt: salt,
+        passHash: await hashPassword(password, salt, PBKDF2_ITERATIONS),
+        iterations: PBKDF2_ITERATIONS,
+        quickEmoji: cleanQuickEmoji(body.quickEmoji) || '❤️',
+        filmVolume: isFinite(Number(body.filmVolume))
+          ? Math.min(1, Math.max(0, Number(body.filmVolume))) : 1,
+        voiceVolume: isFinite(Number(body.voiceVolume))
+          ? Math.min(1.5, Math.max(0, Number(body.voiceVolume))) : 1,
+        history: [],
+        sessions: [],
+        failedLogins: 0,
+        lockedUntil: 0,
+        createdAt: Date.now(),
+      };
+      const token = await newSession();
+      await saveAccount();
+      return accountJson(Object.assign(accountProfile(account), { token: token }));
+    }
+
+    if (action === 'login') {
+      const password = String(body.password || '');
+      if (!account || password.length < 4 || password.length > 72)
+        return accountJson({ ok:false,
+          error:'نام کاربری یا رمز اشتباهه؛ دوباره چک کن.' }, 401);
+      if (account.lockedUntil && account.lockedUntil > Date.now())
+        return accountJson({ ok:false,
+          error:'چند بار رمز اشتباه زدی؛ چند دقیقه صبر کن و دوباره تلاش کن.' }, 429);
+      const candidate = await hashPassword(
+        password, account.salt, account.iterations || PBKDF2_ITERATIONS);
+      if (!timingSafeEqual(candidate, account.passHash)) {
+        account.failedLogins = (account.failedLogins || 0) + 1;
+        if (account.failedLogins >= 8) {
+          account.lockedUntil = Date.now() + 5 * 60 * 1000;
+          account.failedLogins = 0;
+        }
+        await saveAccount();
+        return accountJson({ ok:false,
+          error:'نام کاربری یا رمز اشتباهه؛ دوباره چک کن.' }, 401);
+      }
+      account.failedLogins = 0;
+      account.lockedUntil = 0;
+      const token = await newSession();
+      await saveAccount();
+      return accountJson(Object.assign(accountProfile(account), { token: token }));
+    }
+
+    /* از اینجا به بعد توکن ورود لازم است */
+    if (!account)
+      return accountJson({ ok:false, error:'این حساب پیدا نشد.' }, 404);
+    const tokenHash = body.token ? await sha256B64url(body.token) : '';
+    const session = (account.sessions || []).find(s =>
+      s.expiresAt > Date.now() && timingSafeEqual(s.tokenHash, tokenHash));
+    if (!session)
+      return accountJson({ ok:false,
+        error:'ورودت منقضی شده؛ دوباره وارد صفحه شخصیت شو.' }, 401);
+
+    if (action === 'me') return accountJson(accountProfile(account));
+
+    if (action === 'logout') {
+      account.sessions = (account.sessions || [])
+        .filter(s => !timingSafeEqual(s.tokenHash, tokenHash));
+      await saveAccount();
+      return accountJson({ ok:true });
+    }
+
+    if (action === 'prefs') {
+      const emoji = cleanQuickEmoji(body.quickEmoji);
+      if (emoji) account.quickEmoji = emoji;
+      if (isFinite(Number(body.filmVolume)))
+        account.filmVolume = Math.min(1, Math.max(0, Number(body.filmVolume)));
+      if (isFinite(Number(body.voiceVolume)))
+        account.voiceVolume = Math.min(1.5, Math.max(0, Number(body.voiceVolume)));
+      if (body.displayName) account.displayName = cleanName(body.displayName);
+      await saveAccount();
+      return accountJson(accountProfile(account));
+    }
+
+    if (action === 'history/save') {
+      const entry = cleanHistoryEntry(body.entry);
+      if (!entry)
+        return accountJson({ ok:false,
+          error:'این فیلم برای سیو شدن معتبر نبود.' }, 400);
+      account.history = account.history || [];
+      const existing = account.history.find(h => h.id === entry.id);
+      entry.createdAt = existing && existing.createdAt
+        ? existing.createdAt : Date.now();
+      entry.updatedAt = Date.now();
+      account.history = account.history.filter(h => h.id !== entry.id);
+      account.history.unshift(entry);
+      account.history = account.history.slice(0, ACCOUNT_MAX_HISTORY);
+      await saveAccount();
+      return accountJson(accountProfile(account));
+    }
+
+    if (action === 'history/delete') {
+      const id = String(body.id || '');
+      account.history = (account.history || []).filter(h => h.id !== id);
+      await saveAccount();
+      return accountJson(accountProfile(account));
+    }
+
+    return accountJson({ ok:false, error:'درخواست نامعتبر بود.' }, 404);
+  }
+
   async iceServers(request) {
     const json = (obj, status) => new Response(JSON.stringify(obj), {
       status: status || 200,
@@ -188,6 +441,7 @@ export class Room {
 
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/account/')) return this.account(request, url);
     if (url.pathname === '/ice-servers') return this.iceServers(request);
     const code = (url.searchParams.get('room') || '').toUpperCase();
     if (!/^[A-Z0-9]{4,8}$/.test(code)) {
@@ -483,13 +737,38 @@ export default {
     if (url.pathname === '/' || url.pathname === '/health') {
       return new Response(
         'jojo-cinema server is running. ' +
-        'Rooms connect over WebSocket at /ws?room=CODE',
+        'Rooms connect over WebSocket at /ws?room=CODE; optional personal pages at /account/*',
         {
           headers: {
             'content-type': 'text/plain; charset=utf-8',
             'access-control-allow-origin': '*',
           },
         });
+    }
+    if (url.pathname.startsWith('/account/')) {
+      if (request.method === 'OPTIONS') {
+        return new Response(null, {
+          status: 204,
+          headers: {
+            'access-control-allow-origin': '*',
+            'access-control-allow-methods': 'POST, OPTIONS',
+            'access-control-allow-headers': 'content-type',
+          },
+        });
+      }
+      if (request.method !== 'POST' || !env.ROOMS) {
+        return accountJson({ ok:false, error:'درخواست نامعتبر بود.' }, 400);
+      }
+      let body = null;
+      try { body = await request.clone().json(); } catch (e) { /* */ }
+      const username = cleanUsername(body && body.username);
+      if (!username) {
+        return accountJson({ ok:false,
+          error:'نام کاربری باید ۳ تا ۲۴ حرف باشه؛ حرف، عدد، نقطه، خط تیره و زیرخط قبوله.' }, 400);
+      }
+      /* هر حساب Durable Object خودش را دارد؛ نامش با کد اتاق قاطی نمی‌شود */
+      const id = env.ROOMS.idFromName('account:' + username);
+      return env.ROOMS.get(id).fetch(request);
     }
     if (url.pathname === '/ice-servers') {
       if (request.method === 'OPTIONS') {
