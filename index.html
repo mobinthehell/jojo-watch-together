@@ -63,9 +63,16 @@
   .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
   .btn.small{min-height:44px;padding:9px 16px;font-size:13.5px;border-radius:12px}
   .btn:disabled{opacity:.5;cursor:wait}
-  .solo-row{text-align:center;margin-top:18px;color:var(--muted);font-size:14px}
+  .solo-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+    gap:4px 8px;margin-top:18px;color:var(--muted);font-size:14px}
   .link-btn{background:none;border:0;color:var(--amber2);font-size:14px;font-weight:700;
     padding:8px 6px;min-height:40px;text-decoration:underline;text-underline-offset:4px}
+  /* ورود تست: کنار تماشای تنهایی؛ بدون لینک فیلم مستقیم توی اتاق */
+  .test-btn{background:var(--panel);border:1px dashed rgba(232,180,74,.55);
+    color:var(--amber2);font-size:14px;font-weight:800;border-radius:999px;
+    padding:8px 16px;min-height:40px;transition:border-color .15s,background .15s}
+  .test-btn:hover{border-color:var(--amber);background:var(--panel2)}
+  .test-btn:active{transform:scale(.98)}
   .err{color:var(--red);font-size:13.5px;margin-top:10px;line-height:1.8}
   .err:empty{display:none}
 
@@ -99,10 +106,16 @@
   .btn.danger.armed{background:var(--red);color:#fff;border-color:var(--red)}
   .account-form{display:flex;flex-direction:column;gap:12px;margin-top:6px}
   .account-form .btn{flex:1 1 130px}
-  #saveFilmBtn{min-height:38px;padding:7px 15px;font-size:13px;border-radius:999px}
+  #saveFilmBtn{min-height:38px;padding:7px 15px;font-size:13px;border-radius:999px;
+    white-space:nowrap;flex:none}
+  #saveFilmBtn.saved{color:var(--amber2);border-color:rgba(232,180,74,.55)}
 
   /* ---------- Help / About ---------- */
   .info-row{display:flex;justify-content:center;gap:9px;margin-top:16px;flex-wrap:wrap}
+  /* راهنمایی و درباره پایین صفحه‌اند تا هدر شلوغ نشود */
+  .info-row.foot{flex-wrap:nowrap;margin-top:26px;padding-top:18px;
+    border-top:1px solid var(--line)}
+  .info-row.foot .info-btn{justify-content:center;white-space:nowrap}
   .info-btn{display:inline-flex;align-items:center;gap:7px;background:var(--panel);
     border:1px solid var(--line);color:var(--text);border-radius:999px;
     padding:9px 18px;font-size:14px;font-weight:700;min-height:42px;
@@ -193,7 +206,8 @@
   .room-head .title{font-weight:900;font-size:19px;white-space:nowrap}
   .room-head .title span{color:var(--amber)}
   .room-head .info-btn{min-height:38px;padding:7px 15px;font-size:13px;background:var(--panel)}
-  #leaveBtn{min-height:38px;padding:7px 15px;font-size:13px;border-radius:999px;color:#e8a49f}
+  #leaveBtn{min-height:38px;padding:7px 15px;font-size:13px;border-radius:999px;color:#e8a49f;
+    white-space:nowrap;flex:none}
   .chip{display:inline-flex;align-items:center;gap:9px;background:var(--panel);
     border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 15px;
     font-size:13px;min-height:42px}
@@ -232,7 +246,7 @@
   @media(max-width:640px){
     #room{padding:12px 12px 36px}
     .room-head{gap:9px 6px;margin-bottom:12px}
-    .room-head .title{font-size:17px;margin-inline-end:auto}
+    .room-head .title{font-size:17px;margin-inline-end:auto;flex:none}
     .room-head .info-btn,#leaveBtn,#saveFilmBtn{min-height:34px;padding:5px 12px;font-size:12.5px}
     .head-spacer{display:none}
     .chip{flex:1 1 100%;order:5;border-radius:16px;padding:7px;min-height:52px;gap:7px;flex-wrap:wrap}
@@ -257,6 +271,10 @@
     .net-pill[data-level="1"] b,.net-pill[data-level="2"] b{color:var(--amber2)}
     .net-pill[data-level="3"] b,.net-pill[data-level="4"] b{color:var(--green)}
   }
+  @media(max-width:380px){
+    .room-head .title{font-size:15.5px}
+    #leaveBtn,#saveFilmBtn{padding:5px 10px;font-size:12px}
+  }
   .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:15px;align-items:start;
     grid-template-areas:"main side" "sub side"}
   .player-col{grid-area:main;min-width:0}
@@ -272,6 +290,15 @@
     overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.45)}
   .video-wrap{position:relative;background:#000;aspect-ratio:16/9;cursor:pointer}
   video{width:100%;height:100%;display:block;background:#000}
+  /* جای خالی ویدیو در حالت تست؛ لمس از روش رد می‌شود تا ضربه،
+     دوبار ضربه و قفل تنظیمات مثل اتاق واقعی تست شوند */
+  .test-placeholder{position:absolute;inset:0;z-index:2;pointer-events:none;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;text-align:center;padding:10px 64px 60px;
+    background:radial-gradient(ellipse 70% 60% at 50% 42%,rgba(232,180,74,.14),rgba(0,0,0,0) 70%)}
+  .test-placeholder .tp-emoji{font-size:30px;line-height:1.1}
+  .test-placeholder .tp-title{font-size:17px;font-weight:900;color:var(--amber2)}
+  .test-placeholder .tp-note{font-size:12.5px;color:var(--muted);line-height:1.8;max-width:420px}
   .sub-overlay{position:absolute;left:0;right:0;bottom:9%;text-align:center;pointer-events:none;
     padding:0 4% 0 72px;z-index:5;transition:bottom .25s ease}
   .sub-overlay span{display:inline-block;background:rgba(0,0,0,.62);color:var(--sub-color);
@@ -293,9 +320,10 @@
     transition:opacity .25s ease,transform .25s ease}
   .video-wrap.controls-visible .controls{opacity:1;transform:none;pointer-events:auto}
   .video-wrap.controls-visible .sub-overlay{bottom:108px}
-  /* دکمه‌های چت و ویس چسبیده به کنارِ خود ویدیو (لبه چپ، وسط ارتفاع):
-     همیشه روی فیلم می‌مونن، با اسکرول روی چت و بقیه صفحه نمی‌افتن و
-     توی تمام‌صفحه هم سر جاشونن. میکروفون بالا، چت پایینش. */
+  /* دکمه‌های چت و ویس: افقی که باشه چسبیده به کنارِ خود ویدیو
+     (لبه چپ، وسط ارتفاع) و توی تمام‌صفحه هم سر جاشونن؛ عمودی که
+     باشه شناور میان لبه چپ خود صفحه (قانون orientation پایین‌تر).
+     میکروفون بالا، چت پایینش. */
   .float-actions{position:absolute;z-index:12;left:10px;
     top:min(50%,calc(100% - 128px));
     transform:translateY(-50%);
@@ -434,6 +462,15 @@
     .emoji-tray .tray-emojis button{width:34px;height:36px;font-size:20px}
     .tray-head{padding-bottom:5px;font-size:12px}
     .emoji-tray .tray-head button{height:30px;padding:0 10px}
+  }
+  /* صفحه عمودی: دکمه‌های چت و ویس از روی ویدیو میان بیرون و شناور
+     می‌مونن کنار صفحه، سمت چپ و وسط ارتفاع؛ با اسکرول پایین هم
+     سر جاشونن تا همیشه دم دست باشن. زیر چت‌باکس شناور (z 70) و
+     بالای بقیه صفحه‌ان؛ چت از راست باز می‌شه و روشون نمی‌افته. */
+  @media(orientation:portrait){
+    .float-actions{position:fixed;z-index:66;
+      left:calc(10px + env(safe-area-inset-left,0px));
+      top:50%;transform:translateY(-50%)}
   }
   @media(prefers-reduced-motion:reduce){
     .controls,.mic-btn,.sub-overlay,.emoji-tray,.lag-prompt,.float-chat{transition:none;animation:none}
@@ -795,17 +832,6 @@
     <h1>سینمای <span>چندنفره</span></h1>
   </div>
 
-  <div class="info-row">
-    <button class="info-btn" data-info-open="help">
-      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2v2zm2.07-7.75-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41a2 2 0 1 0-4 0H8a4 4 0 1 1 8 0c0 .88-.36 1.68-.93 2.25z"/></svg>
-      راهنمایی
-    </button>
-    <button class="info-btn" data-info-open="about">
-      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
-      درباره
-    </button>
-  </div>
-
   <div class="name-row">
     <label class="f-label" for="myName">اسمت چیه؟</label>
     <input class="field" id="myName" type="text" placeholder="اسمت رو بنویس" autocomplete="name" maxlength="24" aria-required="true">
@@ -832,6 +858,7 @@
 
   <div class="solo-row">
     <button class="link-btn" id="soloBtn">تماشای تنهایی با همون لینک</button>
+    <button class="test-btn" id="testBtn" title="ورود تست بدون ویدیو؛ بدون لینک فیلم، فقط برای دیدن و تست کردن اتاق">🧪 تست بدون ویدیو</button>
   </div>
 
   <section class="card account-card" id="accountCard" aria-label="صفحه شخصی">
@@ -843,19 +870,30 @@
       </div>
     </div>
     <div id="accountGuest">
-      <p class="account-note">اگه دوست داری، یه نام کاربری و رمز برای خودت بذار تا صفحه شخصی خودت رو داشته باشی؛ اتاق‌ها و فیلم‌های ناتمومت اونجا سیو می‌شن و بعداً از همون‌جا ادامه‌شون می‌دی. بدون حساب هم مثل قبل می‌تونی فیلم ببینی.</p>
+      <p class="account-note">اگه دوست داری، یه نام کاربری و رمز برای خودت بذار تا صفحه شخصی خودت رو داشته باشی؛ فقط فیلمی که خودت دکمه «سیو فیلم» رو براش بزنی اونجا می‌مونه و بعداً از همون‌جا ادامه‌ش می‌دی؛ هیچ فیلمی خودکار سیو نمی‌شه. بدون حساب هم مثل قبل می‌تونی فیلم ببینی.</p>
       <div class="account-actions">
         <button class="btn" id="accountOpenBtn">ورود / ساختن حساب</button>
       </div>
     </div>
     <div id="accountPanel" class="hidden">
       <p class="account-hello">سلام <span id="accountHelloName"></span> 🍿</p>
-      <p class="account-note">اتاق‌هایی که می‌سازی یا توشون فیلم می‌بینی، خودکار اینجا سیو می‌شن؛ فیلم ناتموم رو از همون‌جایی که مونده ادامه بده، یا اگه دیگه نمی‌خوایش حذفش کن.</p>
+      <p class="account-note">فقط فیلم‌هایی اینجا میان که خودت توی اتاق دکمه «سیو فیلم» رو براشون زده باشی؛ تا وقتی سیو نکردی، هیچ فیلمی خودکار وارد این فهرست نمی‌شه. فیلم سیوشده رو از همون‌جایی که مونده ادامه بده، یا اگه دیگه نمی‌خوایش حذفش کن.</p>
       <h3 class="history-title">تاریخچه اتاق‌ها</h3>
       <div class="history-list" id="historyList"></div>
-      <p class="history-empty hidden" id="historyEmpty">هنوز فیلمی سیو نکردی؛ یه اتاق بساز یا توی یه اتاق فیلم ببین تا اینجا بیاد.</p>
+      <p class="history-empty hidden" id="historyEmpty">هنوز فیلمی سیو نکردی؛ توی اتاق دکمه «سیو فیلم» رو بزن تا فیلمت اینجا بیاد.</p>
     </div>
   </section>
+
+  <div class="info-row foot">
+    <button class="info-btn" data-info-open="help">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2v2zm2.07-7.75-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41a2 2 0 1 0-4 0H8a4 4 0 1 1 8 0c0 .88-.36 1.68-.93 2.25z"/></svg>
+      راهنمایی
+    </button>
+    <button class="info-btn" data-info-open="about">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+      درباره
+    </button>
+  </div>
 </main>
 
 <!-- ================= پنل مدیریت =================
@@ -934,7 +972,7 @@
       </button>
     </div>
     <div class="info-body">
-      <p>نام کاربری و رمزت رو بذار؛ اگه حساب نداری با «ساختن حساب» بسازش. این کار اختیاریه و بدون حساب هم می‌تونی فیلم ببینی، ولی سیو شدن اتاق‌ها و ادامه فیلم ناتموم روی صفحه شخصی خودت می‌مونه.</p>
+      <p>نام کاربری و رمزت رو بذار؛ اگه حساب نداری با «ساختن حساب» بسازش. این کار اختیاریه و بدون حساب هم می‌تونی فیلم ببینی، ولی فیلمی که با دکمه «سیو فیلم» ذخیره کنی روی صفحه شخصی خودت می‌مونه تا بعداً ادامه‌ش بدی؛ بدون زدن دکمه سیو، هیچ فیلمی وارد فهرستت نمی‌شه.</p>
       <form class="account-form" id="accountForm" autocomplete="on">
         <div>
           <label class="f-label" for="accountUsername">نام کاربری</label>
@@ -983,8 +1021,6 @@
     </div>
     </div>
     <div class="head-spacer"></div>
-    <button class="info-btn" data-info-open="help">راهنمایی</button>
-    <button class="info-btn" data-info-open="about">درباره</button>
     <button class="btn ghost small" id="saveFilmBtn" title="این فیلم رو روی صفحه شخصیت سیو کن تا بعداً ادامه‌ش بدی">💾 سیو فیلم</button>
     <button class="btn ghost small" id="leaveBtn">خروج</button>
   </div>
@@ -994,6 +1030,11 @@
       <div class="stage">
         <div class="video-wrap controls-visible" id="videoWrap">
           <video id="video" playsinline preload="auto"></video>
+          <div class="test-placeholder hidden" id="testPlaceholder" aria-hidden="true">
+            <span class="tp-emoji">🍿</span>
+            <span class="tp-title">اتاق تست</span>
+            <span class="tp-note">بدون ویدیو و بدون اتصال به بقیه؛ فقط برای تست اتاق.</span>
+          </div>
           <div class="sub-overlay hidden" id="subOverlay"><span id="subText"></span></div>
           <div class="reactions-layer" id="reactionsLayer"></div>
           <div class="emoji-tray" id="emojiTray" aria-label="انتخاب ایموجی">
@@ -1158,6 +1199,11 @@
             <button class="btn small" id="floatChatSend">بفرست</button>
           </div>
         </section>
+
+  <div class="info-row foot">
+    <button class="info-btn" data-info-open="help">راهنمایی</button>
+    <button class="info-btn" data-info-open="about">درباره</button>
+  </div>
 </main>
 
 <div class="info-overlay hidden" id="infoOverlay">
@@ -1178,18 +1224,18 @@
         <li>بقیه با کد یا لینک دعوت میان تو اتاق؛ لازم نیست لینک فیلم رو داشته باشن.</li>
       </ol>
       <p>⏳ موقع ورود به اتاق <b>۶۰ ثانیه</b> صبر کن تا همه‌چیز آماده بشه و وسط فیلم باگ نخوریم. دکمه قرمز لغو رو نزن!</p>
-      <p>تنهایی می‌خوای ببینی؟ لینک فیلم رو بذار و <b>«تماشای تنهایی»</b> رو بزن.</p>
-      <p>👤 <b>صفحه شخصی</b> اختیاریه: اگه نام کاربری و رمز بذاری، اتاق‌هات و جای فیلم‌های ناتمومت روی صفحه خودت سیو می‌شن و از «تاریخچه اتاق‌ها» می‌تونی ادامه‌شون بدی یا حذفشون کنی.</p>
+      <p>تنهایی می‌خوای ببینی؟ لینک فیلم رو بذار و <b>«تماشای تنهایی»</b> رو بزن. فقط می‌خوای اتاق رو ببینی و تستش کنی؟ <b>«تست بدون ویدیو»</b> کنار همون دکمه‌ست؛ بدون لینک فیلم مستقیم می‌ری تو اتاق.</p>
+      <p>👤 <b>صفحه شخصی</b> اختیاریه: اگه نام کاربری و رمز بذاری، فیلمی که خودت با دکمه «سیو فیلم» ذخیره کنی روی صفحه خودت می‌مونه و از «تاریخچه اتاق‌ها» می‌تونی ادامه‌ش بدی یا حذفش کنی؛ هیچ فیلمی بدون زدن دکمه سیو خودکار وارد فهرستت نمی‌شه.</p>
 
       <h3>تو اتاق</h3>
       <ul>
         <li>🎬 پلی، استپ و جلو و عقب کردن فیلم برای <b>همه</b> اعمال می‌شه.</li>
-        <li>💬 دکمه‌های چت و ویس همیشه کنار خود ویدیوان (لبه چپ فیلم)؛ چت از سمت راست با بلار باز می‌شه و فیلم پشتش معلومه. پیام جدید هم شناور روی صفحه میاد و خودش می‌ره. ایموجی هم روی پلیره.</li>
-        <li>🎤 برای حرف زدن، دکمه میکروفون کنار ویدیو (بالای دکمه چت) رو <b>نگه دار</b>.</li>
+        <li>💬 دکمه‌های چت و ویس سمت چپن: صفحه عمودی باشه شناور کنار صفحه می‌مونن و با اسکرول هم سر جاشونن، افقی باشه کنار خود ویدیوان. چت از سمت راست با بلار باز می‌شه و فیلم پشتش معلومه. پیام جدید هم شناور روی صفحه میاد و خودش می‌ره. ایموجی هم روی پلیره.</li>
+        <li>🎤 برای حرف زدن، دکمه میکروفون (بالای دکمه چت) رو <b>نگه دار</b>.</li>
         <li>🎚️ زیر پلیر یه باکس صداست: صدای <b>فیلم</b> و صدای <b>میکروفون و ویس</b> رو جدا برای خودت کم و زیاد کن.</li>
         <li>🔒 دکمه قفل توی تنظیمات پلیره؛ روشنش کنی تنظیمات با یک لمس بالا نمیاد. برای باز کردن قفل، <b>سه بار</b> روی فیلم بزن.</li>
         <li>💥 <b>دوبار</b> روی فیلم بزنی، واکنش سریع خودت فرستاده می‌شه. از بخش ایموجی‌ها، دکمه «واکنش سریع من» رو بزن و یه ایموجی انتخاب کن تا واکنش سریع تو بشه.</li>
-        <li>💾 فیلم تموم نشد؟ دکمه «سیو فیلم» بالای اتاق رو بزن تا روی صفحه شخصیت بمونه و بعداً از همون‌جا ادامه‌ش بدی.</li>
+        <li>💾 فیلم تموم نشد؟ دکمه «سیو فیلم» بالای اتاق رو بزن تا روی صفحه شخصیت بمونه و بعداً از همون‌جا ادامه‌ش بدی. تا وقتی این دکمه رو نزنی، فیلم خودکار توی فهرست ذخیره‌ت نمیاد.</li>
         <li>اگه از بقیه عقب افتادی، روی پیام روی پلیر بزن <b>«آره، ببر جلو»</b>.</li>
       </ul>
 
@@ -1225,7 +1271,7 @@
       </ul>
 
       <h3>فیلم کجا پخش می‌شه؟</h3>
-      <p>فیلم هیچ‌جا آپلود نمی‌شه و روی این سایت ذخیره نمی‌شه؛ مستقیم از همون لینکی که دادی روی دستگاه هرکس پخش می‌شه. سرور اتاق همگام‌سازی پخش، چت، ایموجی و تکه‌های صدای ویس رو بین اعضا رد و بدل می‌کنه و چت و ویس رو ذخیره نمی‌کنه. فقط اگه خودت صفحه شخصی بسازی، نام کاربری، رمزِ هش‌شده و تاریخچه اتاق‌هات (کد اتاق، لینک فیلم و جایی که موندی) روی سرور می‌مونه تا بتونی بعداً ادامه‌شون بدی؛ هر وقت خواستی از تاریخچه حذفشون کن.</p>
+      <p>فیلم هیچ‌جا آپلود نمی‌شه و روی این سایت ذخیره نمی‌شه؛ مستقیم از همون لینکی که دادی روی دستگاه هرکس پخش می‌شه. سرور اتاق همگام‌سازی پخش، چت، ایموجی و تکه‌های صدای ویس رو بین اعضا رد و بدل می‌کنه و چت و ویس رو ذخیره نمی‌کنه. فقط اگه خودت صفحه شخصی بسازی، نام کاربری، رمزِ هش‌شده و فقط فیلم‌هایی که خودت با دکمه «سیو فیلم» ذخیره کنی (کد اتاق، لینک فیلم و جایی که موندی) روی سرور می‌مونه تا بتونی بعداً ادامه‌شون بدی؛ هر وقت خواستی از تاریخچه حذفشون کن.</p>
       <p>برای همین، کیفیت و سرعت لود فیلم به لینک فیلم و اینترنت هرکس بستگی داره؛ یه لینک مستقیم و سریع، بهترین تجربه رو می‌ده.</p>
     </div>
   </div>
@@ -1258,6 +1304,7 @@ const video = $('video');
 const MAX_MEMBERS = 12;
 const S = {
   mode: null,            // 'host' | 'guest' | 'solo'
+  testMode: false,       // ورود تست بدون ویدیو؛ محلی و بدون سرور
   myName: 'مهمان', nameConfirmed: false, // تا اسم نزده، ورود ممنوع
   myId: null,            // شناسه ثابت من توی اتاق (برای برگشتن به همون اتاق)
   hostName: null, hostId: null, // شناسه عمومی سازنده (از سرور)
@@ -1338,7 +1385,8 @@ function renderNetPills(){
   const fresh = NET.rttMs !== null && Date.now() - NET.rttAt < 15000;
   if (S.mode === 'solo' || !S.wsOpen || !fresh){
     sig.dataset.level = '0';
-    $('signalVal').textContent = S.mode === 'solo' ? 'تنهایی' : '—';
+    $('signalVal').textContent = S.mode === 'solo'
+      ? (S.testMode ? 'تست' : 'تنهایی') : '—';
   } else {
     const r = NET.rttMs;
     sig.dataset.level = r <= 90 ? '4' : r <= 180 ? '3' : r <= 350 ? '2' : '1';
@@ -1679,12 +1727,37 @@ $('soloBtn').addEventListener('click', () => {
 });
 function startSolo(url, restore){
   if (!S.nameConfirmed){ showNamePrompt('اول اسمت رو بنویس؛ بدون اسم نمی‌تونی بیای تو.', true); return; }
-  S.mode = 'solo'; S.videoUrl = url;
+  S.mode = 'solo'; S.testMode = false; S.videoUrl = url;
+  if (!S.myPubId) S.myPubId = S.myId;
+  $('testPlaceholder').classList.add('hidden');
   enterRoom();
   setStatus('', 'حالت تنهایی — بدون اتاق');
   loadVideo(url);
   saveRoomState();
   sysMsg(restore ? 'برگشتی به همون فیلم.' : 'حالت تنهایی.');
+}
+/* ورود تست بدون ویدیو: کنار «تماشای تنهایی» توی صفحه اصلی است تا
+   بدون لینک فیلم و بدون صبر ۶۰ ثانیه‌ای، خود اتاق دیده و دکمه‌ها،
+   چت، ایموجی و قفل تنظیمات تست شوند. کاملاً محلی است: به سرور و
+   بقیه وصل نمی‌شود، کد اتاق ندارد و چیزی ذخیره نمی‌شود. اسم همچنان
+   لازم است؛ هیچ‌کس بدون اسم وارد نمی‌شود. */
+$('testBtn').addEventListener('click', () => {
+  if (!requireName()) return;
+  pendingEntry = null;
+  stripInviteParam();
+  S.myId = makeToken();
+  startTestRoom();
+});
+function startTestRoom(){
+  if (!S.nameConfirmed){ showNamePrompt('اول اسمت رو بنویس؛ بدون اسم نمی‌تونی بیای تو.', true); return; }
+  S.mode = 'solo'; S.testMode = true;
+  S.videoUrl = null; S.roomCode = null; S.members = [];
+  if (!S.myPubId) S.myPubId = S.myId;
+  enterRoom();
+  $('codeChip').classList.add('hidden');
+  $('testPlaceholder').classList.remove('hidden');
+  setStatus('', 'حالت تست — بدون ویدیو');
+  sysMsg('اتاق تست بدون ویدیو؛ به سرور و بقیه وصل نیستی و چیزی سیو نمی‌شه. چت، ایموجی، قفل و بقیه دکمه‌ها رو همین‌جا تست کن.');
 }
 $('leaveBtn').addEventListener('click', () => {
   maybeAutoSaveHistory(true, true);
@@ -1700,7 +1773,9 @@ function enterRoom(){
   $('lobby').classList.add('hidden');
   $('room').classList.remove('hidden');
   S.myStateText = S.mode === 'host' ? 'سازنده اتاق' :
-    (S.mode === 'guest' ? 'مهمان اتاق' : 'تنهایی');
+    (S.mode === 'guest' ? 'مهمان اتاق' :
+     S.testMode ? 'حالت تست' : 'تنهایی');
+  updateSaveFilmBtn();
   renderPeople();
   window.scrollTo(0,0);
 }
@@ -1781,7 +1856,11 @@ function setMemberPlaying(id, playing){
   if (m && m.playing !== playing){ m.playing = playing; renderPeople(); }
 }
 function updateConnStatus(){
-  if (S.mode === 'solo'){ setStatus('', 'حالت تنهایی — بدون اتاق'); return; }
+  if (S.mode === 'solo'){
+    setStatus('', S.testMode ? 'حالت تست — بدون ویدیو'
+                             : 'حالت تنهایی — بدون اتاق');
+    return;
+  }
   if (!serverConfigured()){
     setStatus('wait', 'سرور اتاق در دسترس نیست؛ اینترنت رو چک کن');
     return;
@@ -1807,7 +1886,8 @@ function updateConnStatus(){
    دوباره لود شدن صفحه بعد از رفتن و برگشتن از مرورگر، همان اتاق
    با همان کد و همان جای فیلم برمی‌گردد. خروج از اتاق پاکش می‌کند. */
 function saveRoomState(){
-  if (!S.mode || S.leaving) return;
+  /* حالت تست چیزی برای برگشتن ندارد؛ نشانی صفحه دست نمی‌خورد */
+  if (!S.mode || S.leaving || S.testMode) return;
   try {
     const p = new URLSearchParams();
     p.set('m', S.mode === 'host' ? 'h' : S.mode === 'guest' ? 'g' : 's');
@@ -2500,6 +2580,7 @@ function onData(msg){
         S.videoUrl = msg.videoUrl;
         loadVideo(msg.videoUrl);
         saveRoomState();
+        updateSaveFilmBtn(); /* فیلم تازه تا دکمه سیو زده نشود سیو نمی‌شود */
         sysMsg('سازنده اتاق فیلم رو عوض کرد.');
       }
       break;
@@ -3206,6 +3287,7 @@ $('playerControls').addEventListener('pointerdown', () => showControls());
 $('playerControls').addEventListener('focusin', clearControlsTimer);
 $('playerControls').addEventListener('focusout', () => showControls());
 function togglePlay(){
+  if (S.testMode){ toast('حالت تسته و ویدیویی نیست؛ بقیه دکمه‌ها رو تست کن.'); return; }
   if (video.paused) video.play().catch(() => toast('پخش شروع نشد؛ یه بار دیگه بزن.'));
   else video.pause();
 }
@@ -3275,7 +3357,9 @@ function sendChat(inputId){
   $('chatInput').value = '';
   $('floatChatInput').value = '';
   addMsg(text, true);
-  if (S.mode === 'solo') sysMsg('حالت تنهایی؛ کسی نیست پیامت رو ببینه.');
+  if (S.mode === 'solo') sysMsg(S.testMode
+    ? 'حالت تسته؛ پیامت فقط روی همین گوشی دیده می‌شه.'
+    : 'حالت تنهایی؛ کسی نیست پیامت رو ببینه.');
   else {
     send({ type:'chat', text:text });
     if (!S.wsOpen || !S.welcomed)
@@ -3372,9 +3456,11 @@ function floatChatNotif(text, from){
 
 /* ---------------- صفحه شخصی، تاریخچه و واکنش سریع ----------------
    صفحه شخصی اختیاری است: هرکس اگر دوست داشت با نام کاربری و رمز
-   وارد می‌شود و اتاق‌هایش روی سرور اتاق (cinema.moein89.ir) روی
-   صفحه خودش سیو می‌شوند تا فیلم ناتموم را بعداً ادامه بدهد یا از
-   تاریخچه حذفش کند. بدون حساب، همه‌چیز مثل قبل کار می‌کند.
+   وارد می‌شود و فقط فیلمی که خودش دکمه «سیو فیلم» را برایش زده
+   روی سرور اتاق (cinema.moein89.ir) روی صفحه خودش می‌ماند تا فیلم
+   ناتموم را بعداً ادامه بدهد یا از تاریخچه حذفش کند. هیچ فیلمی
+   خودکار وارد فهرست ذخیره نمی‌شود؛ فقط جای فیلمی که قبلاً سیو
+   شده خودکار تازه می‌شود. بدون حساب، همه‌چیز مثل قبل کار می‌کند.
    روی خود گوشی فقط توکن ورود و ایموجی واکنش سریع نگه داشته می‌شود
    تا هر بار لازم نباشد رمز بزنی؛ خود تاریخچه روی سرور است و از
    هر دستگاهی با همان نام کاربری و رمز برمی‌گردد. */
@@ -3382,6 +3468,7 @@ const ACCOUNT = {
   username: null, token: null, displayName: null,
   history: [], busy: false,
   suppressed: new Set(), /* حذف‌شده‌های همین نشست؛ خودکار برنمی‌گردند */
+  savedIds: new Set(), /* فیلم‌هایی که خود کاربر دکمه سیو را برایشان زده */
   lastAutoSaveAt: 0, lastAutoSaveKey: '',
   pendingSaveAfterLogin: false,
 };
@@ -3507,7 +3594,7 @@ function applyAccount(data){
 function clearAccount(){
   ACCOUNT.username = null; ACCOUNT.token = null;
   ACCOUNT.displayName = null; ACCOUNT.history = [];
-  ACCOUNT.suppressed.clear();
+  ACCOUNT.suppressed.clear(); ACCOUNT.savedIds.clear();
   persistAccountSession();
   renderAccount();
 }
@@ -3525,12 +3612,29 @@ function historyEntryId(code, url){
   for (let i = 0; i < raw.length; i++) h = ((h << 5) + h + raw.charCodeAt(i)) >>> 0;
   return 'h-' + h.toString(36) + '-' + raw.length.toString(36);
 }
+function isSavedEntry(id){
+  return !!id && (ACCOUNT.savedIds.has(id) ||
+    ACCOUNT.history.some(h => h.id === id));
+}
+function updateSaveFilmBtn(){
+  const btn = $('saveFilmBtn');
+  if (!btn) return;
+  const entry = currentHistoryEntry();
+  const saved = !!ACCOUNT.token && !!entry && isSavedEntry(entry.id) &&
+    !ACCOUNT.suppressed.has(entry.id);
+  btn.textContent = saved ? '✓ سیو شده' : '💾 سیو فیلم';
+  btn.classList.toggle('saved', saved);
+  btn.title = saved
+    ? 'این فیلم توی فهرست ذخیره‌ته و جاش خودکار تازه می‌شه'
+    : 'این فیلم رو روی صفحه شخصیت سیو کن تا بعداً ادامه‌ش بدی؛ تا وقتی این دکمه رو نزنی، فیلم وارد فهرست ذخیره نمی‌شه';
+}
 function renderAccount(){
   const loggedIn = !!ACCOUNT.token;
   $('accountGuest').classList.toggle('hidden', loggedIn);
   $('accountPanel').classList.toggle('hidden', !loggedIn);
   $('accountLogoutBtn').classList.toggle('hidden', !loggedIn);
   $('accountRefreshBtn').classList.toggle('hidden', !loggedIn);
+  updateSaveFilmBtn();
   if (!loggedIn) return;
   $('accountHelloName').textContent =
     ACCOUNT.displayName || ACCOUNT.username || '';
@@ -3605,6 +3709,7 @@ function historyItemEl(entry){
     if (armTimer) clearTimeout(armTimer);
     deleteBtn.disabled = true;
     ACCOUNT.suppressed.add(entry.id);
+    ACCOUNT.savedIds.delete(entry.id);
     ACCOUNT.history = ACCOUNT.history.filter(h => h.id !== entry.id);
     renderAccount();
     try {
@@ -3632,6 +3737,7 @@ function resumeHistory(entry){
     $('myName').value = ACCOUNT.displayName;
   if (!requireName()) return;
   ACCOUNT.suppressed.delete(entry.id);
+  ACCOUNT.savedIds.add(entry.id);
   S.myId = /^[A-Za-z0-9-]{6,40}$/.test(entry.roomToken || '')
     ? entry.roomToken : makeToken();
   S.pendingRestore = { time: entry.finished ? 0 : (entry.time || 0),
@@ -3690,8 +3796,10 @@ async function saveHistoryExplicit(){
   ACCOUNT.suppressed.delete(entry.id);
   try {
     const data = await accountApi('/account/history/save', { entry: entry });
+    ACCOUNT.savedIds.add(entry.id);
     if (Array.isArray(data.history)) ACCOUNT.history = data.history;
     renderAccount();
+    updateSaveFilmBtn();
     toast(entry.finished
       ? 'فیلم تموم‌شده روی صفحه شخصیت سیو شد ✅'
       : 'سیو شد 💾 از صفحه شخصیت می‌تونی از ' +
@@ -3701,10 +3809,16 @@ async function saveHistoryExplicit(){
   }
 }
 function maybeAutoSaveHistory(force, keepalive){
+  updateSaveFilmBtn();
   if (!ACCOUNT.token || S.leaving && !keepalive) return;
   const entry = currentHistoryEntry();
   if (!entry) return;
   if (ACCOUNT.suppressed.has(entry.id)) return;
+  /* قانون اصلی: تا وقتی کاربر دکمه «سیو فیلم» را نزده و فیلم توی
+     فهرست ذخیره‌اش نیست، هیچ‌وقت خودکار وارد فهرست نمی‌شود؛
+     ورود به اتاق، پخش، خروج و بستن صفحه هیچ‌کدام سیو نمی‌کنند.
+     این تابع فقط جای فیلمی را تازه می‌کند که قبلاً سیو شده. */
+  if (!isSavedEntry(entry.id)) return;
   const key = entry.id + ':' + entry.time + ':' + (entry.finished ? 1 : 0);
   const now = Date.now();
   if (!force && (key === ACCOUNT.lastAutoSaveKey ||
@@ -3721,7 +3835,7 @@ function maybeAutoSaveHistory(force, keepalive){
         if (!$('lobby').classList.contains('hidden')) renderAccount();
       }
     })
-    .catch(() => { /* سیو خودکار بی‌صداست؛ سیو دستی خطا را نشان می‌دهد */ });
+    .catch(() => { /* تازه‌کردن جای فیلم سیوشده بی‌صداست؛ سیو دستی خطا را نشان می‌دهد */ });
 }
 $('saveFilmBtn').addEventListener('click', saveHistoryExplicit);
 video.addEventListener('ended', () => maybeAutoSaveHistory(true));
@@ -4203,7 +4317,9 @@ async function pttDown(e){
   voiceControlsHold = true;
   showControls(false);
   if (S.pttHolding) return;
-  if (S.mode === 'solo'){ toast('حالت تنهایی صدا جایی نمی‌ره؛ اول یه اتاق بساز.'); return; }
+  if (S.mode === 'solo'){ toast(S.testMode
+    ? 'حالت تسته؛ ویس جایی نمی‌ره.'
+    : 'حالت تنهایی صدا جایی نمی‌ره؛ اول یه اتاق بساز.'); return; }
   if (!hasPeers()){
     toast(activeMemberCount() > 1
       ? 'اتصال به سرور قطع شده؛ چند لحظه دیگه دوباره نگه دار.'
