@@ -22,6 +22,28 @@ const AWAY_GRACE_MS = 35000;          // مهلت برگشتن عضو قطع‌�
 const ROOM_IDLE_MS = 5 * 60 * 1000; // اتاق خالی حداکثر پنج دقیقه نگه داشته می‌شود
 const MAX_MESSAGE_BYTES = 300 * 1024; // سقف هر پیام (زیرنویس تکه‌ای هم جا می‌شود)
 
+// آپدیت اجباری اپ اندروید: نسخه‌های پایین‌تر از این، هنگام وصل‌شدن به
+// سرور اتاق راه داده نمی‌شوند و پیام «حتماً باید آپدیت کنی» می‌گیرند.
+// سایت وب و مهمان‌های مرورگر این بررسی را ندارند و قفل نمی‌شوند.
+// برای نسخه بعدی کافی است APP_MIN_VERSION_CODE و APP_LATEST_VERSION_NAME
+// در متغیرهای Worker بالا بروند.
+const APP_MIN_VERSION_DEFAULT = 13;   // نسخه 3.1
+const APP_LATEST_DEFAULT = '3.1';
+const APP_DOWNLOAD_DEFAULT =
+  'https://github.com/mobinthehell/jojo-watch-together/releases/tag/v2.0';
+function appMinVersion(env) {
+  return parseInt((env && env.APP_MIN_VERSION_CODE) || APP_MIN_VERSION_DEFAULT, 10)
+    || APP_MIN_VERSION_DEFAULT;
+}
+function appLatestVersion(env) {
+  return (env && env.APP_LATEST_VERSION_NAME) || APP_LATEST_DEFAULT;
+}
+function appDownloadUrl(env) {
+  return (env && env.APP_DOWNLOAD_URL) || APP_DOWNLOAD_DEFAULT;
+}
+const UPDATE_REQUIRED_MSG =
+  'نسخه اپ تو قدیمیه 🍿 حتماً باید آپدیت کنی؛ تا نسخه جدید رو نصب نکنی نمی‌تونی وارد اتاق بشی. لینک آپدیت: https://github.com/mobinthehell/jojo-watch-together/releases/tag/v2.0';
+
 function makePublicId() {
   const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
   let id = 'u-';
@@ -453,8 +475,15 @@ export class Room {
     const pair = new WebSocketPair();
     const client = pair[0], server = pair[1];
     this.ctx.acceptWebSocket(server);
+    // اپ اندروید خودش را معرفی می‌کند (هدر یا پارامتر اتصال)؛ مرورگر نه.
+    // نسخه‌های قدیمی اپ نسخه نمی‌فرستند و قدیمی حساب می‌شوند.
+    const ua = request.headers.get('User-Agent') || '';
+    const isApp = ua.includes('JojoCinema-Android')
+      || url.searchParams.get('app') === 'android';
+    const appVersionCode = parseInt(url.searchParams.get('v') || '0', 10) || 0;
     server.serializeAttachment({
       code: code, token: null, pubId: null, name: null, host: false,
+      isApp: isApp, appVersionCode: appVersionCode,
       playing: null, speaking: false,
       session: Math.random().toString(36).slice(2, 10),
       joinedAt: 0,
@@ -536,6 +565,31 @@ export class Room {
     const expired = room &&
       Date.now() - room.meta.lastActivity > ROOM_IDLE_MS &&
       this.activeCount() === 0;
+
+    if (data.type === 'create' || data.type === 'join') {
+      // قفل آپدیت سمت سرور: فقط اپ اندروید قدیمی رد می‌شود؛
+      // سایت وب (بدون معرفی اپ) مثل قبل وارد می‌شود.
+      const isApp = !!att.isApp || data.client === 'android';
+      const versionCode = Number(data.appVersionCode) || att.appVersionCode || 0;
+      if (isApp && versionCode < appMinVersion(this.env)) {
+        this.sendTo(ws, {
+          type: 'error', code: 'update-required',
+          message: UPDATE_REQUIRED_MSG,
+          minVersionCode: appMinVersion(this.env),
+          latestVersionName: appLatestVersion(this.env),
+          downloadUrl: appDownloadUrl(this.env),
+        });
+        // نسخه‌های خیلی قدیمی پیام error را نشان نمی‌دهند؛ همین پیام را
+        // به شکل پیام چت هم می‌فرستیم تا روی صفحه‌شان دیده شود.
+        // سوکت باز می‌ماند ولی عضو اتاق نمی‌شود و راهی به اتاق ندارد.
+        this.sendTo(ws, { type: 'msg', msg: {
+          type: 'chat', text: UPDATE_REQUIRED_MSG,
+          fromId: 'server', name: 'سینمای چندنفره',
+          uid: 'update-required-' + Date.now(),
+        }});
+        return;
+      }
+    }
 
     if (data.type === 'create') {
       const token = cleanToken(data.token);
@@ -844,6 +898,17 @@ export default {
         return accountJson({ ok: false, error: 'درخواست نامعتبر بود.' }, 400);
       }
       return adminStats(request, env);
+    }
+    if (url.pathname === '/app-version') {
+      // آپدیت اجباری اپ: نسخه‌های پایین‌تر از minVersionCode قفل می‌شوند.
+      // برای اجباری‌کردن نسخه بعدی، APP_MIN_VERSION_CODE و
+      // APP_LATEST_VERSION_NAME را در متغیرهای Worker بالا ببر.
+      return accountJson({
+        ok: true,
+        minVersionCode: appMinVersion(env),
+        latestVersionName: appLatestVersion(env),
+        downloadUrl: appDownloadUrl(env),
+      });
     }
     if (url.pathname === '/' || url.pathname === '/health') {
       return new Response(
