@@ -30,7 +30,7 @@ const MAX_MESSAGE_BYTES = 300 * 1024; // سقف هر پیام (زیرنویس ت
 const APP_MIN_VERSION_DEFAULT = 17;   // نسخه 3.5
 const APP_LATEST_DEFAULT = '3.5';
 const APP_DOWNLOAD_DEFAULT =
-  'https://github.com/mobinthehell/jojo-watch-together/releases/tag/v2.0';
+  'https://github.com/mobinthehell/jojo-watch-together/releases/download/v2.0/jojo-cinema-v3.5.apk';
 function appMinVersion(env) {
   return parseInt((env && env.APP_MIN_VERSION_CODE) || APP_MIN_VERSION_DEFAULT, 10)
     || APP_MIN_VERSION_DEFAULT;
@@ -42,7 +42,7 @@ function appDownloadUrl(env) {
   return (env && env.APP_DOWNLOAD_URL) || APP_DOWNLOAD_DEFAULT;
 }
 const UPDATE_REQUIRED_MSG =
-  'نسخه اپ تو قدیمیه 🍿 حتماً باید آپدیت کنی؛ تا نسخه جدید رو نصب نکنی نمی‌تونی وارد اتاق بشی. لینک آپدیت: https://github.com/mobinthehell/jojo-watch-together/releases/tag/v2.0';
+  'نسخه اپ تو قدیمیه 🍿 حتماً باید آپدیت کنی؛ تا نسخه جدید رو نصب نکنی نمی‌تونی وارد اتاق بشی. لینک آپدیت: https://github.com/mobinthehell/jojo-watch-together/releases/download/v2.0/jojo-cinema-v3.5.apk';
 
 function makePublicId() {
   const chars = 'abcdefghjkmnpqrstuvwxyz23456789';

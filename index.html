@@ -1029,7 +1029,7 @@
     <div class="player-col">
       <div class="stage">
         <div class="video-wrap controls-visible" id="videoWrap">
-          <video id="video" playsinline preload="auto"></video>
+          <video id="video" playsinline preload="metadata"></video>
           <div class="test-placeholder hidden" id="testPlaceholder" aria-hidden="true">
             <span class="tp-emoji">🍿</span>
             <span class="tp-title">اتاق تست</span>
@@ -1895,7 +1895,7 @@ function saveRoomState(){
     p.set('n', S.myName);
     if (S.myId) p.set('k', S.myId);
     if (S.videoUrl) p.set('v', S.videoUrl);
-    let t = video.currentTime || 0;
+    let t = playerTimeSec();
     let playing = !video.paused && !video.ended;
     if (S.pendingRestore && !S.pendingRestore.applied && t < 1){
       t = S.pendingRestore.time; playing = S.pendingRestore.playing;
@@ -2632,8 +2632,11 @@ $('shareLinkBtn').addEventListener('click', async () => {
 
 /* ---------------- Sync ---------------- */
 function currentState(){
-  return { playing: !video.paused && !video.ended,
-           time: video.currentTime || 0,
+  return { playing: (() => { try {
+             return !video.paused && !video.ended &&
+                    !PB.detached && !PB.reattaching;
+           } catch(e){ return !video.paused && !video.ended; } })(),
+           time: playerTimeSec(),
            rate: video.playbackRate || 1,
            ts: Date.now() };
 }
@@ -2651,6 +2654,7 @@ function seekQuietly(t, playing){
 function broadcastState(action){
   if (S.mode === 'solo' || !S.mode) return;
   saveRoomState();
+  try { if (PB.reattaching) return; } catch(e){}
   if (document.hidden) return; /* وقتی از مرورگر رفتی، بقیه رو نگه ندار */
   if (action === 'seek' && S.suppressSeek &&
       Date.now() - S.suppressSeek.at < 20000 &&
@@ -2681,7 +2685,33 @@ function applyRemoteState(msg, isHeartbeat){
     ? (Date.now() - (msg.ts || Date.now()))/1000 : 0;
   const drift = Math.min(2.5, Math.max(0, rawDrift));
   const target = (msg.time || 0) + drift * (msg.rate || 1);
-  const diff = target - (video.currentTime || 0); // مثبت یعنی از بقیه عقبم
+  const diff = target - playerTimeSec(); // مثبت یعنی از بقیه عقبم
+  try {
+    if (PB.detached){
+      /* src برای مکث طولانی رها شده؛ پلی بقیه یعنی برگشت به همان
+         نقطه اتاق، seek بقیه فقط جای نگه‌داشته‌شده را عوض می‌کند
+         و تا پلی بعدی دانلودی شروع نمی‌شود. */
+      if (msg.fromId) recordPeerPos(msg.fromId, target, !!msg.playing, msg.rate);
+      if (msg.playing){
+        PB.wantPlay = true;
+        reattachVideo(target, true);
+      } else {
+        if (!msg.heartbeat) PB.wantPlay = false;
+        if (msg.action === 'seek'){
+          PB.detachedTime = target;
+          updateSeekUI();
+          ensureSubsAround(target, false);
+        }
+      }
+      if (!isHeartbeat && msg.action){
+        const who = msg.name || 'یکی از بچه‌ها';
+        if (msg.action === 'play') sysMsg(who + ' فیلم رو پلی کرد.');
+        else if (msg.action === 'pause') sysMsg(who + ' فیلم رو نگه داشت.');
+        else if (msg.action === 'seek') sysMsg(who + ' فیلم رو برد به ' + fmtTime(target) + '.');
+      }
+      return;
+    }
+  } catch(e){}
   if (msg.fromId) recordPeerPos(msg.fromId, target, !!msg.playing, msg.rate);
   /* ضربان دوره‌ای فقط اختلاف‌های کوچیک رو خودش درست می‌کنه. اگه ۷ ثانیه
      یا بیشتر عقب افتاده باشی، فیلم بی‌صدا نمی‌پره جلو؛ پیام شناور روی
@@ -2726,7 +2756,7 @@ function applyRemoteState(msg, isHeartbeat){
   if (msg.playing) PB.wantPlay = true;
   else if (!msg.heartbeat) PB.wantPlay = false;
   if (msg.playing && video.paused){
-    video.play().catch(() => showControls(false));
+    requestPlay().catch(() => showControls(false));
   } else if (!msg.playing && !video.paused){
     video.pause();
   }
@@ -2866,7 +2896,7 @@ $('lagJumpBtn').addEventListener('click', () => {
   seekQuietly(t, ref ? ref.playing : !video.paused);
   ensureSubsAround(t);
   if ((ref ? ref.playing : LAG.refPlaying) && video.paused)
-    video.play().catch(() => {});
+    requestPlay().catch(() => {});
   sysMsg('فیلم رو بردی جلو و به بقیه رسیدی.');
 });
 $('lagDismissBtn').addEventListener('click', () => {
@@ -2906,7 +2936,16 @@ function resumeAfterReturn(){
   }
   S.resumeWantedUntil = Date.now() + 900;
   PB.wantPlay = true;
-  video.play().catch(() => showControls(false));
+  try {
+    if (PB.detached){
+      const target = (hiddenFor > 2 && S.everConnected &&
+                      activeMemberCount() > 1 && hiddenFor < 7)
+        ? PB.detachedTime + hiddenFor : PB.detachedTime;
+      reattachVideo(target, true);
+      return;
+    }
+  } catch(e){}
+  requestPlay().catch(() => showControls(false));
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden){
@@ -2947,8 +2986,9 @@ window.addEventListener('pagehide', () => {
    روش موازی یعنی چند دانلود هم‌زمان از سایت فیلم و decoderهای
    رقیب، و همان بود که با دو دستگاه بافر را گیر می‌انداخت و خطای
    decode الکی می‌داد. زیرنویس داخلی MKV تنها خواندن اضافه است؛
-   از اول فیلم یک‌سوم یک‌سوم در پس‌زمینه دانلود می‌شود و وقتی بافر
-   فیلم خالی است، دانلود تیکه‌های جلوتر صبر می‌کند (بخش زیرنویس).
+   فقط محدوده دور نقطه پخش (۲ دقیقه عقب تا ۱۵ دقیقه جلو) در
+   پس‌زمینه دانلود می‌شود و وقتی بافر فیلم خالی است، دانلود
+   تیکه‌های جلوتر صبر می‌کند (بخش زیرنویس).
    ------------------------------------------------- */
 function isMkvUrl(url){ return /\.mkv(\?|#|$)/i.test(url || ''); }
 const PB = {
@@ -2958,7 +2998,105 @@ const PB = {
   buffering: false, // فیلم وسط پخش منتظر دانلود است (waiting/stalled)
   startedAt: 0,
   noPictureWarned: false,
+  everPlayed: false,
+  /* مکث طولانی: src رها می‌شود تا دانلود فیلم واقعاً بایستد؛
+     جای فیلم اینجا نگه داشته می‌شود تا همگام‌سازی و ادامه پخش
+     از همان نقطه باشد. */
+  detached: false, reattaching: false,
+  detachedTime: 0, detachedDuration: 0, detachTimer: null,
 };
+/* سقف بافر فیلم: حدود ۶۰ تا ۹۰ ثانیه جلوتر از نقطه پخش.
+   با <video> مستقیم مرورگر خودش بافر را مدیریت می‌کند و APIای
+   برای سقف دقیق نیست؛ preload و رهاکردن src در مکث طولانی
+   نزدیک‌ترین کنترل ساده و بدون روش موازی پخش است. */
+const BUFFER_CAP_AHEAD_SEC = 90;
+const BUFFER_RESUME_AHEAD_SEC = 70;
+const PAUSE_DETACH_MS = 60000;
+function playerTimeSec(){
+  try {
+    if (PB.detached || PB.reattaching) return PB.detachedTime || 0;
+  } catch(e){}
+  return video.currentTime || 0;
+}
+function requestPlay(){
+  if (PB.detached){
+    reattachVideo(PB.detachedTime || 0, true);
+    return Promise.resolve();
+  }
+  return video.play();
+}
+function cancelPauseDetach(){
+  if (PB.detachTimer){ clearTimeout(PB.detachTimer); PB.detachTimer = null; }
+}
+function schedulePauseDetach(){
+  cancelPauseDetach();
+  if (!PB.url || PB.detached || !PB.everPlayed) return;
+  PB.detachTimer = setTimeout(() => {
+    PB.detachTimer = null;
+    if (!PB.url || PB.detached || !video.paused || video.ended) return;
+    if (PB.wantPlay && !document.hidden) return;
+    /* مکث بیش از ۶۰ ثانیه: دانلود فیلم با رهاکردن src می‌ایستد.
+       مکث کوتاه دست نمی‌خورد تا ادامه پخش فوری و بدون دانلود
+       دوباره همان بافر باشد. */
+    PB.detachedTime = video.currentTime || 0;
+    PB.detachedDuration = isFinite(video.duration) ? video.duration : 0;
+    PB.detached = true;
+    PB.switching = true;
+    video.preload = 'none';
+    video.removeAttribute('src');
+    video.load();
+    setTimeout(() => { PB.switching = false; }, 0);
+    updateSeekUI();
+    saveRoomState();
+  }, PAUSE_DETACH_MS);
+}
+function reattachVideo(time, playing){
+  if (!PB.url) return;
+  cancelPauseDetach();
+  PB.detached = false;
+  PB.reattaching = true;
+  PB.detachedTime = Math.max(0, time || 0);
+  PB.switching = true;
+  PB.wantPlay = !!playing;
+  /* برگشت به همان نقطه؛ رویدادهای این بارگذاری نباید به‌عنوان
+     پلی/seek دستی برای بقیه برگردند و فیلمشان را عقب بکشند. */
+  S.pendingRestore = { time: PB.detachedTime, playing: !!playing,
+                       applied: false };
+  S.suppressSeek = { target: PB.detachedTime, at: Date.now() };
+  S.echoState = { playing: !!playing, time: PB.detachedTime,
+                  until: Date.now() + 4000 };
+  video.preload = 'metadata';
+  video.src = PB.url;
+  video.load();
+  setTimeout(() => { PB.switching = false; }, 0);
+  if (playing) video.play().catch(() => showControls(false));
+  else showControls(false);
+}
+function seekWhileDetached(t){
+  const dur = PB.detachedDuration || 0;
+  PB.detachedTime = Math.max(0, dur ? Math.min(t, dur) : t);
+  updateSeekUI();
+  broadcastState('seek');
+  ensureSubsAround(PB.detachedTime, false);
+}
+/* ناظر بافر: جلوتر از سقف، preload خاموش می‌شود تا مرورگر دانلود
+   جلوتر را نگه دارد؛ وقتی بافر به زیر آستانه رسید دوباره روشن
+   می‌شود. هنگام مکث هم preload خاموش است. این برای مرورگر
+   «اشاره» است نه دستور قطعی؛ سقف دقیق دست خود مرورگر است. */
+setInterval(() => {
+  if (!PB.url || PB.detached || PB.reattaching) return;
+  if (video.paused || video.ended){
+    if (video.preload !== 'none') video.preload = 'none';
+    return;
+  }
+  const ahead = bufferedAheadSec();
+  if (ahead > BUFFER_CAP_AHEAD_SEC){
+    if (video.preload !== 'none') video.preload = 'none';
+  } else if (ahead < BUFFER_RESUME_AHEAD_SEC &&
+             video.preload === 'none'){
+    video.preload = 'metadata';
+  }
+}, 1000);
 function setPlayerStatus(html){
   const el = $('playerStatus');
   if (!html){ el.classList.add('hidden'); el.innerHTML = ''; return; }
@@ -2966,6 +3104,8 @@ function setPlayerStatus(html){
   el.classList.remove('hidden');
 }
 function loadVideo(url){
+  cancelPauseDetach();
+  PB.detached = false; PB.reattaching = false; PB.everPlayed = false;
   PB.url = url;
   PB.wantPlay = !!(S.pendingRestore && S.pendingRestore.playing);
   PB.startedAt = Date.now();
@@ -2973,9 +3113,9 @@ function loadVideo(url){
   setPlayerStatus('');
   resetSubtitlesForNewVideo(url);
   PB.switching = true;
-  /* preload کامل: مرورگر خودش تا جایی که صلاح می‌داند جلوتر دانلود
-     می‌کند؛ مقدار واقعی‌اش روی نشانگر «بافر جلو» دیده می‌شود. */
-  video.preload = 'auto';
+  /* preload محدود: فقط متادیتا؛ دانلود جلوتر فیلم دست پخش است و
+     قبل از پلی‌کردن کل فیلم بی‌دلیل دانلود نمی‌شود. */
+  video.preload = 'metadata';
   video.removeAttribute('src');
   video.src = url;
   video.load();
@@ -2985,7 +3125,7 @@ function loadVideo(url){
 }
 function resumeIfWanted(){
   if (!PB.wantPlay) return;
-  video.play().catch(() => showControls(false));
+  requestPlay().catch(() => showControls(false));
 }
 /* نگهبان گیرکردن decode: اگر فیلم «در حال پخش» است، بافر جلو هم
    پر است ولی زمان پخش چند ثانیه جلو نمی‌رود، یعنی decoder گیر کرده
@@ -3035,7 +3175,7 @@ video.addEventListener('loadedmetadata', () => {
     }
     if (r.playing){
       PB.wantPlay = true;
-      video.play().catch(() => showControls(false));
+      requestPlay().catch(() => showControls(false));
     }
   }
 });
@@ -3043,8 +3183,10 @@ video.addEventListener('waiting', () => { PB.buffering = true; });
 video.addEventListener('stalled', () => { PB.buffering = true; });
 video.addEventListener('canplay', () => {
   PB.buffering = false;
+  if (PB.reattaching && S.pendingRestore && S.pendingRestore.applied)
+    PB.reattaching = false;
   resumeIfWanted();
-  ensureSubsAround(video.currentTime || 0, false);
+  ensureSubsAround(playerTimeSec(), false);
 });
 video.addEventListener('error', () => {
   if (!video.src || PB.switching) return;
@@ -3057,6 +3199,8 @@ video.addEventListener('error', () => {
   showControls(false);
 });
 video.addEventListener('playing', () => {
+  PB.everPlayed = true;
+  PB.reattaching = false;
   S.pendingRestore = null;
   PB.buffering = false;
   PB.wantPlay = true;
@@ -3064,6 +3208,8 @@ video.addEventListener('playing', () => {
   setTimeout(checkNoPicture, 4000);
 });
 video.addEventListener('play', () => {
+  cancelPauseDetach();
+  if (!PB.reattaching) video.preload = 'metadata';
   showControls();
   $('playIcon').classList.add('hidden');
   $('pauseIcon').classList.remove('hidden');
@@ -3074,6 +3220,11 @@ video.addEventListener('play', () => {
 video.addEventListener('pause', () => {
   $('playIcon').classList.remove('hidden');
   $('pauseIcon').classList.add('hidden');
+  if (PB.detached || PB.reattaching) return;
+  /* مکث: دانلود جلوتر فیلم اشاره‌ای خاموش می‌شود و اگر مکث
+     طولانی شد src رها می‌شود تا دانلود واقعاً بایستد. */
+  video.preload = 'none';
+  if (!video.ended) schedulePauseDetach();
   if (document.hidden){
     /* مرورگر در پس‌زمینه فیلم رو نگه داشته؛ این مکث تو نیست و
        نباید فیلم بقیه رو نگه داره. برگشتی خودکار ادامه می‌ده. */
@@ -3081,7 +3232,7 @@ video.addEventListener('pause', () => {
     return;
   }
   if (Date.now() < S.resumeWantedUntil && !video.ended){
-    video.play().catch(() => {});
+    requestPlay().catch(() => {});
     return;
   }
   showControls(false);
@@ -3098,6 +3249,20 @@ video.addEventListener('timeupdate', () => {
   ensureSubsAround(video.currentTime);
 });
 function updateSeekUI(){
+  if (PB.detached || PB.reattaching){
+    $('timeNow').textContent = fmtTime(PB.detachedTime || 0);
+    if (PB.detachedDuration > 0){
+      $('timeDur').textContent = fmtTime(PB.detachedDuration);
+      const seek = $('seek');
+      if (document.activeElement !== seek){
+        seek.value = Math.round(PB.detachedTime / PB.detachedDuration * 1000);
+        seek.style.setProperty('--fill',
+          (PB.detachedTime / PB.detachedDuration * 100) + '%');
+        seek.style.setProperty('--buf', '0%');
+      }
+    }
+    return;
+  }
   $('timeNow').textContent = fmtTime(video.currentTime);
   if (video.duration && isFinite(video.duration)){
     const p = video.currentTime / video.duration;
@@ -3288,11 +3453,17 @@ $('playerControls').addEventListener('focusin', clearControlsTimer);
 $('playerControls').addEventListener('focusout', () => showControls());
 function togglePlay(){
   if (S.testMode){ toast('حالت تسته و ویدیویی نیست؛ بقیه دکمه‌ها رو تست کن.'); return; }
-  if (video.paused) video.play().catch(() => toast('پخش شروع نشد؛ یه بار دیگه بزن.'));
+  if (video.paused) requestPlay().catch(() => toast('پخش شروع نشد؛ یه بار دیگه بزن.'));
   else video.pause();
 }
-$('backBtn').addEventListener('click', () => { video.currentTime = Math.max(0, video.currentTime - 10); });
-$('fwdBtn').addEventListener('click', () => { video.currentTime = Math.min(video.duration || 1e9, video.currentTime + 10); });
+$('backBtn').addEventListener('click', () => {
+  if (PB.detached) seekWhileDetached(PB.detachedTime - 10);
+  else video.currentTime = Math.max(0, video.currentTime - 10);
+});
+$('fwdBtn').addEventListener('click', () => {
+  if (PB.detached) seekWhileDetached(PB.detachedTime + 10);
+  else video.currentTime = Math.min(video.duration || 1e9, video.currentTime + 10);
+});
 $('fsBtn').addEventListener('click', () => {
   const wrap = $('videoWrap');
   if (document.fullscreenElement) document.exitFullscreen();
@@ -3302,22 +3473,32 @@ $('fsBtn').addEventListener('click', () => {
 let seekWasPlaying = false;
 $('seek').addEventListener('input', e => {
   showControls();
-  if (!video.duration) return;
-  const t = (e.target.value / 1000) * video.duration;
+  const dur = video.duration || PB.detachedDuration;
+  if (!dur) return;
+  const t = (e.target.value / 1000) * dur;
   $('timeNow').textContent = fmtTime(t);
   e.target.style.setProperty('--fill', (e.target.value/10) + '%');
 });
 $('seek').addEventListener('change', e => {
-  if (!video.duration) return;
-  video.currentTime = (e.target.value / 1000) * video.duration;
+  const dur = video.duration || PB.detachedDuration;
+  if (!dur) return;
+  const t = (e.target.value / 1000) * dur;
+  if (PB.detached) seekWhileDetached(t);
+  else video.currentTime = t;
 });
 document.addEventListener('keydown', e => {
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
   if ($('room').classList.contains('hidden')) return;
   if (e.code === 'Space'){ e.preventDefault(); togglePlay(); }
-  else if (e.code === 'ArrowRight') video.currentTime += 10;
-  else if (e.code === 'ArrowLeft') video.currentTime -= 10;
+  else if (e.code === 'ArrowRight'){
+    if (PB.detached) seekWhileDetached(PB.detachedTime + 10);
+    else video.currentTime += 10;
+  }
+  else if (e.code === 'ArrowLeft'){
+    if (PB.detached) seekWhileDetached(PB.detachedTime - 10);
+    else video.currentTime -= 10;
+  }
 });
 
 /* ---------------- Chat & emoji ---------------- */
@@ -3762,11 +3943,11 @@ function resumeHistory(entry){
 }
 function currentHistoryEntry(){
   if (!S.mode || !S.videoUrl || !validUrl(S.videoUrl)) return null;
-  let t = video.currentTime || 0;
+  let t = playerTimeSec();
   if (S.pendingRestore && !S.pendingRestore.applied && t < 1)
     t = S.pendingRestore.time || 0;
   const dur = isFinite(video.duration) && video.duration > 0
-    ? video.duration : 0;
+    ? video.duration : (PB.detachedDuration || 0);
   const finished = !!video.ended || (dur > 0 && t / dur > 0.97);
   return {
     id: historyEntryId(S.roomCode, S.videoUrl),
@@ -4377,11 +4558,16 @@ window.addEventListener('blur', () => pttUp());
 /* ============================================================
    زیرنویس: استخراج SoftSub از داخل MKV با دانلود تکه‌ای (Range)
    جمله‌های زیرنویس لابه‌لای کلاسترهای فیلم پخش شده‌اند و نشانی
-   جداگانه‌ای ندارند؛ برای همین از اول فیلم یک‌سوم یک‌سوم خوانده
-   می‌شوند: اول یک‌سوم اول، بعد یک‌سوم دوم، بعد تیکه آخر. یک حلقه
-   پس‌زمینه با اولویت پایین این کار را می‌کند، تکه دورِ نقطه پخش
-   همیشه جلوتر از صف است، و تکه‌ای که دانلودش نشد دوباره تلاش
-   می‌شود تا زیرنویس وسط فیلم نرود و برنگردد.
+   جداگانه‌ای ندارند؛ برای همین فقط کلاسترهای محدوده دور نقطه
+   پخش (۲ دقیقه عقب تا ۱۵ دقیقه جلو) خوانده می‌شوند و با جلو
+   رفتن فیلم یا seek، همین پنجره جلو می‌رود؛ نه کل فیلم و نه
+   یک‌سوم‌ها. یک حلقه پس‌زمینه با اولویت پایین این کار را می‌کند،
+   تکه فوری دور نقطه پخش همیشه جلوتر است، مکث طولانی و صفحه
+   پنهان دانلود را نگه می‌دارند، و جمله‌های خوانده‌شده در
+   localStorage کش می‌شوند تا همان فیلم دوباره دانلود نشود.
+   stage/done پروتکل اتاق برای سازگاری با اپ نگه داشته شده‌اند:
+   stage از سهم تکه‌های رسیده ساخته می‌شود و done فقط وقتی
+   واقعاً همه تکه‌های فیلم رسیده باشند true است.
    ============================================================ */
 const SUB = {
   enabled: true, offset: 0, sizePx: (window.innerWidth < 640 ? 15 : 18),
@@ -4392,17 +4578,33 @@ const SUB = {
   seqPos: null, seqStartPos: null, seqLastTimeMs: -1, seqDone: false,
   seqFailures: 0, seqGaps: 0,
   extracting: false, gen: 0, rangeOk: true, lastShown: '',
-  /* دانلود یک‌سوم یک‌سوم: مرحله ۰، ۱، ۲ و ۳ یعنی کلش رسیده */
+  /* preloadStage فقط برای سازگاری پروتکل اتاق با اپ است و از سهم
+     تکه‌های رسیده حساب می‌شود؛ دانلود واقعی پنجره‌ای است. */
   preloadStage: 0, preloading: false, preloadGen: -1,
-  priorityQueue: [], /* کلاسترهای دور نقطه پخش که فوری لازم‌اند */
+  priorityQueue: [], /* کلاسترهای فوری دور نقطه پخش */
   failed: new Map(), /* شماره کلاستر -> چند بار دانلودش نشد */
-  gapRounds: 0, /* چند دور برای تکه‌های جاافتاده دوباره تلاش شده */
+  gapRounds: 0, /* دور اضافه برای تکه‌های جاافتاده پنجره (حداکثر ۱) */
   cueSendBuf: [], cueSendTimer: null, lastProgressSent: 0,
   lastCueAt: 0, lastCueEnd: 0, hostStage: 0, hostDone: false,
-  leaderSince: 0, lastGuestCheck: 0, statusAt: 0, fallbackTimer: null,
+  leaderSince: 0, lastGuestCheck: 0, statusAt: 0,
+  guestWaitSince: 0, /* مهمان از کی منتظر زیرنویس سازنده است */
+  pausedSince: 0, /* شروع مکث فعلی؛ مکث طولانی دانلود را نگه می‌دارد */
+  cuesPending: false, /* ایندکس کلاسترها (Cues) در راه است */
+  activeAbort: null, activeUrgent: false, /* دانلود در جریان برای قطع‌کردن */
+  doneAnnounced: false, lastWindowIdx: undefined,
+  /* کش جمله‌ها در localStorage بر اساس لینک فیلم + شماره ترک */
+  cacheKey: null, cacheTrack: null, cacheComplete: false,
+  cacheFetchedIdx: null, cacheClusterCount: 0, cacheSaveTimer: null,
+  coveredRanges: [], /* بازه‌های زمانی خوانده‌شده [شروع، پایان] میلی‌ثانیه */
+  seqCheckpoints: [], /* خواندن ترتیبی: {pos, nextPos, timeMs} برای ردشدن از کش */
 };
 const sleepMs = ms => new Promise(r => setTimeout(r, ms));
-const STAGE_LABELS = ['یک‌سوم اول', 'یک‌سوم دوم', 'تیکه آخر'];
+/* پنجره دانلود زیرنویس دور نقطه پخش */
+const SUB_BACK_MS = 2 * 60 * 1000;        /* ۲ دقیقه عقب */
+const SUB_AHEAD_MS = 15 * 60 * 1000;      /* ۱۵ دقیقه جلو */
+const SUB_IMMEDIATE_MS = 3 * 60 * 1000;   /* تکه فوری: تا ۳ دقیقه جلو */
+const SUB_PAUSE_HOLD_MS = 60 * 1000;      /* مکث بیش از ۶۰ ثانیه: توقف */
+const SUB_MAX_TRIES = 3;                  /* حداکثر تلاش برای هر تکه */
 const TEXT_CODECS = ['S_TEXT/UTF8','S_TEXT/ASS','S_TEXT/SSA','S_ASS','S_SSA'];
 const ID = { EBML:0x1A45DFA3, Segment:0x18538067, SeekHead:0x114D9B74, Seek:0x4DBB,
   SeekID:0x53AB, SeekPosition:0x53AC, Info:0x1549A966, TimestampScale:0x2AD7B1,
@@ -4424,6 +4626,7 @@ const TOP_LEVEL = new Set([ID.Cluster, ID.Cues, ID.Tracks, ID.Info, ID.SeekHead,
 
 function subStatus(html){ $('subStatus').innerHTML = html; }
 function resetSubtitlesForNewVideo(url){
+  saveSubCache(true); /* جمله‌های فیلم قبلی قبل از پاک‌شدن کش شوند */
   SUB.gen++;
   SUB.cues = []; SUB.cueKeys.clear(); SUB.source = 'none';
   SUB.tracks = []; SUB.selectedTrack = null; SUB.clusters = [];
@@ -4438,7 +4641,15 @@ function resetSubtitlesForNewVideo(url){
   SUB.lastCueAt = 0; SUB.lastCueEnd = 0;
   SUB.hostStage = 0; SUB.hostDone = false;
   SUB.leaderSince = 0; SUB.lastGuestCheck = 0; SUB.statusAt = 0;
-  clearTimeout(SUB.fallbackTimer); SUB.fallbackTimer = null;
+  SUB.guestWaitSince = 0; SUB.cuesPending = false;
+  SUB.pausedSince = video.paused ? Date.now() : 0;
+  if (SUB.activeAbort) try { SUB.activeAbort.abort(); } catch(e){}
+  SUB.activeAbort = null; SUB.activeUrgent = false;
+  SUB.doneAnnounced = false; SUB.lastWindowIdx = undefined;
+  SUB.cacheKey = null; SUB.cacheTrack = null; SUB.cacheComplete = false;
+  SUB.cacheFetchedIdx = null; SUB.cacheClusterCount = 0;
+  clearTimeout(SUB.cacheSaveTimer); SUB.cacheSaveTimer = null;
+  SUB.coveredRanges = []; SUB.seqCheckpoints = [];
   $('trackSel').classList.add('hidden');
   $('subOverlay').classList.add('hidden');
   if (/\.mkv(\?|#|$)/i.test(url)){
@@ -4720,13 +4931,151 @@ function addCue(startMs, endMs, text, collect){
   SUB.dirty = true;
   if (collect) collect.push(cue);
 }
+
+/* ---- کش جمله‌های زیرنویس در localStorage ----
+   کلید از origin+path لینک فیلم + شماره ترک ساخته می‌شود تا لینک
+   امضاشده با کوئری متفاوت همان فیلم حساب شود؛ پارامترهای کوتاه
+   غیرامضایی (مثل id) نگه داشته می‌شوند تا فیلم متفاوت قاطی نشود و
+   موقع خواندن هم اندازه فایل و مدت فیلم با کش چک می‌شود. سقف حجم
+   کلی دارد و قدیمی‌ترین‌ها اول حذف می‌شوند. */
+const SUB_CACHE_KEY = 'jojoCinemaSubCacheV1';
+const SUB_CACHE_MAX_BYTES = 2500000; /* حدود ۲٫۵ مگابایت */
+function subCacheKeyFor(url, trackNum){
+  if (!url || trackNum === null || trackNum === undefined) return null;
+  try {
+    const u = new URL(url);
+    const keep = [];
+    u.searchParams.forEach((v, k) => {
+      const signed = /token|sig|sign|expire|auth|policy|credential|session|hash|aws|google|key/i.test(k);
+      if (!signed && v.length <= 32) keep.push(k + '=' + v);
+    });
+    keep.sort();
+    return u.origin + u.pathname + (keep.length ? '?' + keep.join('&') : '') +
+           '#t' + trackNum;
+  } catch(e){
+    return String(url).split(/[?#]/)[0] + '#t' + trackNum;
+  }
+}
+function readSubCacheStore(){
+  try {
+    const raw = localStorage.getItem(SUB_CACHE_KEY);
+    const obj = raw ? JSON.parse(raw) : null;
+    if (obj && obj.entries && typeof obj.entries === 'object') return obj;
+  } catch(e){}
+  return { entries: {} };
+}
+function writeSubCacheStore(store){
+  /* سقف حجم: قدیمی‌ترین ورودی‌ها (جز تازه‌ترین) حذف می‌شوند */
+  let json = JSON.stringify(store);
+  while (json.length > SUB_CACHE_MAX_BYTES){
+    const keys = Object.keys(store.entries)
+      .sort((a,b) => (store.entries[a].updatedAt || 0) -
+                     (store.entries[b].updatedAt || 0));
+    if (keys.length <= 1) break;
+    delete store.entries[keys[0]];
+    json = JSON.stringify(store);
+  }
+  try {
+    localStorage.setItem(SUB_CACHE_KEY, json);
+  } catch(e){
+    /* سهمیه پر است: نصف قدیمی‌ترین‌ها را بینداز و یک بار دیگر تلاش کن */
+    const keys = Object.keys(store.entries)
+      .sort((a,b) => (store.entries[a].updatedAt || 0) -
+                     (store.entries[b].updatedAt || 0));
+    for (let i = 0; i < Math.ceil(keys.length / 2); i++)
+      delete store.entries[keys[i]];
+    try { localStorage.setItem(SUB_CACHE_KEY, JSON.stringify(store)); }
+    catch(e2){}
+  }
+}
+function markCoveredRange(startMs, endMs){
+  if (!isFinite(startMs) || !isFinite(endMs) || endMs <= startMs) return;
+  SUB.coveredRanges.push([Math.round(startMs), Math.round(endMs)]);
+  SUB.coveredRanges.sort((a,b) => a[0] - b[0]);
+  const merged = [];
+  for (const r of SUB.coveredRanges){
+    const last = merged[merged.length - 1];
+    if (last && r[0] <= last[1] + 1000) last[1] = Math.max(last[1], r[1]);
+    else merged.push([r[0], r[1]]);
+  }
+  SUB.coveredRanges = merged;
+}
+function applySubCache(url, trackNum){
+  const key = subCacheKeyFor(url, trackNum);
+  SUB.cacheKey = key;
+  SUB.cacheTrack = trackNum;
+  if (!key) return false;
+  const entry = readSubCacheStore().entries[key];
+  if (!entry || !Array.isArray(entry.cues) || !entry.cues.length) return false;
+  /* فیلم متفاوت با همان مسیر نباید قاطی شود: اندازه و مدت باید بخواند */
+  if (entry.fileSize && SUB.fileSize && entry.fileSize !== SUB.fileSize)
+    return false;
+  if (entry.durationMs && SUB.durationMs &&
+      Math.abs(entry.durationMs - SUB.durationMs) > 5000)
+    return false;
+  const collect = [];
+  for (const c of entry.cues) addCue(c.start, c.end, c.text, collect);
+  SUB.coveredRanges = Array.isArray(entry.ranges) ? entry.ranges.slice() : [];
+  SUB.seqCheckpoints = Array.isArray(entry.seq) ? entry.seq.slice() : [];
+  SUB.cacheComplete = !!entry.complete;
+  SUB.cacheFetchedIdx = Array.isArray(entry.fetched) ? entry.fetched : null;
+  SUB.cacheClusterCount = entry.clusterCount || 0;
+  applyCachedFetched();
+  if (collect.length) queueCuesToSend(collect);
+  renderSubtitle();
+  return collect.length > 0;
+}
+/* تکه‌های کش‌شده دوباره گرفته نمی‌شوند؛ فقط وقتی ایندکس کلاسترها
+   همان ایندکس موقع کش‌کردن است (همان تعداد) علامت می‌خورند. */
+function applyCachedFetched(){
+  if (!SUB.clusters.length) return;
+  if (SUB.cacheComplete){
+    for (let i = 0; i < SUB.clusters.length; i++) SUB.fetched.add(i);
+    return;
+  }
+  if (SUB.cacheFetchedIdx && SUB.cacheClusterCount === SUB.clusters.length)
+    for (const i of SUB.cacheFetchedIdx)
+      if (i >= 0 && i < SUB.clusters.length) SUB.fetched.add(i);
+}
+function saveSubCache(force){
+  if (!SUB.cacheKey || !SUB.cues.length) return;
+  if (SUB.source !== 'internal' && !SUB.cacheComplete) return;
+  if (!force){
+    if (SUB.cacheSaveTimer) return;
+    SUB.cacheSaveTimer = setTimeout(() => {
+      SUB.cacheSaveTimer = null;
+      saveSubCache(true);
+    }, 5000);
+    return;
+  }
+  clearTimeout(SUB.cacheSaveTimer); SUB.cacheSaveTimer = null;
+  sortCuesIfNeeded();
+  const entry = {
+    updatedAt: Date.now(),
+    fileSize: SUB.fileSize || null,
+    durationMs: SUB.durationMs || null,
+    clusterCount: SUB.clusters.length || SUB.cacheClusterCount || 0,
+    complete: SUB.cacheComplete || subAllDone(),
+    fetched: [...SUB.fetched],
+    ranges: SUB.coveredRanges,
+    seq: SUB.seqCheckpoints.slice(-4000),
+    cues: SUB.cues.map(c => ({ start: Math.round(c.start),
+                               end: Math.round(c.end), text: c.text })),
+  };
+  /* یک فیلم تنها نباید کل سقف را بگیرد */
+  if (JSON.stringify(entry).length > SUB_CACHE_MAX_BYTES) return;
+  const store = readSubCacheStore();
+  store.entries[SUB.cacheKey] = entry;
+  writeSubCacheStore(store);
+}
+window.addEventListener('pagehide', () => saveSubCache(true));
+
 function hostSubStatus(){
   if (SUB.hostDone)
     subStatus('زیرنویس داخلی فیلم از سازنده اتاق رسید و فعاله؛ <b>کل زیرنویس دانلود شده (' +
       faNum(SUB.cues.length) + ' جمله)</b> و دیگه وسط فیلم قطع نمی‌شه.');
   else
-    subStatus('زیرنویس داخلی فیلم از سازنده اتاق می‌رسه و فعاله؛ در حال دانلود <b>' +
-      STAGE_LABELS[Math.min(SUB.hostStage, 2)] + '</b> زیرنویس… <b>' +
+    subStatus('زیرنویس داخلی فیلم از سازنده اتاق می‌رسه و فعاله؛ بخش دور نقطه پخش در حال دانلوده… <b>' +
       faNum(SUB.cues.length) + ' جمله</b> تا اینجا رسیده.');
 }
 function mergeCues(list, fromPartner, meta){
@@ -4740,6 +5089,14 @@ function mergeCues(list, fromPartner, meta){
      پر می‌کنند؛ جمله تکراری با کلیدش حذف می‌شود. */
   if (fromPartner && SUB.source === 'none') SUB.source = 'host';
   for (const c of (list || [])) addCue(c.start, c.end, c.text);
+  if (fromPartner && meta && meta.done &&
+      meta.track !== null && meta.track !== undefined && S.videoUrl){
+    /* کل زیرنویس از سازنده رسیده؛ کشش کن تا دفعه بعد دانلود نشود */
+    SUB.cacheKey = subCacheKeyFor(S.videoUrl, meta.track);
+    SUB.cacheTrack = meta.track;
+    SUB.cacheComplete = true;
+    saveSubCache(false);
+  }
   if (SUB.source === 'host') hostSubStatus();
   renderSubtitle();
 }
@@ -4753,9 +5110,10 @@ function onCuesProgress(msg){
 function onCuesReset(){
   if (SUB.source === 'external' || SUB.source === 'internal') return;
   SUB.cues = []; SUB.cueKeys.clear(); SUB.lastCueEnd = 0;
+  SUB.cacheKey = null; SUB.cacheTrack = null; SUB.cacheComplete = false;
   SUB.hostStage = 0; SUB.hostDone = false; SUB.lastCueAt = Date.now();
   SUB.source = 'host';
-  subStatus('ترک زیرنویس عوض شد؛ زیرنویس تازه یک‌سوم یک‌سوم از سازنده اتاق می‌رسه…');
+  subStatus('ترک زیرنویس عوض شد؛ زیرنویس تازه بخش‌بخش دور نقطه پخش از سازنده اتاق می‌رسه…');
   renderSubtitle();
 }
 /* جمله‌های تازه دسته‌ای برای بقیه فرستاده می‌شوند، نه یکی‌یکی؛
@@ -4779,14 +5137,14 @@ function flushCueSend(){
   const buf = SUB.cueSendBuf.splice(0);
   const track = SUB.selectedTrack ? SUB.selectedTrack.number : null;
   for (let i = 0; i < buf.length; i += 300)
-    send({ type:'cues', track: track, stage: SUB.preloadStage,
-           done: SUB.preloadStage >= 3, cues: buf.slice(i, i + 300) });
+    send({ type:'cues', track: track, stage: subStageCompat(),
+           done: subAllDone(), cues: buf.slice(i, i + 300) });
 }
 function sendCueProgress(){
   SUB.lastProgressSent = Date.now();
   if (S.mode === 'solo' || !(S.mode === 'host' || amLeader())) return;
-  send({ type:'cues-progress', stage: SUB.preloadStage,
-         done: SUB.preloadStage >= 3, count: SUB.cues.length });
+  send({ type:'cues-progress', stage: subStageCompat(),
+         done: subAllDone(), count: SUB.cues.length });
 }
 let cuesSendTimer = null, lastCuesSentAt = 0, lastCuesSentCount = -1;
 function sendAllCues(force){
@@ -4806,8 +5164,8 @@ function sendAllCues(force){
   clearTimeout(cuesSendTimer);
   const step = () => {
     if (i >= all.length) return;
-    send({ type:'cues', track: track, stage: SUB.preloadStage,
-           done: SUB.preloadStage >= 3, cues: all.slice(i, i + 300) });
+    send({ type:'cues', track: track, stage: subStageCompat(),
+           done: subAllDone(), cues: all.slice(i, i + 300) });
     i += 300;
     if (i < all.length) cuesSendTimer = setTimeout(step, 60);
   };
@@ -4822,7 +5180,7 @@ function renderSubtitle(){
   const overlay = $('subOverlay');
   if (!SUB.enabled || !SUB.cues.length){ overlay.classList.add('hidden'); return; }
   sortCuesIfNeeded();
-  const t = (video.currentTime + SUB.offset) * 1000;
+  const t = (playerTimeSec() + SUB.offset) * 1000;
   let lo = 0, hi = SUB.cues.length - 1, foundIdx = -1;
   while (lo <= hi){
     const mid = (lo + hi) >> 1;
@@ -4927,7 +5285,7 @@ async function scanCluster(url, start, end, gen, collect, onBlock, signal, urgen
     /* تیکه‌های جلوتر وقتی بافر فیلم خالی است صبر می‌کنند تا
        دانلود زیرنویس، بافر فیلم را گیر نیندازد؛ تیکه دور نقطه
        پخش (urgent) هیچ‌وقت منتظر نمی‌ماند. */
-    if (!urgent) await waitForBufferRoom(gen, false, 20000);
+    if (!urgent) await waitForBufferRoom(gen, urgent, 20000);
     const wEnd = Math.min(p + winSize - 1, end - 1);
     win = await fetchRange(url, p, wEnd, signal);
     winStart = p;
@@ -4937,6 +5295,10 @@ async function scanCluster(url, start, end, gen, collect, onBlock, signal, urgen
   while (pos < end){
     if (gen !== SUB.gen || (signal && signal.aborted))
       return { clusterTs, nextPos: pos, completed: false };
+    /* صفحه پنهان یا مکث طولانی: دانلود زیرنویس می‌ایستد (جز تکه
+       فوری دور نقطه پخش در مکث) و با برگشت/پخش از سر گرفته می‌شود. */
+    if (document.hidden || (!urgent && subPauseHeld()))
+      return { clusterTs, nextPos: pos, completed: false, held: true };
     if (!win || pos < winStart || pos - winStart > win.length - 24)
       await windowAt(pos);
     const off = pos - winStart;
@@ -5040,23 +5402,17 @@ function parseMkvHeadBuffer(head){
 }
 function adoptClusters(url, clusters){
   if (!clusters.length || S.videoUrl !== url) return;
+  SUB.cuesPending = false;
   if (SUB.source === 'internal' && !SUB.clusters.length){
     SUB.clusters = clusters;
     SUB.fetching.clear();
-    /* کلاسترهایی که در خواندن ترتیبی آمده‌اند دوباره دانلود نمی‌شوند. */
+    /* کلاسترهایی که در خواندن ترتیبی یا از کش آمده‌اند دوباره
+       دانلود نمی‌شوند. */
     for (let i = 0; i < clusters.length; i++)
       if (clusters[i].timeMs < SUB.seqLastTimeMs) SUB.fetched.add(i);
+    applyCachedFetched();
     SUB.seqPos = null;
-    /* اگر دانلود تمام شده بود ولی با ایندکس معلوم شد تکه‌ای جا
-       افتاده، همان تکه‌ها دوباره در صف دانلود می‌روند. */
-    if (SUB.preloadStage >= 3){
-      const gap = clusters.findIndex((c, i) => !SUB.fetched.has(i));
-      if (gap >= 0){
-        SUB.failed.clear(); SUB.gapRounds = 0;
-        SUB.preloadStage = stageOfCluster(gap);
-      }
-    }
-    ensureSubsAround(video.currentTime || 0, false);
+    ensureSubsAround(playerTimeSec(), false);
   }
 }
 function getMkvHead(url){
@@ -5100,7 +5456,7 @@ function getMkvHead(url){
     if (!cuesPos && seekMap[ID.Cues]) cuesPos = seekMap[ID.Cues];
     if (!tracks) throw new Error('no-tracks');
     const result = { tracks, clusters: [], durationMs: info.durationMs || null,
-             segmentStart, firstCluster, seekMap,
+             segmentStart, firstCluster, seekMap, cuesPending: !!cuesPos,
              timestampScale: SUB.timestampScale, fileSize: SUB.fileSize };
     if (cuesPos){
       /* ایندکس Cues برای seek لازم است ولی نباید شروع پخش را نگه دارد:
@@ -5114,7 +5470,16 @@ function getMkvHead(url){
       loadCues().then(clusters => {
         result.clusters = clusters;
         adoptClusters(url, clusters);
-      }).catch(() => {});
+      }).catch(() => {
+        /* ایندکس نیامد: خواندن ترتیبی محدود به پنجره شروع می‌شود */
+        SUB.cuesPending = false;
+        if (S.videoUrl === url && SUB.source === 'internal' &&
+            !SUB.clusters.length && SUB.seqPos === null){
+          SUB.seqPos = SUB.seqStartPos !== null ? SUB.seqStartPos
+                                                 : SUB.segmentStart;
+          ensureSubsAround(playerTimeSec(), false);
+        }
+      });
     }
     return result;
   })();
@@ -5143,24 +5508,16 @@ function maybeStartExtraction(){
 async function startExtraction(url, force){
   if (SUB.extracting) return;
   if (!force && !canExtractSubs()){
-    /* مهمان قبلاً هم‌زمان با سازنده کلاسترهای فیلم را برای زیرنویس
-       دانلود می‌کرد و بافر فیلمش عقب می‌افتاد؛ حالا جمله‌ها از
-       سازنده می‌رسند. اگر نرسیدند، خودش دست به کار می‌شود.
-       تایمر فقط یک بار گذاشته می‌شود تا صدا زدن‌های پی‌درپی
-       (timeupdate) آن را عقب نیندازند و مهمان بی‌زیرنویس نماند. */
-    if (!SUB.fallbackTimer){
-      if (SUB.source === 'none')
-        subStatus('زیرنویس داخلی فیلم یک‌سوم یک‌سوم از سازنده اتاق می‌رسه…');
-      SUB.fallbackTimer = setTimeout(() => {
-        SUB.fallbackTimer = null;
-        if (S.videoUrl === url && !SUB.cues.length &&
-            SUB.source !== 'external' && !SUB.selectedTrack)
-          startExtraction(url, true);
-      }, 20000);
-    }
+    /* مهمان بی‌دلیل استخراج را شروع نمی‌کند و تایمر کوتاهی هم
+       ندارد؛ جمله‌ها از سازنده می‌رسند. فقط اگر سازنده رفت و
+       مهمان رهبر شد، یا زیرنویس مدت طولانی قطع بود و پخش از
+       آخرین جمله جلو زد، guestRecoveryCheck خودش دست به کار
+       می‌شود (آن هم فقط پنجره دور نقطه پخش). */
+    if (!SUB.guestWaitSince) SUB.guestWaitSince = Date.now();
+    if (SUB.source === 'none')
+      subStatus('زیرنویس داخلی فیلم بخش‌بخش دور نقطه پخش از سازنده اتاق می‌رسه…');
     return;
   }
-  clearTimeout(SUB.fallbackTimer); SUB.fallbackTimer = null;
   SUB.extracting = true;
   const gen = SUB.gen;
   try {
@@ -5189,20 +5546,25 @@ async function startExtraction(url, force){
       sel.appendChild(o);
     }
     sel.classList.remove('hidden');
-    subStatus('<b>' + escapeHtml(trackLabel(SUB.selectedTrack)) +
-      '</b> پیدا شد؛ دانلود زیرنویس یک‌سوم یک‌سوم شروع شد…');
-
     if (mkv.clusters.length && !SUB.clusters.length)
       SUB.clusters = mkv.clusters;
+    SUB.cuesPending = !!mkv.cuesPending && !SUB.clusters.length;
     if (gen !== SUB.gen) return;
+    /* کش همین فیلم و ترک: جمله‌های قبلی فوری می‌آیند و تکه‌های
+       کش‌شده دوباره دانلود نمی‌شوند. */
+    const fromCache = applySubCache(url, SUB.selectedTrack.number);
+    subStatus('<b>' + escapeHtml(trackLabel(SUB.selectedTrack)) +
+      '</b> پیدا شد؛ ' + (fromCache
+        ? 'زیرنویس از کش اومد و فقط بخش دور نقطه پخش چک می‌شه…'
+        : 'دانلود زیرنویس دور نقطه پخش (۲ دقیقه عقب تا ۱۵ دقیقه جلو) شروع شد…'));
     if (!SUB.clusters.length && SUB.seqPos === null){
       SUB.seqPos = mkv.firstCluster !== null ? mkv.firstCluster :
         (mkv.seekMap[ID.Cluster] || mkv.segmentStart);
       SUB.seqStartPos = SUB.seqPos;
-      SUB.seqLastTimeMs = -1; SUB.seqDone = false;
+      if (SUB.seqLastTimeMs < 0) SUB.seqDone = false;
     }
     sendCueProgress();
-    ensureSubsAround(video.currentTime || 0, false);
+    ensureSubsAround(playerTimeSec(), false);
   } catch(err){
     if (gen !== SUB.gen) return;
     if (err.message === 'range-unsupported' || !SUB.rangeOk){
@@ -5228,13 +5590,13 @@ function bufferedAheadSec(){
 /* جلوتر دانلودشده از نقطه پخش؛ همان بافر خود مرورگر. */
 function downloadedAheadSec(){ return bufferedAheadSec(); }
 
-/* ---- دانلود زیرنویس یک‌سوم یک‌سوم ----
-   قبلاً فقط کلاستر دور نقطه پخش خوانده می‌شد و آن هم وقتی بافر
-   جلو پر بود؛ برای همین بعد از یک فاصله بی‌دیالوگ، جمله بعدی
-   نمی‌آمد و باید ۱۰ ثانیه برمی‌گشتی عقب تا خواندن دوباره راه
-   بیفتد. حالا از اول فیلم یک‌سوم اول، بعد یک‌سوم دوم و بعد تیکه
-   آخر در پس‌زمینه دانلود می‌شود؛ تکه دور نقطه پخش و دو تکه
-   بعدش همیشه جلوتر از صف‌اند و تکه ناموفق دوباره تلاش می‌شود. */
+/* ---- دانلود پنجره‌ای زیرنویس دور نقطه پخش ----
+   فقط کلاسترهای ۲ دقیقه عقب تا ۱۵ دقیقه جلوتر از جای فعلی فیلم
+   دانلود می‌شوند؛ با جلو رفتن فیلم یا seek پنجره جلو می‌رود.
+   پنجره جلوتر جمله بعد از فاصله بی‌دیالوگ را از قبل می‌آورد تا
+   زیرنویس فارسی بعد از سکوت پیوسته ادامه پیدا کند. مکث بیش از
+   ۶۰ ثانیه (جز تکه فوری دور نقطه پخش) و صفحه پنهان دانلود را
+   نگه می‌دارند و با پخش/برگشت ادامه پیدا می‌کند. */
 function subTotalMs(){
   if (SUB.durationMs) return SUB.durationMs;
   if (video.duration && isFinite(video.duration)) return video.duration * 1000;
@@ -5249,25 +5611,45 @@ function clusterIdxAt(tMs){
   }
   return idx;
 }
-function stageEndIdx(stage){
-  const n = SUB.clusters.length;
-  if (stage >= 2) return n;
-  const total = subTotalMs();
-  if (total){
-    const threshold = total * (stage + 1) / 3;
-    for (let i = 0; i < n; i++)
-      if (SUB.clusters[i].timeMs >= threshold) return i;
-    return n;
+function clusterEndMs(idx){
+  const next = SUB.clusters[idx + 1];
+  if (next) return next.timeMs;
+  return subTotalMs() || (SUB.clusters[idx].timeMs + 30000);
+}
+function subWindowRange(tMs, aheadMs){
+  if (!SUB.clusters.length) return null;
+  const begin = clusterIdxAt(Math.max(0, tMs - SUB_BACK_MS));
+  let end = clusterIdxAt(tMs + aheadMs);
+  while (end + 1 < SUB.clusters.length &&
+         SUB.clusters[end + 1].timeMs <= tMs + aheadMs) end++;
+  return { begin, end };
+}
+function subPauseHeld(){
+  return !!(video.paused && !video.ended && SUB.pausedSince &&
+            Date.now() - SUB.pausedSince > SUB_PAUSE_HOLD_MS);
+}
+/* done پروتکل اتاق: فقط وقتی واقعاً همه تکه‌های فیلم رسیده‌اند */
+function subAllDone(){
+  if (SUB.source === 'external' || SUB.hostDone || SUB.cacheComplete)
+    return true;
+  if (SUB.clusters.length)
+    return SUB.fetched.size >= SUB.clusters.length;
+  return !!(SUB.seqDone && !SUB.seqGaps);
+}
+/* stage پروتکل اتاق برای سازگاری با اپ: ۰ تا ۲ از سهم تکه‌های
+   رسیده، ۳ فقط وقتی کل زیرنویس رسیده باشد. */
+function subStageCompat(){
+  let stage = 0;
+  if (subAllDone()) stage = 3;
+  else if (SUB.clusters.length)
+    stage = Math.min(2, Math.floor(SUB.fetched.size / SUB.clusters.length * 3));
+  else {
+    const total = subTotalMs();
+    if (total && SUB.seqLastTimeMs > 0)
+      stage = Math.min(2, Math.floor(SUB.seqLastTimeMs / total * 3));
   }
-  return Math.ceil(n * (stage + 1) / 3);
-}
-function stageStartIdx(stage){
-  return stage <= 0 ? 0 : stageEndIdx(stage - 1);
-}
-function stageOfCluster(idx){
-  for (let stage = 0; stage < 3; stage++)
-    if (idx < stageEndIdx(stage)) return stage;
-  return 2;
+  SUB.preloadStage = stage;
+  return stage;
 }
 function clusterGaps(){
   const gaps = [];
@@ -5275,94 +5657,73 @@ function clusterGaps(){
     if (!SUB.fetched.has(i)) gaps.push(i);
   return gaps;
 }
+function windowFailedGaps(){
+  const tMs = playerTimeSec() * 1000;
+  const range = subWindowRange(tMs, SUB_AHEAD_MS);
+  if (!range) return [];
+  const gaps = [];
+  for (let i = range.begin; i <= range.end; i++)
+    if (!SUB.fetched.has(i) && (SUB.failed.get(i) || 0) >= SUB_MAX_TRIES)
+      gaps.push(i);
+  return gaps;
+}
+function windowComplete(){
+  const tMs = playerTimeSec() * 1000;
+  const range = subWindowRange(tMs, SUB_AHEAD_MS);
+  if (!range) return SUB.seqLastTimeMs >= tMs + SUB_AHEAD_MS;
+  for (let i = range.begin; i <= range.end; i++)
+    if (!SUB.fetched.has(i)) return false;
+  return true;
+}
 function updateInternalStatus(force){
   if (SUB.source !== 'internal' || !SUB.selectedTrack) return;
   const now = Date.now();
   if (!force && now - SUB.statusAt < 900) return;
   SUB.statusAt = now;
   const label = '<b>' + escapeHtml(trackLabel(SUB.selectedTrack)) + '</b> فعاله — ';
-  if (SUB.preloadStage >= 3){
-    const gaps = SUB.clusters.length ? clusterGaps().length : SUB.seqGaps;
-    if (gaps)
-      subStatus(label + 'بیشتر زیرنویس دانلود شد (<b>' + faNum(SUB.cues.length) +
-        ' جمله</b>) ولی چند تکه‌اش نیومد؛ دکمه «دانلود زیرنویس داخلی فیلم» رو بزن تا دوباره تلاش کنه.');
-    else
-      subStatus(label + '<b>کل زیرنویس دانلود شد (' + faNum(SUB.cues.length) +
-        ' جمله)</b>؛ دیگه وسط فیلم قطع نمی‌شه.');
+  if (subAllDone()){
+    subStatus(label + '<b>کل زیرنویس دانلود شده (' + faNum(SUB.cues.length) +
+      ' جمله)</b>؛ دیگه وسط فیلم قطع نمی‌شه.');
+  } else if (document.hidden || subPauseHeld()){
+    subStatus(label + 'دانلود زیرنویس نگه داشته شده؛ با پخش فیلم ادامه پیدا می‌کنه. <b>' +
+      faNum(SUB.cues.length) + ' جمله</b> تا اینجا رسیده.');
+  } else if (windowComplete()){
+    subStatus(label + 'زیرنویس دور نقطه پخش رسیده (<b>' + faNum(SUB.cues.length) +
+      ' جمله</b>)؛ با جلو رفتن فیلم، بخش بعدی خودش میاد.');
   } else {
-    subStatus(label + 'در حال دانلود <b>' +
-      STAGE_LABELS[SUB.preloadStage] + '</b> زیرنویس… <b>' +
+    subStatus(label + 'در حال دانلود زیرنویس دور نقطه پخش (۲ دقیقه عقب تا ۱۵ دقیقه جلو)… <b>' +
       faNum(SUB.cues.length) + ' جمله</b> تا اینجا رسیده.');
   }
 }
-function announceStageDone(lastDoneStage){
+function announceAllDone(){
+  if (SUB.doneAnnounced) return;
+  SUB.doneAnnounced = true;
   flushCueSend();
   sendCueProgress();
+  saveSubCache(true);
   updateInternalStatus(true);
-  if (lastDoneStage < 2)
-    toast(STAGE_LABELS[lastDoneStage] + ' زیرنویس دانلود شد؛ حالا ' +
-      STAGE_LABELS[lastDoneStage + 1] + ' رو دانلود می‌کنم.');
-  else if (SUB.clusters.length && clusterGaps().length)
-    toast('بیشتر زیرنویس دانلود شد؛ چند تکه‌اش نیومد و دوباره تلاش می‌کنم.', 6000);
-  else
-    toast('کل زیرنویس دانلود شد؛ دیگه وسط فیلم قطع نمی‌شه.');
-}
-/* مرحله‌ای که همه تکه‌هایش آمده (یا بعد از چند تلاش نیامده) تمام
-   است؛ به مرحله بعد برو. برمی‌گرداند مرحله عوض شد یا نه. */
-function advanceStages(){
-  let lastDone = -1;
-  while (SUB.preloadStage < 3){
-    const stage = SUB.preloadStage;
-    let done = false;
-    if (SUB.clusters.length){
-      const start = stageStartIdx(stage), end = stageEndIdx(stage);
-      done = true;
-      for (let i = start; i < end; i++){
-        if (!SUB.fetched.has(i) && (SUB.failed.get(i) || 0) < 5){
-          done = false; break;
-        }
-      }
-    } else if (SUB.seqDone){
-      done = true;
-    } else {
-      const total = subTotalMs();
-      if (total)
-        done = SUB.seqLastTimeMs >= total * (stage + 1) / 3;
-      else if (SUB.fileSize && SUB.seqPos !== null)
-        done = SUB.seqPos >= SUB.fileSize * (stage + 1) / 3;
-    }
-    if (!done) break;
-    SUB.preloadStage++;
-    lastDone = stage;
-  }
-  if (lastDone < 0) return false;
-  /* تکه جاافتاده برای همیشه رها نمی‌شود: بعد از تیکه آخر، چند
-     دور دیگر فقط همان تکه‌ها دوباره تلاش می‌شوند. */
-  if (SUB.preloadStage >= 3 && SUB.clusters.length){
-    const gaps = clusterGaps();
-    if (gaps.length && SUB.gapRounds < 3){
-      SUB.gapRounds++;
-      SUB.failed.clear();
-      SUB.preloadStage = stageOfCluster(gaps[0]);
-      subStatus('چند تکه زیرنویس نیومد؛ دوباره دارم همونا رو دانلود می‌کنم…');
-      sendCueProgress();
-      return true;
-    }
-  }
-  announceStageDone(lastDone);
-  return true;
+  toast('کل زیرنویس دانلود شد؛ دیگه وسط فیلم قطع نمی‌شه.');
 }
 async function waitForBufferRoom(gen, urgent, capMs){
   if (urgent) return;
   const started = Date.now();
   /* وقتی فیلم در حال پخش است و بافر جلو خالی است، دانلود تیکه‌های
      جلوتر صبر می‌کند تا فیلم گیر نکند؛ ولی سقف دارد تا زیرنویس
-     روی اینترنت کند بی‌نهایت عقب نماند. فیلم نگه داشته شده باشد
-     دانلود با خیال راحت جلو می‌رود. */
+     روی اینترنت کند بی‌نهایت عقب نماند. */
   while (gen === SUB.gen && SUB.source === 'internal' &&
+         !document.hidden && !subPauseHeld() &&
          !video.paused && !video.ended && video.readyState >= 2 &&
          bufferedAheadSec() < 4 && Date.now() - started < capMs)
     await sleepMs(900);
+}
+/* خواب قابل قطع با seek: تلاش دوباره نباید تکه جای تازه را عقب بیندازد */
+async function sleepSub(gen, ms){
+  const startedAt = video.currentTime || 0;
+  const until = Date.now() + ms;
+  while (gen === SUB.gen && Date.now() < until){
+    if (Math.abs((video.currentTime || 0) - startedAt) > 20) return;
+    await sleepMs(Math.min(400, until - Date.now()));
+  }
 }
 async function fetchCluster(idx, gen, urgent){
   if (SUB.fetched.has(idx)) return true;
@@ -5374,54 +5735,89 @@ async function fetchCluster(idx, gen, urgent){
   if (!cl) return false;
   SUB.fetching.add(idx);
   const collect = [];
-  let ok = false;
+  const ctrl = new AbortController();
+  SUB.activeAbort = ctrl; SUB.activeUrgent = !!urgent;
+  let ok = false, held = false;
   try {
-    const headBuf = await fetchRange(S.videoUrl, cl.pos, cl.pos + 15);
+    const headBuf = await fetchRange(S.videoUrl, cl.pos, cl.pos + 15, ctrl.signal);
     const h = readHeader(headBuf, 0);
     if (!h || h.id !== ID.Cluster) throw new Error('bad-cluster');
     const dataStart = cl.pos + h.headerLen;
     const dataEnd = h.size < 0 ? cl.end :
       Math.min(cl.pos + h.headerLen + h.size, cl.end);
     const r = await scanCluster(S.videoUrl, dataStart, dataEnd, gen,
-                                collect, null, null, urgent);
-    /* فقط خواندن کامل «دانلودشده» حساب می‌شود؛ خواندن ناقص قبلاً
-       هم دانلودشده علامت می‌خورد و جمله‌های آن تکه برای همیشه
-       گم می‌شدند. */
+                                collect, null, ctrl.signal, urgent);
+    /* فقط خواندن کامل «دانلودشده» حساب می‌شود */
     ok = r.completed;
-    if (ok) SUB.fetched.add(idx);
-  } catch(e){ ok = false; }
+    held = !!r.held;
+    if (ok){
+      SUB.fetched.add(idx);
+      markCoveredRange(cl.timeMs, clusterEndMs(idx));
+    }
+  } catch(e){
+    ok = false;
+    held = ctrl.signal.aborted || document.hidden ||
+           (!urgent && subPauseHeld());
+  }
   SUB.fetching.delete(idx);
+  if (SUB.activeAbort === ctrl){ SUB.activeAbort = null; SUB.activeUrgent = false; }
   if (gen !== SUB.gen) return false;
   if (collect.length) queueCuesToSend(collect);
+  if (ok || collect.length) saveSubCache(false);
   updateInternalStatus();
   renderSubtitle();
-  return ok;
+  return ok ? true : (held ? 'held' : false);
 }
-/* خواندن ترتیبی وقتی ایندکس کلاسترها (Cues) هنوز نیامده یا نیست:
-   یک عنصر جلو می‌رود؛ مرحله‌ها با زمان فیلم شمرده می‌شوند. */
+/* خواندن ترتیبی وقتی ایندکس کلاسترها (Cues) نیست یا هنوز نیامده:
+   فقط تا لبه پنجره جلو می‌رود (تا وقتی ایندکس در راه است فقط تا
+   تکه فوری)، نه تا آخر فیلم. تکه‌های کش‌شده با checkpoint رد
+   می‌شوند. بدون ایندکس، seek خیلی جلوتر از جای خواندن ترتیبی
+   ناچار از همان‌جا ادامه پیدا می‌کند تا به پنجره برسد. */
+function jumpSeqCheckpoint(){
+  if (SUB.seqPos === null) return false;
+  for (const cp of SUB.seqCheckpoints){
+    if (cp.pos <= SUB.seqPos && SUB.seqPos < cp.nextPos){
+      SUB.seqPos = cp.nextPos;
+      if (cp.timeMs > SUB.seqLastTimeMs) SUB.seqLastTimeMs = cp.timeMs;
+      return true;
+    }
+  }
+  return false;
+}
 async function scanNextSeq(gen, urgent){
   if (SUB.seqDone || SUB.seqPos === null) return true;
   if (SUB.fileSize && SUB.seqPos >= SUB.fileSize){
     SUB.seqDone = true; return true;
   }
+  const startPos = SUB.seqPos;
+  const ctrl = new AbortController();
+  SUB.activeAbort = ctrl; SUB.activeUrgent = !!urgent;
   let headBuf;
   try {
-    headBuf = await fetchRange(S.videoUrl, SUB.seqPos, SUB.seqPos + 15);
+    headBuf = await fetchRange(S.videoUrl, SUB.seqPos, SUB.seqPos + 15, ctrl.signal);
   } catch(e){
+    if (SUB.activeAbort === ctrl){ SUB.activeAbort = null; SUB.activeUrgent = false; }
+    if (ctrl.signal.aborted || document.hidden ||
+        (!urgent && subPauseHeld())) return 'held';
     SUB.seqFailures++;
-    /* نزدیک آخر فایل اگر خواندن نشد، زیرنویس عملاً تمام شده و
-       نباید دانلود برای همیشه روی همان نقطه بایستد. */
     const total = subTotalMs();
     const nearEnd = (SUB.fileSize && SUB.seqPos >= SUB.fileSize - 1048576) ||
       (total && SUB.seqLastTimeMs >= total - 120000);
-    if (SUB.seqFailures >= 3 && nearEnd){ SUB.seqDone = true; return true; }
-    if (SUB.seqFailures >= 5) SUB.seqFailures = 0;
+    if (SUB.seqFailures >= SUB_MAX_TRIES && nearEnd){
+      SUB.seqDone = true; return true;
+    }
+    if (SUB.seqFailures >= SUB_MAX_TRIES) SUB.seqFailures = 0;
     return false;
   }
   const h = readHeader(headBuf, 0);
-  if (!h){ SUB.seqDone = true; return true; }
+  if (!h){
+    SUB.seqDone = true;
+    if (SUB.activeAbort === ctrl){ SUB.activeAbort = null; SUB.activeUrgent = false; }
+    return true;
+  }
   const dataStart = SUB.seqPos + h.headerLen;
   if (h.id !== ID.Cluster){
+    if (SUB.activeAbort === ctrl){ SUB.activeAbort = null; SUB.activeUrgent = false; }
     if (h.size < 0){ SUB.seqDone = true; return true; }
     SUB.seqFailures = 0;
     SUB.seqPos = dataStart + h.size;
@@ -5430,13 +5826,28 @@ async function scanNextSeq(gen, urgent){
   const dataEnd = h.size < 0 ? (SUB.fileSize || dataStart + 67108864)
                              : dataStart + h.size;
   const collect = [];
-  const r = await scanCluster(S.videoUrl, dataStart, dataEnd, gen,
-                              collect, null, null, urgent);
+  let r;
+  try {
+    r = await scanCluster(S.videoUrl, dataStart, dataEnd, gen,
+                          collect, null, ctrl.signal, urgent);
+  } catch(e){
+    if (SUB.activeAbort === ctrl){ SUB.activeAbort = null; SUB.activeUrgent = false; }
+    if (collect.length) queueCuesToSend(collect);
+    if (ctrl.signal.aborted || document.hidden ||
+        (!urgent && subPauseHeld())) return 'held';
+    SUB.seqFailures++;
+    return false;
+  }
+  if (SUB.activeAbort === ctrl){ SUB.activeAbort = null; SUB.activeUrgent = false; }
   if (gen !== SUB.gen) return false;
+  if (r.held){
+    if (collect.length) queueCuesToSend(collect);
+    return 'held';
+  }
   if (!r.completed){
     SUB.seqFailures++;
-    if (SUB.seqFailures < 5) return false; /* همان کلاستر دوباره */
-    /* بعد از چند تلاش از این تکه رد شو تا بقیه زیرنویس نایستد. */
+    if (SUB.seqFailures < SUB_MAX_TRIES) return false; /* همان کلاستر دوباره */
+    /* بعد از حداکثر تلاش از این تکه رد شو تا بقیه زیرنویس نایستد. */
     SUB.seqFailures = 0;
     SUB.seqGaps++;
     if (h.size < 0){ SUB.seqDone = true; return true; }
@@ -5445,25 +5856,25 @@ async function scanNextSeq(gen, urgent){
   }
   SUB.seqLastTimeMs = r.clusterTs * SUB.timestampScale / 1e6;
   SUB.seqPos = h.size < 0 ? r.nextPos : dataEnd;
+  SUB.seqCheckpoints.push({ pos: startPos, nextPos: SUB.seqPos,
+                            timeMs: Math.round(SUB.seqLastTimeMs) });
   if (collect.length) queueCuesToSend(collect);
+  saveSubCache(false);
   updateInternalStatus();
   renderSubtitle();
   return true;
 }
-function nextPreloadIdx(){
-  /* اول تکه‌های دور نقطه پخش؛ بعد ادامه همان یک‌سوم در حال دانلود */
-  while (SUB.priorityQueue.length){
-    const idx = SUB.priorityQueue[0];
-    if (SUB.fetched.has(idx) || (SUB.failed.get(idx) || 0) >= 5){
-      SUB.priorityQueue.shift();
-      continue;
-    }
-    return idx;
-  }
-  const start = stageStartIdx(SUB.preloadStage);
-  const end = stageEndIdx(SUB.preloadStage);
-  for (let i = start; i < end; i++)
-    if (!SUB.fetched.has(i) && (SUB.failed.get(i) || 0) < 5) return i;
+function nextWindowIdx(held){
+  const tMs = playerTimeSec() * 1000;
+  const range = subWindowRange(tMs, held ? SUB_IMMEDIATE_MS : SUB_AHEAD_MS);
+  if (!range) return null;
+  const eligible = i => !SUB.fetched.has(i) && !SUB.fetching.has(i) &&
+                        (SUB.failed.get(i) || 0) < SUB_MAX_TRIES;
+  /* اول از نقطه پخش به جلو (جمله بعد از سکوت از قبل برسد)،
+     بعد تکه‌های عقب پنجره از نزدیک به دور */
+  const start = Math.min(Math.max(clusterIdxAt(tMs), range.begin), range.end);
+  for (let i = start; i <= range.end; i++) if (eligible(i)) return i;
+  for (let i = start - 1; i >= range.begin; i--) if (eligible(i)) return i;
   return null;
 }
 async function preloadSubtitles(gen){
@@ -5473,42 +5884,80 @@ async function preloadSubtitles(gen){
   try {
     while (gen === SUB.gen && SUB.source === 'internal' &&
            SUB.selectedTrack && S.videoUrl){
-      if (advanceStages()) continue;
-      if (SUB.preloadStage >= 3) break;
+      if (subAllDone()){ announceAllDone(); break; }
+      if (document.hidden){ await sleepMs(1000); continue; }
+      if (video.paused && !video.ended){
+        if (!SUB.pausedSince) SUB.pausedSince = Date.now();
+      } else SUB.pausedSince = 0;
       /* هر چند وقت یک بار به مهمان‌ها خبر بده دانلود زنده است تا
-         فکر نکنند زیرنویس قطع شده و خودشان دانلود را شروع نکنند. */
-      if (Date.now() - SUB.lastProgressSent > 20000) sendCueProgress();
+         فکر نکنند زیرنویس قطع شده و خودشان دانلود را شروع نکنند؛
+         حتی وقتی پنجره کامل است و حلقه بیکار منتظر جلو رفتن فیلم است. */
+      if (Date.now() - SUB.lastProgressSent > 30000) sendCueProgress();
+      const held = subPauseHeld();
+      const tMs = playerTimeSec() * 1000;
       if (SUB.clusters.length){
-        const idx = nextPreloadIdx();
-        if (idx === null){ await sleepMs(700); continue; }
-        const tMs = (video.currentTime || 0) * 1000;
+        const idx = nextWindowIdx(held);
+        if (idx === null){
+          /* فقط یک دور اضافه، با فاصله زیاد، برای تکه‌های جاافتاده پنجره */
+          const gaps = held ? [] : windowFailedGaps();
+          if (gaps.length && SUB.gapRounds < 1){
+            SUB.gapRounds++;
+            await sleepSub(gen, 20000);
+            if (gen !== SUB.gen) break;
+            for (const g of windowFailedGaps()) SUB.failed.delete(g);
+            continue;
+          }
+          updateInternalStatus();
+          await sleepMs(900);
+          continue;
+        }
         const cl = SUB.clusters[idx];
-        const urgent = SUB.priorityQueue.includes(idx) ||
-          (cl.timeMs <= tMs + 20000 && cl.timeMs >= tMs - 30000);
+        const urgent = cl.timeMs <= tMs + SUB_IMMEDIATE_MS &&
+                       clusterEndMs(idx) >= tMs - SUB_BACK_MS;
         await waitForBufferRoom(gen, urgent, 10000);
         if (gen !== SUB.gen) break;
+        if (document.hidden || (subPauseHeld() && !urgent)) continue;
         const ok = await fetchCluster(idx, gen, urgent);
         if (gen !== SUB.gen) break;
-        if (ok){
+        if (ok === true){
           SUB.failed.delete(idx);
           SUB.priorityQueue = SUB.priorityQueue.filter(i => i !== idx);
+        } else if (ok === 'held'){
+          await sleepMs(700);
         } else {
           const n = (SUB.failed.get(idx) || 0) + 1;
           SUB.failed.set(idx, n);
-          if (n < 5) await sleepMs(Math.min(1000 * n, 4000));
+          if (n < SUB_MAX_TRIES) await sleepSub(gen, Math.min(4000 * n, 12000));
         }
       } else if (SUB.seqPos !== null){
-        const urgent = SUB.seqLastTimeMs <
-          ((video.currentTime || 0) + 30) * 1000;
+        if (jumpSeqCheckpoint()) continue;
+        if (SUB.cuesPending && tMs > SUB_BACK_MS &&
+            SUB.seqLastTimeMs < tMs - SUB_BACK_MS){
+          /* ایندکس در راه است و فیلم از وسط شروع شده؛ خواندن از اول
+             فیلم برای رسیدن به پنجره هدر دادن دانلود است */
+          await sleepMs(900);
+          continue;
+        }
+        /* تا وقتی ایندکس در راه است یا مکث طولانی است، فقط تکه فوری */
+        const limitMs = tMs + ((SUB.cuesPending || held)
+                               ? SUB_IMMEDIATE_MS : SUB_AHEAD_MS);
+        if (SUB.seqDone || SUB.seqLastTimeMs >= limitMs){
+          updateInternalStatus();
+          await sleepMs(900);
+          continue;
+        }
+        const urgent = SUB.seqLastTimeMs < tMs + SUB_IMMEDIATE_MS;
+        if (held && !urgent){ await sleepMs(900); continue; }
         await waitForBufferRoom(gen, urgent, 10000);
         if (gen !== SUB.gen) break;
+        if (document.hidden || (subPauseHeld() && !urgent)) continue;
         let ok = false;
         try { ok = await scanNextSeq(gen, urgent); }
         catch(e){ ok = false; }
         if (gen !== SUB.gen) break;
-        if (!ok) await sleepMs(2000);
+        if (ok === 'held') await sleepMs(700);
+        else if (!ok) await sleepSub(gen, 5000);
       } else {
-        /* ایندکس کلاسترها هنوز در راه است */
         await sleepMs(700);
         continue;
       }
@@ -5518,71 +5967,106 @@ async function preloadSubtitles(gen){
     if (SUB.preloadGen === gen) SUB.preloading = false;
   }
 }
-/* مهمان اگر زیرنویس از سازنده قطع شد (سازنده رفت یا جمله‌ها
-   نیامدند) خودش دانلود یک‌سوم یک‌سوم را شروع می‌کند تا زیرنویس
-   وسط فیلم نرود و برنگردد. */
+/* مهمان فقط وقتی خودش استخراج پنجره‌ای را شروع می‌کند که سازنده
+   رفته و خودش رهبر شده باشد، یا زیرنویس مدت طولانی قطع بوده و
+   پخش از آخرین جمله جلو زده باشد؛ نه با تایمر کوتاه و نه کامل. */
 function guestRecoveryCheck(tSec){
   if (S.mode !== 'guest' || !S.videoUrl || !isMkvUrl(S.videoUrl) ||
       SUB.extracting || SUB.selectedTrack) return;
   const now = Date.now();
   if (now - SUB.lastGuestCheck < 4000) return;
   SUB.lastGuestCheck = now;
-  if (SUB.source === 'none'){ maybeStartExtraction(); return; }
-  if (SUB.source !== 'host' || SUB.hostDone) return;
+  if (!SUB.guestWaitSince) SUB.guestWaitSince = now;
   if (canExtractSubs()){
     if (!SUB.leaderSince) SUB.leaderSince = now;
   } else {
     SUB.leaderSince = 0;
   }
-  const stale = SUB.lastCueAt && now - SUB.lastCueAt > 60000 &&
-    (tSec || 0) * 1000 > SUB.lastCueEnd + 30000;
-  if ((SUB.leaderSince && now - SUB.leaderSince > 15000) || stale){
-    subStatus('زیرنویس از سازنده قطع شد؛ خودم دارم یک‌سوم یک‌سوم دانلودش می‌کنم…');
+  const leaderLong = SUB.leaderSince && now - SUB.leaderSince > 30000;
+  const playing = !video.paused && !video.ended && !document.hidden;
+  if (SUB.source === 'none'){
+    /* هیچ جمله‌ای نیامده: رهبرشدن پایدار، یا انتظار خیلی طولانی
+       در حالی که فیلم جلو رفته و زیرنویسی نیست */
+    const longWait = playing && now - SUB.guestWaitSince > 180000 &&
+                     (tSec || 0) > 60;
+    if (leaderLong || longWait){
+      subStatus('زیرنویس از سازنده نرسید؛ خودم دارم بخش دور نقطه پخش رو دانلود می‌کنم…');
+      startExtraction(S.videoUrl, true);
+    }
+    return;
+  }
+  if (SUB.source !== 'host' || SUB.hostDone) return;
+  const stale = playing && SUB.lastCueAt &&
+    now - SUB.lastCueAt > 120000 &&
+    (tSec || 0) * 1000 > SUB.lastCueEnd + 60000;
+  const leaderStale = leaderLong && SUB.lastCueAt &&
+    now - SUB.lastCueAt > 60000;
+  if (stale || leaderStale){
+    subStatus('زیرنویس از سازنده قطع شد؛ خودم دارم بخش دور نقطه پخش رو دانلود می‌کنم…');
     startExtraction(S.videoUrl, true);
   }
 }
 function ensureSubsAround(tSec, force){
   if (!S.videoUrl || SUB.source === 'external') return;
+  if (video.paused && !video.ended){
+    if (!SUB.pausedSince) SUB.pausedSince = Date.now();
+  } else SUB.pausedSince = 0;
   if (SUB.source !== 'internal'){
     guestRecoveryCheck(tSec);
     return;
   }
-  /* تکه دور نقطه پخش و دو تکه بعدش فوری لازم‌اند؛ مخصوصاً بعد از
-     فاصله بی‌دیالوگ، جمله بعدی باید از قبل رسیده باشد و لازم
-     نباشد ۱۰ ثانیه برگردی عقب. */
   if (SUB.clusters.length){
     const idx = clusterIdxAt((tSec || 0) * 1000);
-    /* جلو و عقب کردن فیلم صف فوری را عوض می‌کند؛ تکه جای قبلی
-       نباید جلوتر از تکه جای تازه دانلود شود. */
-    if (SUB.priorityQueue.length &&
-        !SUB.priorityQueue.some(i => i >= idx && i <= idx + 2))
-      SUB.priorityQueue = [];
-    for (let i = idx; i <= Math.min(idx + 2, SUB.clusters.length - 1); i++){
-      if (!SUB.fetched.has(i) && (SUB.failed.get(i) || 0) < 5 &&
-          !SUB.priorityQueue.includes(i))
-        SUB.priorityQueue.push(i);
+    /* seek بزرگ یعنی پنجره تازه؛ دور اضافه و تلاش‌های تکه‌های
+       پنجره تازه از نو حساب می‌شوند */
+    if (SUB.lastWindowIdx !== undefined &&
+        Math.abs(idx - SUB.lastWindowIdx) > 10){
+      SUB.gapRounds = 0;
+      const range = subWindowRange((tSec || 0) * 1000, SUB_AHEAD_MS);
+      if (range)
+        for (let i = range.begin; i <= range.end; i++) SUB.failed.delete(i);
     }
+    SUB.lastWindowIdx = idx;
+    SUB.priorityQueue = [];
+    for (let i = idx; i <= Math.min(idx + 2, SUB.clusters.length - 1); i++)
+      if (!SUB.fetched.has(i)) SUB.priorityQueue.push(i);
   }
   preloadSubtitles(SUB.gen);
 }
+/* مکث/پخش و پنهان/آشکار شدن صفحه، دانلود زیرنویس را نگه می‌دارد
+   و از سر می‌گیرد؛ دانلود در جریان غیرفوری هم قطع می‌شود. */
+video.addEventListener('pause', () => {
+  if (!SUB.pausedSince) SUB.pausedSince = Date.now();
+});
+video.addEventListener('play', () => {
+  SUB.pausedSince = 0;
+  ensureSubsAround(playerTimeSec(), false);
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){
+    if (SUB.activeAbort) try { SUB.activeAbort.abort(); } catch(e){}
+    saveSubCache(true);
+  } else {
+    ensureSubsAround(playerTimeSec(), false);
+  }
+});
+setInterval(() => {
+  if (SUB.activeAbort && !SUB.activeUrgent && subPauseHeld())
+    try { SUB.activeAbort.abort(); } catch(e){}
+}, 5000);
 $('extractBtn').addEventListener('click', () => {
   if (!S.videoUrl){ toast('اول فیلم رو لود کن.'); return; }
   if (SUB.source === 'internal'){
-    if (SUB.preloadStage >= 3 && SUB.clusters.length &&
-        !clusterGaps().length){
+    if (subAllDone()){
       toast('کل زیرنویس قبلاً دانلود شده.');
       return;
     }
-    /* تلاش دوباره برای تکه‌های جاافتاده */
+    /* تلاش دوباره برای تکه‌های جاافتاده پنجره دور نقطه پخش */
     SUB.failed.clear();
     SUB.gapRounds = 0;
     SUB.seqFailures = 0;
-    if (SUB.preloadStage >= 3 && SUB.clusters.length){
-      const gap = clusterGaps()[0];
-      if (gap !== undefined) SUB.preloadStage = stageOfCluster(gap);
-    }
-    ensureSubsAround(video.currentTime, true);
-    toast('دانلود زیرنویس یک‌سوم یک‌سوم در جریانه.');
+    ensureSubsAround(playerTimeSec(), true);
+    toast('دانلود زیرنویس دور نقطه پخش در جریانه.');
     return;
   }
   SUB.gen++;
@@ -5595,12 +6079,18 @@ $('trackSel').addEventListener('change', e => {
   const num = parseInt(e.target.value, 10);
   const t = SUB.tracks.find(x => x.number === num);
   if (!t) return;
+  saveSubCache(true); /* ترک قبلی قبل از عوض‌شدن کش شود */
   SUB.gen++; /* دانلود ترک قبلی همان‌جا می‌ایستد */
+  if (SUB.activeAbort) try { SUB.activeAbort.abort(); } catch(e){}
   SUB.selectedTrack = t;
   SUB.cues = []; SUB.cueKeys.clear(); SUB.lastCueEnd = 0;
   SUB.fetched.clear(); SUB.fetching.clear(); SUB.failed.clear();
   SUB.preloadStage = 0; SUB.gapRounds = 0; SUB.priorityQueue = [];
   SUB.cueSendBuf = []; lastCuesSentCount = -1;
+  SUB.cacheKey = null; SUB.cacheComplete = false;
+  SUB.cacheFetchedIdx = null; SUB.cacheClusterCount = 0;
+  SUB.coveredRanges = []; SUB.seqCheckpoints = [];
+  SUB.doneAnnounced = false;
   SUB.seqPos = SUB.clusters.length ? null :
     (SUB.seqStartPos !== null ? SUB.seqStartPos : SUB.segmentStart);
   SUB.seqLastTimeMs = -1; SUB.seqDone = false;
@@ -5608,9 +6098,12 @@ $('trackSel').addEventListener('change', e => {
   SUB.source = 'internal';
   if (S.mode === 'host' || amLeader())
     send({ type:'cues-reset' });
+  const fromCache = S.videoUrl ? applySubCache(S.videoUrl, t.number) : false;
   subStatus('<b>' + escapeHtml(trackLabel(t)) +
-    '</b> انتخاب شد؛ دانلودش یک‌سوم یک‌سوم از اول شروع شد…');
-  ensureSubsAround(video.currentTime || 0, true);
+    '</b> انتخاب شد؛ ' + (fromCache
+      ? 'از کش اومد و فقط بخش دور نقطه پخش چک می‌شه…'
+      : 'دانلودش دور نقطه پخش شروع شد…'));
+  ensureSubsAround(playerTimeSec(), true);
   renderSubtitle();
 });
 
@@ -5661,7 +6154,9 @@ function parseExternalSubs(text){
 function applyExternalSubs(text, label){
   const cues = parseExternalSubs(text);
   if (!cues.length){ toast('از این زیرنویس جمله‌ای خونده نشد؛ فرمتش رو چک کن.'); return; }
+  saveSubCache(true);
   SUB.gen++; /* دانلود داخلی را متوقف کن */
+  SUB.cacheKey = null; SUB.cacheTrack = null; SUB.cacheComplete = false;
   SUB.preloading = false; SUB.preloadGen = -1;
   SUB.cues = []; SUB.cueKeys.clear(); SUB.lastCueEnd = 0;
   SUB.cueSendBuf = []; lastCuesSentCount = -1;
@@ -5744,6 +6239,8 @@ setInterval(() => {
   if (S.mode && !document.hidden){
     saveRoomState();
     maybeAutoSaveHistory(false);
+    /* مهمان منتظر زیرنویس حتی وقتی فیلم نگه داشته شده چک شود */
+    if (SUB.source !== 'internal') ensureSubsAround(playerTimeSec(), false);
   }
 }, 10000);
 
@@ -5970,6 +6467,210 @@ if (isAdminRoute()){
   restoreAccount();
   restoreSavedRoom();
 }
+</script>
+<!-- گربهٔ سینما: نمونهٔ سه، هم‌رنگ تم مشکی-طلایی؛ مثل مسکات اون ویدیو
+     توی صفحه می‌پره و می‌چرخه و یه گوشه می‌شینه. روی فیلمِ در حال پخش
+     نمی‌چرخه و مزاحم کنترل‌ها، چت و ویس نمی‌شه؛ با ضربه روش حرف می‌زنه
+     و می‌پره یه جای دیگه. -->
+<style>
+  #catMascot{position:fixed;left:0;top:0;z-index:55;width:78px;
+    transform-origin:50% 62%;will-change:transform;
+    transition:opacity .35s ease;pointer-events:none}
+  #catMascot.cat-hidden{opacity:0}
+  #catMascot.cat-hidden #catBtn{pointer-events:none}
+  #catBtn{display:block;width:100%;padding:0;border:0;background:none;
+    cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;
+    filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))
+           drop-shadow(0 0 10px rgba(232,180,74,.18))}
+  #catBtn img{display:block;width:100%;height:auto;pointer-events:none;
+    transform-origin:50% 92%;animation:catBob 3.4s ease-in-out infinite}
+  @keyframes catBob{0%,100%{transform:translateY(0) scale(1,1)}
+    50%{transform:translateY(-3px) scale(.995,1.012)}}
+  #catBubble{position:absolute;bottom:94%;right:38%;width:max-content;
+    max-width:min(196px,62vw);padding:8px 11px;border-radius:14px;
+    background:rgba(15,14,22,.82);border:1px solid rgba(232,180,74,.55);
+    color:var(--text);font-size:12.5px;font-weight:700;line-height:1.9;
+    text-align:center;pointer-events:none;opacity:0;
+    transform:translateY(5px) scale(.94);transform-origin:80% 100%;
+    transition:opacity .25s ease,transform .25s ease;
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  #catBubble.show{opacity:1;transform:translateY(0) scale(1)}
+  #catMascot.cat-left #catBubble{right:auto;left:38%;transform-origin:20% 100%}
+  .cat-spark{position:absolute;left:50%;bottom:4px;width:6px;height:6px;
+    border-radius:50%;background:var(--amber2);pointer-events:none;
+    box-shadow:0 0 7px rgba(242,205,126,.9)}
+  @media(max-width:640px){#catMascot{width:68px}}
+  @media(prefers-reduced-motion:reduce){
+    #catBtn img{animation:none}
+    #catMascot,#catBubble{transition:none}
+  }
+</style>
+<div id="catMascot" class="cat-hidden" aria-hidden="false">
+  <div id="catBubble" role="status"></div>
+  <button type="button" id="catBtn" aria-label="گربهٔ سینما؛ بزن روش تا حرف بزنه و بپره یه جای دیگه">
+    <img src="assets/cat.webp" alt="" draggable="false">
+  </button>
+</div>
+<script>
+(function(){
+  var el = document.getElementById('catMascot');
+  var btn = document.getElementById('catBtn');
+  var bubble = document.getElementById('catBubble');
+  if (!el || !btn || !bubble) return;
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var phrases = [
+    'میو! منم گربهٔ سینما 🍿',
+    'پاپ‌کورنم آماده‌ست؛ فیلم چی ببینیم؟',
+    'دو بار بزن روی فیلم، ایموجی خودت میاد',
+    'چت و ویس سمت چپن؛ من سمت راست می‌شینم',
+    'اگه از بقیه عقب افتادی، خودم خبرت می‌کنم',
+    'فیلم فقط با دکمهٔ «سیو فیلم» سیو می‌شه',
+    'میووو… یه فیلم خوب انتخاب کن دیگه 🥺'
+  ];
+  var phraseIdx = 0, spotIdx = 0, busy = false, bubbleTimer = null;
+  var pos = {x: 0, y: 0};
+
+  function spots(){
+    var w = el.offsetWidth || 72, h = el.offsetHeight || 99;
+    var W = window.innerWidth, H = window.innerHeight, m = 10;
+    var bottom = Math.max(16, Math.round(H * 0.02));
+    return [
+      {x: W - w - m, y: H - h - bottom},            /* پایین راست؛ خونه‌ش */
+      {x: m,         y: H - h - bottom - 138},      /* چپ، بالای چت و ویس */
+      {x: W - w - m, y: 58},                        /* بالا راست */
+      {x: m,         y: 58},                        /* بالا چپ */
+      {x: W - w - m, y: Math.round(H * 0.40)},      /* وسط راست */
+      {x: m,         y: Math.round(H * 0.40)}       /* وسط چپ */
+    ];
+  }
+  function clampSpot(s){
+    var w = el.offsetWidth || 72, h = el.offsetHeight || 99;
+    return {
+      x: Math.max(4, Math.min(s.x, window.innerWidth - w - 4)),
+      y: Math.max(4, Math.min(s.y, window.innerHeight - h - 4))
+    };
+  }
+  function place(p){
+    pos = p;
+    el.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)';
+    el.classList.toggle('cat-left', p.x < window.innerWidth / 2);
+  }
+  function say(text){
+    bubble.textContent = text;
+    bubble.classList.add('show');
+    if (bubbleTimer) clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(function(){ bubble.classList.remove('show'); }, 3400);
+  }
+  function sparkles(){
+    if (reduced) return;
+    for (var i = 0; i < 6; i++){
+      var s = document.createElement('span');
+      s.className = 'cat-spark';
+      el.appendChild(s);
+      var ang = (i / 6) * Math.PI - Math.PI;
+      var dist = 26 + Math.random() * 22;
+      var anim = s.animate([
+        {transform: 'translate(0,0) scale(1)', opacity: 1},
+        {transform: 'translate(' + (Math.cos(ang) * dist) + 'px,' +
+          (Math.sin(ang) * dist * 0.55 - 8) + 'px) scale(.25)', opacity: 0}
+      ], {duration: 560 + Math.random() * 240, easing: 'ease-out'});
+      (function(node, a){ a.onfinish = function(){ node.remove(); }; })(s, anim);
+    }
+  }
+  function leap(toIdx, after){
+    if (busy) return;
+    var to = clampSpot(spots()[toIdx]);
+    spotIdx = toIdx;
+    if (reduced || !el.animate){ place(to); if (after) after(); return; }
+    busy = true;
+    var from = {x: pos.x, y: pos.y};
+    var dx = to.x - from.x, dy = to.y - from.y;
+    var dist = Math.sqrt(dx * dx + dy * dy);
+    var arc = Math.min(190, 64 + dist * 0.28);
+    var spin = dx >= 0 ? 360 : -360;
+    function tr(x, y, rot, sx, sy){
+      return 'translate(' + x + 'px,' + y + 'px) rotate(' + rot +
+        'deg) scale(' + sx + ',' + sy + ')';
+    }
+    var anim = el.animate([
+      {transform: tr(from.x, from.y, 0, 1.08, 0.9), offset: 0},
+      {transform: tr(from.x + dx * 0.5, Math.min(from.y, to.y) - arc,
+                     spin * 0.5, 0.96, 1.05), offset: 0.55},
+      {transform: tr(to.x, to.y, spin, 1.14, 0.8), offset: 0.88},
+      {transform: tr(to.x, to.y, spin, 0.95, 1.06), offset: 0.94},
+      {transform: tr(to.x, to.y, spin, 1, 1), offset: 1}
+    ], {duration: Math.min(1500, 820 + dist * 0.6),
+        easing: 'cubic-bezier(.34,.66,.36,1)'});
+    anim.onfinish = function(){
+      place(to); busy = false; sparkles();
+      if (after) after();
+    };
+    anim.oncancel = function(){ place(to); busy = false; };
+  }
+  function randomSpot(){
+    var n = spotIdx;
+    while (n === spotIdx) n = Math.floor(Math.random() * spots().length);
+    return n;
+  }
+  function hiddenNow(){
+    var boot = document.getElementById('bootGate');
+    var admin = document.getElementById('adminPanel');
+    var chat = document.getElementById('floatChat');
+    if (document.fullscreenElement) return true;
+    if (boot && !boot.classList.contains('hidden')) return true;
+    if (admin && !admin.classList.contains('hidden')) return true;
+    if (chat && chat.classList.contains('open')) return true;
+    return false;
+  }
+  function filmPlaying(){
+    var room = document.getElementById('room');
+    var video = document.getElementById('video');
+    return !!(room && !room.classList.contains('hidden') &&
+              video && !video.paused && !video.ended);
+  }
+  function canRoam(){
+    return !reduced && !document.hidden && !hiddenNow() && !filmPlaying();
+  }
+
+  btn.addEventListener('click', function(){
+    say(phrases[phraseIdx % phrases.length]);
+    phraseIdx++;
+    if (!reduced && !busy){
+      setTimeout(function(){ if (canRoam() || !filmPlaying()) leap(randomSpot()); }, 750);
+    }
+  });
+  window.addEventListener('resize', function(){
+    if (!busy) place(clampSpot(spots()[spotIdx]));
+  });
+
+  /* ورود: از بالای صفحه می‌پره پایین و می‌شینه خونه‌ش */
+  var start = clampSpot(spots()[2]);
+  place({x: start.x, y: -140});
+  setTimeout(function(){
+    el.classList.remove('cat-hidden');
+    leap(0, function(){ say(phrases[0]); phraseIdx = 1; });
+  }, 900);
+
+  /* هر چند ثانیه یه پرش و چرخش به یه گوشهٔ دیگه؛ وسط فیلمِ در حال پخش نه */
+  (function roam(){
+    setTimeout(function(){
+      if (canRoam() && !busy){
+        leap(randomSpot(), function(){
+          if (Math.random() < 0.3){
+            say(phrases[phraseIdx % phrases.length]); phraseIdx++;
+          }
+        });
+      } else if (filmPlaying() && spotIdx !== 0 && !busy && !hiddenNow()){
+        leap(0);
+      }
+      el.classList.toggle('cat-hidden', hiddenNow());
+      roam();
+    }, 9000 + Math.random() * 8000);
+  })();
+  setInterval(function(){
+    el.classList.toggle('cat-hidden', hiddenNow());
+  }, 1200);
+})();
 </script>
 </body>
 </html>
