@@ -27,8 +27,8 @@ const MAX_MESSAGE_BYTES = 300 * 1024; // سقف هر پیام (زیرنویس ت
 // سایت وب و مهمان‌های مرورگر این بررسی را ندارند و قفل نمی‌شوند.
 // برای نسخه بعدی کافی است APP_MIN_VERSION_CODE و APP_LATEST_VERSION_NAME
 // در متغیرهای Worker بالا بروند.
-const APP_MIN_VERSION_DEFAULT = 13;   // نسخه 3.1
-const APP_LATEST_DEFAULT = '3.1';
+const APP_MIN_VERSION_DEFAULT = 17;   // نسخه 3.5
+const APP_LATEST_DEFAULT = '3.5';
 const APP_DOWNLOAD_DEFAULT =
   'https://github.com/mobinthehell/jojo-watch-together/releases/tag/v2.0';
 function appMinVersion(env) {
